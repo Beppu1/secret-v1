@@ -7,9 +7,9 @@
 | Gate | Current status | Finding |
 |---|---|---|
 | **S1 — Drive acquisition and byte checks** | **VERIFIED** | All 75 Drive files match the local archive by relative path, size, and MD5 (22,344,286 bytes). Rechecked at this checkpoint. |
-| **S2 — Embedded-content audit** | **PARTIAL / NOT COMPLETE** | The 80 `SCRF` payloads now parse as score-reference/index tables under a locally available parser schema and direct byte checks; they are not Lingo source. The 392 Script-type members, sound sample decoding, shapes, and other proprietary chunks remain unresolved. |
+| **S2 — Embedded-content audit** | **PARTIAL / NOT COMPLETE** | The 80 `SCRF` payloads parse as score-reference/index tables under a local schema and direct byte checks; they are not Lingo source. Raw Lnam/LctX/XTRl, Shape fields, selected metadata, and the two linked PFR1 fonts now have targeted audits, but script linkage, sound decoding, score semantics, font-renderer equivalence, and other proprietary content remain unresolved. |
 | **S3 — Source identity and variant** | **WORKING VARIANT SELECTED; BUILD/LOCALE UNKNOWN** | Per the user, carry `Finished/habbo.dir` and the Finished CCTs it references into remaining S3/S4 work. This selection is not proof of the target Habbo build or locale. Drive folder creation-time status remains **UNKNOWN** and is excluded from period inference. |
-| **S4 — Source-to-current-target comparison** | **INITIAL DIAGNOSTICS ONLY / NOT COMPLETE** | The selected cast-reference set was checked against existing Roblox atlas crops. Some crops match exactly or under a diagnostic white-matte remap; the mapping, normalization, composite art, offsets, animation, and behavior are not signed off. |
+| **S4 — Source-to-current-target comparison** | **INITIAL DIAGNOSTICS ONLY / NOT COMPLETE** | Source bitmap dimensions and candidate atlas pixels/registration were checked; the separate Volter PFR1-to-atlas check is inconclusive. Exact and matte-normalized pixel hits do not sign off mapping, normalization, registration equivalence, composite art, offsets, animation, behavior, or room-level coverage. |
 | **Stage 6.0 damage assessment** | **NOT STARTED** | Source gates are not complete. No room code, product asset, or game behavior was changed in this pass. |
 
 Google Drive remains the sole source of game-content evidence. ProjectorRays and LibreShockwave are tools only. The second decoder operated on a manifest-verified copy under `workspace_processed/`; the originals in `source_archive/google_drive_source/` were not edited. Earlier room-work observations and historical port-report claims are not accepted as evidence for this redo. Existing product files were examined only as the current comparison target.
@@ -48,9 +48,9 @@ All 80 `SCRF` payloads have a 24-byte header followed by six-byte `(short number
 | Text cast members / `STXT` chunks | 940 | Text decoded by LibreShockwave; content has not been reviewed exhaustively. |
 | Palette members / `CLUT` chunks | 512 | Palette tables exported; pixel/palette equivalence not signed off. |
 | Sound members | 6 | Three unique sounds duplicated across root/Finished; `sndH`/`sndS` sample payloads are nonempty, but no successful audio decode. |
-| Shape members | 16 | Geometry/rendering not exported or verified. |
+| Shape members | 16 | Raw Shape-specific fields and source-byte slices were audited (17-byte records; five unique payloads); rendering and flag/color semantics remain unresolved. |
 | Script members | 392 | No direct `Lscr` chunks/KEY references in the parsed 75-file inventory; all members have `script_id=0` and empty source text. Script presence/semantics remain unresolved beyond that source-bound finding. |
-| Unmapped cast type 15 | 4 | Still unknown. |
+| Type-15 Xtra members | 4 | Root/Finished copies of interface members `v`/`vb`; linked XMED records identify two Volter PFR1 fonts, but renderer/product-atlas equivalence is unresolved. |
 | `SCRF` chunks in the two `.dir` files | 80 / 90,372 bytes | Decoded as `(short number, int castMapPtrId)` score-reference/index records under the local parser schema; runtime linkage is not verified. |
 
 Other ProjectorRays chunk totals include 3,584 `Thum`, 138 `ALFA`, six `snd ` (zero payload bytes), six `sndH` (600 bytes), and six `sndS` (374,440 bytes). The common archive-signature scan found no ZIP/RAR/7z/gzip/bzip2/xz/zstd/CAB/CPIO/LZIP/TAR signatures; this limited scan does not establish that proprietary payloads are understood.
@@ -72,7 +72,7 @@ The complete 75-file folder was copied to `workspace_processed/libreshockwave_in
 
 Across the two outputs, all **12,382 PNGs** pass PNG signature, CRC, RGBA8 dimensions, and decompression checks; there were zero invalid PNGs and 1,880 distinct dimensions. This validates output-file structure, not source-to-target visual fidelity. The raw `.bin` figures are cast-linked output files and may include references/duplicates; they are not counts of unique source chunks.
 
-The six exported WAV files are each 44 bytes with a zero-byte `data` segment. The empty output is explained by the extraction path, not by absence of source audio: all six linked `snd ` payloads are zero bytes, while the linked 100-byte `sndH` headers and nonempty `sndS` sample payloads are separate. LibreShockwave dispatches `snd ` to `SoundChunk`, but leaves `sndH`/`sndS` as `RawChunk`; `SoundChunk::read` returns an empty object for the zero-byte `snd ` payload, and the extractor writes a 44-byte empty WAV rather than assembling the raw chunks. All 18 source sound chunks match the Drive slices, ProjectorRays payloads, and LibreShockwave raw exports. The three unique `sndS` payloads total 187,220 bytes (374,440 bytes including the byte-identical Finished copies); candidate `sndH` length fields match the linked `sndS` byte lengths, but the sample/codec layout has not been independently decoded. Do not treat the WAV shells as audio assets. Shapes, fonts, `XMED`, movie-score chunks, and other proprietary payloads are also incomplete. Neither ProjectorRays nor LibreShockwave produced `.ls` or `.lsasm` files.
+The six exported WAV files are each 44 bytes with a zero-byte `data` segment. The empty output is explained by the extraction path, not by absence of source audio: all six linked `snd ` payloads are zero bytes, while the linked 100-byte `sndH` headers and nonempty `sndS` sample payloads are separate. LibreShockwave dispatches `snd ` to `SoundChunk`, but leaves `sndH`/`sndS` as `RawChunk`; `SoundChunk::read` returns an empty object for the zero-byte `snd ` payload, and the extractor writes a 44-byte empty WAV rather than assembling the raw chunks. All 18 source sound chunks match the Drive slices, ProjectorRays payloads, and LibreShockwave raw exports. The three unique `sndS` payloads total 187,220 bytes (374,440 bytes including the byte-identical Finished copies); candidate `sndH` length fields match the linked `sndS` byte lengths, but the sample/codec layout has not been independently decoded. Do not treat the WAV shells as audio assets. Shape raw fields are now recorded but not rendered or semantically signed off; the linked XMED fonts parse as PFR1, but their current product-atlas comparison remains inconclusive; movie-score and other proprietary payload semantics remain incomplete. Neither ProjectorRays nor LibreShockwave produced `.ls` or `.lsasm` files.
 
 LibreShockwave's 33,473 probe chunk count differs from ProjectorRays' 32,568 by **905 net chunks**. Reconciliation: LibreShockwave counts 906 active `junk` map entries that ProjectorRays excludes, while its Afterburner loader skips the one `ILS ` resource in `Finished/temp0000.dcr` that ProjectorRays inventories: `32,568 + 906 - 1 = 33,473`. This explains the counter delta; it does not close the semantic-content gaps.
 
@@ -90,6 +90,21 @@ Audit artifacts:
 - Reproducible read-only audit script: analyze_stage6_followups.py (`workspace_processed/libreshockwave_runs/analyze_stage6_followups.py`)
 
 Note: the upstream asset-extractor summary header spells the last field `terrors`; its row values are the error counts and are zero. The locally available `Shockky` parser source was inspected only as a format-schema reference; no third full-file decoder was run.
+
+### Targeted byte, metadata, geometry, and font follow-ups
+
+A read-only reconciliation now covers all **32,568** ProjectorRays chunk records. **32,554** conventional `mmap` payloads match their Drive source slices byte-for-byte. For the Afterburner `Finished/temp0000.dcr`, the decompressed 6,874-byte `ILS ` resource, its 11 contained resources, and the external zlib-compressed `VERS` resource (13 logical payloads total) match. The remaining `FXmp` item is a 4-byte source font-map token versus a 7,720-byte ProjectorRays expansion; equivalence was not checked. This is a source-byte audit, not a semantic-completeness claim. See `source_chunk_byte_reconciliation.json` and `.tsv` under `workspace_processed/libreshockwave_runs/`.
+
+The formal raw metadata audit found:
+
+- The bounded raw `Lnam` parse has 150 names in root `habbo.dir` and 160 in both `Finished/habbo.dir` and `Finished/temp0000.dcr` (the latter two payloads are identical). Do not rely on the initially exposed ProjectorRays `chunk_json` Lnam semantic fields; their direct raw parse had implausible header values.
+- Three `LctX` payloads are identical (108 bytes; SHA-256 `1376fe07f4bdc2ec47a7022ea2612af01a80de6c98c3e02cc025a15a0d214975`); the inspected layout has 25 event-handler name indices set to `-1` and one item with resource index `-1`. This narrows visible Lingo linkage but does not prove scripts are absent.
+- Three `XTRl` payloads are identical (631 bytes; SHA-256 `2fe10bfc047f5019e61864bee733a553c5b377230fe3bf4f1f6a4ee1764a163e`) and expose dependency strings including `Font Asset.x32` and `Font Xtra.x32`. The audited small-metadata inventory also counts `FCOL` (2), `GRID` (2), `ILS ` (1), `PUBL` (2), `Sord` (3), `VWFI` (3), and `VWLB` (3); counts do not imply semantic decoding.
+- The 16 type-8 Shape members contain 17-byte Shape-specific records across five unique payloads; all available source slices match. All audited shape codes are `1`, mapped as Rectangle by both inspected local schemas. The resulting raw dimensions are `skyleft_shape` 720×54, `skyright_shape` 390×304, `box` 720×53, `exitshape` 57×57, and `dooredmask` 14×13. These are raw-field findings only: rendering and flag/color meaning are not signed off, and the separate code-4/code-8 Line mapping disagreement remains unresolved.
+- The four type-15 members are root/Finished copies of interface Xtras `v` and `vb`, not unknown types. Their four XMED links are two duplicate copies each of two source payloads: `Volter_400_000` (11,562 bytes; SHA-256 `e21be91e6907ac2d9d16731e41efd99ad6ea0aa5b18741fd227e4ee37a84f49c`) and `Volter_700_000` (11,143 bytes; SHA-256 `6ed73e403a94be8d0f18b27c1b898bbc46d9e2e2cd2dd1b7c21337a427d05ec3`). The local PFR1 parser reads 224 outline glyphs and no embedded bitmaps in each. Against the current 9px `volter_font` atlas, the local LibreShockwave rasterizer yields exact binary-mask windows for **2 of 188 nonempty printable-ASCII glyphs**, and advances match for **147 of 188**; two zero-width space rectangles were excluded from pixel comparison. This strict diagnostic does not exercise Director's original Xtra renderer, baseline/hinting, or the five extended symbols, so it does not sign off target equivalence or prove the product font incorrect. Full rows are in `volter_pfr_to_atlas_comparison.json`; the source parse and raster outputs are retained alongside it.
+- Three `VWSC` resources are byte-identical 64-byte payloads; framing has 20-, 4-, and 0-byte entries. The local score-parser candidate fields (zero frames and 1006 channels) remain implausible, so no score/timeline semantics are claimed.
+
+Supporting audit outputs include `script_and_metadata_audit.json`, `shape_cast_audit.json`/`.tsv`, `xtra_xmed_audit.json`/`.tsv`, `vwsc_score_audit.json`, `pfr1_probe.txt`, `pfr1_render_probe.tsv`, and `current_atlas_registration_audit.json` under `workspace_processed/libreshockwave_runs/`. Only the two linked XMED font resources were passed to the existing local PFR1 parser/rasterizer; no third full-file decoder was run.
 
 ## S3 — Selected source variant, references, and identity
 
@@ -120,31 +135,35 @@ Full hashed output and raw-chunk details: cast-variant content reconciliation (`
 
 ## S4 — Initial comparison against current product assets
 
-**Status: partial diagnostics only; not an S4 sign-off.** A read-only comparison used bitmap PNGs decoded from the selected `Finished/habbo.dir` reference set and the atlas crops currently stored in `src/shared/Assets/`. The selected reference set has 37 unique cast files and 6,595 decoded bitmap outputs. Ten atlas metadata groups contain 1,809 sprite rectangles; the separately-described Volter font atlas was not compared because its glyph rectangles live in `VolterFontMeta.luau`.
+**Status: partial diagnostics only; not an S4 sign-off.** Read-only comparisons used bitmap PNGs decoded from the selected `Finished/habbo.dir` reference set and current atlas crops in `src/shared/Assets/`. The selected reference set has 37 unique cast files and 6,595 decoded bitmap outputs; all output PNG dimensions match their inline CASt rectangles. The ten bitmap-sprite atlas groups contain 1,809 sprite rectangles. The separate Volter font atlas, whose glyph rectangles live in `VolterFontMeta.luau`, was also subjected to a targeted printable-ASCII PFR1/raster comparison (reported separately; not included in the sprite counts).
 
-| Existing atlas group | Sprite rectangles | Exact RGBA crop matches | Matches after diagnostic opaque-white-to-transparent-black remap |
-|---|---:|---:|---:|
-| `avatars` | 829 | 0 | 144 |
-| `cat_pages` | 58 | 8 | 14 |
-| `furni` | 102 | 0 | 1 |
-| `furni_2` | 126 | 0 | 2 |
-| `furni_3` | 206 | 0 | 9 |
-| `furni_small` | 188 | 0 | 0 |
-| `hotel_view` | 21 | 0 | 6 |
-| `room_arch` | 43 | 0 | 3 |
-| `room_o_matic` | 33 | 0 | 0 |
-| `ui_chrome` | 203 | 40 | 88 |
-| **Total** | **1,809** | **48** | **267** |
+| Existing atlas group | Sprite rectangles | Exact RGBA | White-matte diagnostic | Overlap | Matched under either | Unmatched under both |
+|---|---:|---:|---:|---:|---:|---:|
+| `avatars` | 829 | 0 | 144 | 0 | 144 | 685 |
+| `cat_pages` | 58 | 8 | 14 | 3 | 19 | 39 |
+| `furni` | 102 | 0 | 1 | 0 | 1 | 101 |
+| `furni_2` | 126 | 0 | 2 | 0 | 2 | 124 |
+| `furni_3` | 206 | 0 | 9 | 0 | 9 | 197 |
+| `furni_small` | 188 | 0 | 0 | 0 | 0 | 188 |
+| `hotel_view` | 21 | 0 | 6 | 0 | 6 | 15 |
+| `room_arch` | 43 | 0 | 3 | 0 | 3 | 40 |
+| `room_o_matic` | 33 | 0 | 0 | 0 | 0 | 33 |
+| `ui_chrome` | 203 | 40 | 88 | 31 | 97 | 106 |
+| **Total** | **1,809** | **48** | **267** | **34** | **281** | **1,528** |
 
-The remap test is diagnostic only, not an approved normalization, and may overlap exact matches. Unmatched crops may be composites, recolored/tinted, cropped, transformed, or absent from the selected reference set; they are not labelled incorrect without a defined mapping/normalization. No visual review, anchor/offset/alpha equivalence, animation, score/timing, interactions, audio, room geometry, or room-behavior comparison was completed. The comparison script and results are preserved at `workspace_processed/libreshockwave_runs/compare_current_asset_packs.py` (`workspace_processed/libreshockwave_runs/compare_current_asset_packs.py`) and `current_atlas_drive_comparison.json` (`workspace_processed/libreshockwave_runs/current_atlas_drive_comparison.json`).
+The per-atlas table counts unique target rectangles; candidate-row counts differ where multiple source bitmaps share a crop. The geometry/registration follow-up confirms all 6,595 source bitmap PNG dimensions match their inline CASt rectangles (zero mismatches). Exact pixels identify 48 rectangles across 49 source candidates; 48 candidates have equal source-local registration and target atlas anchor. The exception is `ui_chrome/content_ml`, source `interface.cst` member 70 (`dropdown.middle.left`): source-local registration `(3,0)`, target anchor `(0,0)`, delta `(-3,0)`. The white-matte diagnostic identifies 267 rectangles across 322 candidates, of which 119 candidates have equal anchors. Anchor comparisons remain diagnostic only; a differing anchor is not normalized or corrected, and pixel identity does not establish placement equivalence.
+
+The separate font comparison parses `Volter_400_000` and `Volter_700_000` from linked PFR1 XMED but, using the local LibreShockwave rasterizer at nominal height 9, yields exact binary-mask windows for only 2/188 nonempty printable-ASCII target glyphs and matching advances for 147/188. The toolchain does not reproduce/validate the original Director/Xtra rendering, hinting, baseline, or extended-symbol path; the poor strict match therefore blocks equivalence sign-off but does not prove the product atlas is incorrect. Full rows are in `volter_pfr_to_atlas_comparison.json` and `xtra_xmed_audit.json`.
+
+The white-matte test is diagnostic only, not an approved normalization, and may overlap exact matches. Unmatched crops may be composites, recolored/tinted, cropped, transformed, or absent from the selected reference set; they are not labelled incorrect without a defined mapping/normalization. No visual review, semantic anchor/offset/alpha equivalence, animation, score/timing, interactions, audio, room geometry, or room-behavior comparison was completed. The sprite comparison script and results are preserved at `workspace_processed/libreshockwave_runs/compare_current_asset_packs.py` and `current_atlas_drive_comparison.json`; geometry/registration results are in `analyze_stage6_s4_registration.py`, `current_atlas_registration_audit.json`, `current_atlas_registration_matches.tsv`, and `selected_source_bitmap_geometry.tsv` under the same audit directory.
 
 A specific source-mapping gap is now recorded: the existing `HotelView.luau` comments and historical port report cite `hh_entry_uk`/UK assets, while the user-selected `Finished/habbo.dir` references `entry.cst` and does not reference `Finished/hh_entry_uk.cct`. The non-identical `entry.cst` and `hh_entry_uk.cct` have not been reconciled against the current HotelView atlas. Historical “1:1”/locale claims are not accepted as source evidence for this redo. No implementation change was made.
 
 ## Stop condition and next work
 
 - S1 is complete.
-- S2 remains open: `SCRF` decodes as score-reference/index tables, but its runtime linkage is not validated; the parsed 75-file inventory exposes no `Lscr` chunks or `Lscr` KEY references, while the 392 Script cast members remain without source/bytecode. Sound samples, shapes, and other proprietary chunks are also incomplete. This does not establish that scripts are absent from an original client or an unparsed resource.
+- S2 remains open: `SCRF` decodes as score-reference/index tables, but its runtime linkage is not validated; the parsed 75-file inventory exposes no `Lscr` chunks or `Lscr` KEY references, while the 392 Script cast members remain without source/bytecode. Sound samples are still undecoded; Shape fields have not been rendered or semantically signed off; VWSC score/timeline semantics, PFR1 renderer equivalence, and other proprietary chunks remain unresolved. This does not establish that scripts are absent from an original client or an unparsed resource.
 - S3 carries the user-selected Finished movie/reference graph forward, while target build and locale remain UNKNOWN. Folder creation-time status remains UNKNOWN and excluded from period inference.
-- S4 has initial asset-crop diagnostics but is not complete.
+- S4 now includes bitmap geometry/registration and a targeted PFR1-to-font-atlas diagnostic, but source-to-product mapping, renderer equivalence, composites, offsets, animation, behavior, and room-level coverage remain incomplete.
 - **Do not start the 6.0 damage assessment or room work** until applicable source gates are complete. No room code or product assets were changed in this pass.
-- The `SCRF` work was a focused read-only field decode against Drive bytes, using the locally available `Shockky.ScoreReferenceResource` source as a format-schema reference; that implementation was inspected, not executed as a third whole-file decoder. Any additional third-party full-file decoder for the remaining script/audio/shape gaps still requires user direction. Preserve the original source and verified working copy.
+- The `SCRF` work was a focused read-only field decode against Drive bytes, using the locally available `Shockky.ScoreReferenceResource` source as a format-schema reference; that implementation was inspected, not executed as a third whole-file decoder. Any additional third-party full-file decoder for remaining script/audio/other semantic gaps still requires user direction; the targeted PFR1 parse used the already-available local library only on linked XMED copies. Preserve the original source and verified working copy.
