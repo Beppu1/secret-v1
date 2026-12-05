@@ -11,8 +11,10 @@
 	  4.00 MB). Source furni packs decode lazily into pure Luau CPU buffers (0 EditableImage budget)
 	  and each needed sprite is blitted once via WritePixelsBuffer into the dynamic GPU atlas.
 	- Catalogue page banners/teasers (`cat_pages`, 1.69 MB) hydrate lazily only when opened.
-	- Peak EditableImage GPU footprint stays <= 14.36 MB (<= 8 EditableImages), well inside Roblox's
-	  strict client memory budget, with automatic LRU eviction + retry if budget pressure ever occurs.
+	- Five user-provided 108x73 public-room reference thumbnails hydrate lazily in their own 540x73 atlas;
+	  they are Navigator cues only, not verified room art or geometry.
+	- The reference atlas adds one small 540x73 EditableImage only when a prototype room is selected.
+	  Existing automatic memory-pressure recovery remains in place.
 	- Forces ResampleMode.Pixelated on every sprite for razor-sharp 1:1 classic pixel art.
 ]]
 
@@ -34,6 +36,8 @@ local PackCatPages = require(Shared.Assets.RealV7Pack_CatPages)
 local PackRoomOMatic = require(Shared.Assets.RealV7Pack_RoomOMatic)
 local PackAvatars = require(Shared.Assets.RealV7Pack_Avatars)
 local PackVolterFont = require(Shared.Assets.RealV7Pack_VolterFont)
+local PackPublicRoomPreviews = require(Shared.Assets.PublicRoomPreviewPack)
+local PublicRoomPreviewMeta = require(Shared.Assets.PublicRoomPreviewMeta)
 
 type AtlasPack = {
 	read name: string,
@@ -54,6 +58,7 @@ local PACK_DATA: { [string]: AtlasPack } = {
 	room_o_matic = PackRoomOMatic,
 	avatars = PackAvatars,
 	volter_font = PackVolterFont,
+	public_room_previews = PackPublicRoomPreviews,
 }
 
 -- Deterministic preload order: smallest/critical always-resident UI, world, avatars & ALL 188 small Hand icons first!
@@ -365,6 +370,10 @@ function RealV7SpriteCache.preloadAll(): number
 end
 
 local function resolveSprite(atlasName: string, spriteKey: string): (string, RealV7AtlasMeta.SpriteRect?)
+	if atlasName == PublicRoomPreviewMeta.atlasName then
+		return atlasName, PublicRoomPreviewMeta.getSpriteRect(spriteKey)
+	end
+
 	local chain = FALLTHROUGH_ATLASES[atlasName]
 	if chain ~= nil then
 		for _, candidate in ipairs(chain) do

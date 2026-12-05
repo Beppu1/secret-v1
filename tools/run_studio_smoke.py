@@ -862,7 +862,22 @@ do
 		wlRowEnter = navBoot:FindFirstChild("PubRoom_pub_welcome_lounge", true)
 	end
 	assert(wlRowEnter ~= nil and wlRowEnter:FindFirstChild("GoBtn") ~= nil, "Welcome Lounge GoBtn missing in Navigator!")
-	wlRowEnter:FindFirstChild("GoBtn").MouseButton1Click:_fire()
+	wlRowEnter.MouseButton1Click:_fire()
+	local previewArt = navBoot:FindFirstChild("InfoArt", true)
+	local previewSubline = navBoot:FindFirstChild("InfoSubline", true)
+	assert(previewArt ~= nil and previewSubline ~= nil, "Welcome Lounge reference preview controls missing!")
+	assert(previewArt.Size.X.Offset == 57 and previewArt.Size.Y.Offset == 67,
+		"Drive room reference preview must use the Navigator detail-card art slot!")
+	assert(previewArt.ScaleType == Enum.ScaleType.Fit,
+		"Drive room reference preview must preserve its landscape aspect ratio in Navigator!")
+	assert(previewArt.ImageRectSize.X == 108 and previewArt.ImageRectSize.Y == 73,
+		"Navigator must use the native 108x73 Drive reference thumbnail, not a runtime room render!")
+	assert(string.find(previewSubline.Text, "reference only", 1, true) ~= nil,
+		"Navigator must disclose that the selected Drive thumbnail is reference-only!")
+	print("OK: Welcome Lounge Navigator shows the selected Drive thumbnail as reference-only art!")
+	local wlRowGo = navBoot:FindFirstChild("PubRoom_pub_welcome_lounge", true)
+	assert(wlRowGo ~= nil and wlRowGo:FindFirstChild("GoBtn") ~= nil, "Welcome Lounge GoBtn missing after selecting preview!")
+	wlRowGo:FindFirstChild("GoBtn").MouseButton1Click:_fire()
 	for _ = 1, 8 do
 		heartbeatSig:_fire(1 / 60)
 		renderSteppedSig:_fire(1 / 60)

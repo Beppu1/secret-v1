@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
 local RoomModels = require(Shared.Config.RoomModels)
+local PublicRoomPreviewMeta = require(Shared.Assets.PublicRoomPreviewMeta)
 local ClassicTheme = require(script.Parent.ClassicTheme)
 local WindowManager = require(script.Parent.WindowManager)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
@@ -699,9 +700,27 @@ local function refreshBottomInfo(self: NavigatorState)
 		local selRoom = findRoomById(self, self._selectedPublicRoomId)
 		if selRoom ~= nil then
 			local thumbKey = getRoomThumbKey(selRoom.roomId)
-			self._infoArt.Size = UDim2.fromOffset(57, 67)
-			self._infoArt.Position = UDim2.fromOffset(15, 21)
-			RealV7SpriteCache.applySprite(self._infoArt, "ui_chrome", thumbKey)
+			local prototypePreview = PublicRoomPreviewMeta.getPrototypePreview(selRoom.roomId)
+			local previewApplied = false
+			if prototypePreview ~= nil then
+				-- Keep the landscape reference inside the existing Navigator card without stretching it
+				-- into the legacy portrait thumbnail shape; use the older atlas art if allocation fails.
+				self._infoArt.Size = UDim2.fromOffset(57, 67)
+				self._infoArt.Position = UDim2.fromOffset(15, 21)
+				previewApplied = RealV7SpriteCache.applySprite(
+					self._infoArt,
+					PublicRoomPreviewMeta.atlasName,
+					prototypePreview.spriteKey
+				) ~= nil
+				if previewApplied then
+					self._infoArt.ScaleType = Enum.ScaleType.Fit
+				end
+			end
+			if not previewApplied then
+				self._infoArt.Size = UDim2.fromOffset(57, 67)
+				self._infoArt.Position = UDim2.fromOffset(15, 21)
+				RealV7SpriteCache.applySprite(self._infoArt, "ui_chrome", thumbKey)
+			end
 			self._infoArtBorder.Visible = true
 			self._infoArtBorder.Size = UDim2.fromOffset(59, 69)
 			self._infoArtBorder.Position = UDim2.fromOffset(14, 20)
@@ -716,7 +735,10 @@ local function refreshBottomInfo(self: NavigatorState)
 			self._infoSubline.Visible = true
 			self._infoSubline.Position = UDim2.fromOffset(85, 28)
 			self._infoSubline.Size = UDim2.fromOffset(230, 12)
-			self._infoSubline.Text = string.format("(%d/%d) Public Space", occ, maxU)
+			self._infoSubline.Text = if previewApplied
+				then string.format("(%d/%d) Prototype / reference only", occ, maxU)
+				elseif prototypePreview ~= nil then string.format("(%d/%d) Prototype / default art", occ, maxU)
+				else string.format("(%d/%d) Public Space", occ, maxU)
 
 			self._infoBody.Position = UDim2.fromOffset(85, 40)
 			self._infoBody.Size = UDim2.fromOffset(236, 32)
