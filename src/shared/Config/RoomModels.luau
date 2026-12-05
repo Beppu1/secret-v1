@@ -1,9 +1,9 @@
 --!strict
 --[[
 	RoomModels.luau
-	1:1 Authentic Official Sulake Habbo Hotel Room Models (model_a..model_t)
-	sourced verbatim from canonical Habbo rooms_models (Kepler/Havana V7-V31 + model_t)
-	plus 5 classic 2005 Public Spaces.
+	Candidate Habbo Hotel room models (model_a..model_t plus five public-room IDs).
+	Private model maps follow the repository's Kepler/Havana data; the five public maps
+	remain later-era candidates and are not verified against a target-era source template.
 	Heightmap encoding follows Habbo Release 7 ('x' void, 'y' door z=0, 'B'..'H' elevated door z=1..7, '0'..'9' floor height).
 ]]
 
@@ -24,7 +24,7 @@ export type RoomModelDef = {
 local RoomModels: { [string]: RoomModelDef } = {}
 
 -- =========================================================================
--- ALL 20 OFFICIAL HABBO HOTEL ROOM MODELS (model_a..model_t, 1:1 VERBATIM)
+-- Existing private-room model catalog (model_a..model_t); geometry is not independently source-verified here.
 -- =========================================================================
 
 -- model_a: Model A (Classic 104) — 104 interior tiles, door (3,5,z=0)
@@ -774,10 +774,10 @@ RoomModels["model_t"] = table.freeze({
 })
 
 -- =========================================================================
--- 5 ICONIC 2005 PUBLIC SPACES
+-- Existing public-room prototype models (five IDs; source/runtime mapping unverified).
 -- =========================================================================
 
--- Welcome Lounge: matching `newbie_lobby` CCT is dated 7 Apr 2005; this map/door is still from later Kepler data.
+-- Welcome Lounge: the existing map/door remain later-era candidates; no acquired source template has been mapped to this runtime ID.
 RoomModels["public_welcome_lounge"] = table.freeze({
 	id = "public_welcome_lounge",
 	displayName = "Welcome Lounge",
@@ -821,7 +821,7 @@ RoomModels["public_welcome_lounge"] = table.freeze({
 	}, "\n"),
 })
 
--- Cafe Ole: Kepler `cafe_ole` map is a later-era geometry candidate; exact target-era grid/door remain unverified.
+-- Cafe Ole: the existing `cafe_ole` map is a later-era geometry candidate; source template, target-era grid, and door mapping remain unknown.
 RoomModels["public_cafe"] = table.freeze({
 	id = "public_cafe",
 	displayName = "Cafe Ole",
@@ -869,8 +869,8 @@ RoomModels["public_cafe"] = table.freeze({
 	}, "\n"),
 })
 
--- Habbo Lido (stable `pub_sun_terrace` ID): a candidate `hh_room_pool` CCT contains a `pool_a` layout with an embedded 20 Jan 2006 date; provenance remains unverified.
--- The full heightmap and door come from a later Kepler SQL snapshot; its disconnected z=1..3 basin is pool terrain, not part of the dry-walking route.
+-- Habbo Lido (stable `pub_sun_terrace` ID): byte-verified fallback casts contain `pool_a` and `md_a` room templates, but neither is mapped to this runtime ID.
+-- The current heightmap and door remain later-era Kepler candidates; tile occupancy, elevations, and entry geometry are not verified by the `.room` templates.
 RoomModels["public_terrace"] = table.freeze({
 	id = "public_terrace",
 	displayName = "Habbo Lido",
@@ -934,7 +934,7 @@ RoomModels["public_terrace"] = table.freeze({
 	}, "\n"),
 })
 
--- Club Massiva: matching `bar_a` CCT is dated 3 Nov 2004; this map/door is still from later Kepler data.
+-- Club Massiva: the existing map/door remain later-era candidates. Primary `hh_room_bar` scripts include `bar_b`; no matching `bar_a` room template was found in the acquired fallback casts.
 RoomModels["public_club_massiva"] = table.freeze({
 	id = "public_club_massiva",
 	displayName = "Club Massiva",
@@ -984,7 +984,8 @@ RoomModels["public_club_massiva"] = table.freeze({
 	}, "\n"),
 })
 
--- Theatredrome: matching `theater` CCT is dated 11 Nov 2004; this map/door is still from later Kepler data.
+-- The fallback `hh_room_theater.cct` contains a dated `theater` visual template; its relationship to this runtime room ID is unverified.
+-- The current heightmap and door remain later-era candidates and are not derived from that visual template.
 RoomModels["public_theatredrome"] = table.freeze({
 	id = "public_theatredrome",
 	displayName = "Theatredrome",

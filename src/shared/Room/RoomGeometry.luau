@@ -102,10 +102,11 @@ function RoomGeometry.build(
 		end
 	end
 
-	-- Pre-pass: determine room maxZ and exact Sulake Room-o-matic outer-back wall silhouette.
-	-- Authentic 2005 Habbo rooms use a Monotone Back-Envelope with retreat-latch (matching 20/20
-	-- Sulake Room-o-matic wireframes 1:1): walls follow the back-left / back-right outer contour
-	-- and suppress foreground lower-wing/peninsula wall faces that would block the camera view
+	-- Pre-pass: determine maxZ and this renderer's outer-back wall silhouette.
+	-- The Monotone Back-Envelope with retreat latch is exercised against repository model fixtures;
+	-- those tests do not establish a 1:1 match to a source-authenticated Sulake Room-o-matic or a
+	-- particular target build. Walls follow the back-left / back-right contour and suppress
+	-- foreground lower-wing/peninsula faces that would block the camera view
 	-- (e.g., model_m right/bottom wings, model_o extensions, model_k/q/r lower extensions, model_n moat).
 	local rowMinX: { [number]: number } = {}
 	local colMinY: { [number]: number } = {}

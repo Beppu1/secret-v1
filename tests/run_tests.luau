@@ -9,6 +9,7 @@ local TestHarness = require("./TestHarness")
 
 local Constants = require("../src/shared/Config/Constants")
 local RoomModels = require("../src/shared/Config/RoomModels")
+local PublicRoomSourceEvidence = require("../src/shared/Config/PublicRoomSourceEvidence")
 local RoomStyles = require("../src/shared/Config/RoomStyles")
 local AchievementsAndGroups = require("../src/shared/Config/AchievementsAndGroups")
 local IsoCoord = require("../src/shared/Isometric/IsoCoord")
@@ -129,7 +130,7 @@ t:suite("HeightmapParser & RoomModels", function()
 		t:assertEqual(parsed:getHeight(2, 2), 2, "C height 2")
 	end)
 
-	t:test("ALL 25 models (20 guest + 5 public) have valid doorways and walkable interior entry", function()
+	t:test("all 25 runtime-candidate maps have internally valid doorways (not source verification)", function()
 		t:assertEqual(#RoomModels.OrderedIds, 25, "20 guest + 5 public models")
 		for _, modelId in RoomModels.OrderedIds do
 			local model = RoomModels.get(modelId)
@@ -145,6 +146,42 @@ t:suite("HeightmapParser & RoomModels", function()
 			local path = Pathfinder.findPath(occ, model.doorX, model.doorY, stepX, stepY)
 			t:assertNotNil(path, modelId .. " must allow walking out of doorway into room")
 		end
+	end)
+end)
+
+-- =========================================================================
+-- Public-room source evidence gate — template metadata is not runtime geometry.
+-- =========================================================================
+t:suite("PublicRoomSourceEvidence", function()
+	t:test("fallback templates retain provenance while build, locale, geometry & model mapping stay unknown", function()
+		t:assertEqual(PublicRoomSourceEvidence.targetBuild, "UNKNOWN", "target build is not inferred from source dates")
+		t:assertEqual(PublicRoomSourceEvidence.locale, "UNKNOWN", "locale is not inferred from folder names")
+		t:assertEqual(PublicRoomSourceEvidence.geometryMapping, "UNKNOWN", "Director roomdata is not a tile-occupancy map")
+		t:assertEqual(PublicRoomSourceEvidence.pixelComparisonAgainstRuntimeAssets, "NOT_PERFORMED", "no runtime atlas pixel match claimed")
+		t:assertEqual(PublicRoomSourceEvidence.directorRuntimeComparison, "NOT_PERFORMED", "renderer output is an inspection aid only")
+
+		local expectedTemplates = { "cinema_a", "park_a", "park_b", "pool_a", "pool_b", "pool_tower", "md_a", "theater" }
+		t:assertEqual(#expectedTemplates, 8, "8 direct-cast room templates are registered")
+		for _, templateName in expectedTemplates do
+			local evidence = PublicRoomSourceEvidence.templates[templateName]
+			assert(evidence ~= nil, "source template evidence exists for " .. templateName)
+			t:assertEqual(evidence.templateName, templateName, "template key matches source member")
+			t:assertEqual(#evidence.castMd5, 32, "Drive-verified cast MD5 recorded")
+			t:assertTrue(evidence.elementCount > 0, "source element count recorded")
+			t:assertTrue(evidence.inspectionRenderedElementCount <= evidence.elementCount, "inspection count cannot exceed source elements")
+			t:assertEqual(evidence.inspectionStatus, "PARTIAL_RENDER", "no output is treated as a complete Director render")
+			t:assertNil((evidence :: any).runtimeModelId, "source template is not assigned to a current runtime room")
+		end
+	end)
+
+	t:test("every existing public model remains explicitly unverified against source templates", function()
+		for _, modelId in RoomModels.PublicModelIds do
+			local model = RoomModels.get(modelId)
+			assert(model ~= nil, "public model remains in the runtime candidate catalog: " .. modelId)
+			t:assertEqual(PublicRoomSourceEvidence.runtimePublicModelStatus[modelId], "UNVERIFIED", modelId .. " has no accepted source mapping")
+		end
+		t:assertNil(PublicRoomSourceEvidence.templates["public_terrace"], "runtime ID is not a source template name")
+		t:assertNil(PublicRoomSourceEvidence.templates["public_theatredrome"], "runtime ID is not a source template name")
 	end)
 end)
 
@@ -997,6 +1034,8 @@ local PackRoomArch = require("../src/shared/Assets/RealV7Pack_RoomArch")
 local PackUIChrome = require("../src/shared/Assets/RealV7Pack_UIChrome")
 local PackFurni = require("../src/shared/Assets/RealV7Pack_Furni")
 local PackAvatars = require("../src/shared/Assets/RealV7Pack_Avatars")
+local PublicRoomPreviewMeta = require("../src/shared/Assets/PublicRoomPreviewMeta")
+local PublicRoomPreviewPack = require("../src/shared/Assets/PublicRoomPreviewPack")
 
 t:suite("16. Real 1:1 Habbo Shockwave Asset Packs & SpriteCodec", function()
 	t:test("All 5 embedded 1:1 Shockwave atlases decode cleanly via SpriteCodec", function()
@@ -1018,6 +1057,42 @@ t:suite("16. Real 1:1 Habbo Shockwave Asset Packs & SpriteCodec", function()
 			end
 			t:assertTrue(opaqueCount > 20, pack.name .. " contains real opaque pixel art")
 		end
+	end)
+
+	t:test("selected Drive thumbnails decode as five reference-only prototype previews", function()
+		local decoded = SpriteCodec.decodeAtlas(PublicRoomPreviewPack.dataB64)
+		t:assertEqual(PublicRoomPreviewPack.name, "public_room_previews", "separate reference atlas name")
+		t:assertEqual(decoded.width, 540, "five 108px preview frames fit the atlas")
+		t:assertEqual(decoded.height, 73, "source thumbnail height is preserved")
+		t:assertEqual(decoded.width, PublicRoomPreviewMeta.atlasWidth, "metadata atlas width")
+		t:assertEqual(decoded.height, PublicRoomPreviewMeta.atlasHeight, "metadata atlas height")
+		t:assertEqual(PublicRoomPreviewMeta.getSpriteCount(), 5, "only the five prototype preview picks are packed")
+		t:assertTrue(PublicRoomPreviewMeta.sourceFilesAreReferenceOnly, "the atlas does not claim source/runtime identity")
+
+		local expected = {
+			{ roomId = "pub_welcome_lounge", key = "welcome_lounge", file = "room_welcome_th.gif" },
+			{ roomId = "pub_cafe_ole", key = "cafe_ole", file = "room_ole_old_th.gif" },
+			{ roomId = "pub_sun_terrace", key = "habbo_lido", file = "room_lido_1_th.gif" },
+			{ roomId = "pub_club_massiva", key = "club_lounge", file = "room_club_th.gif" },
+			{ roomId = "pub_theatredrome", key = "auditorium", file = "room_theater_th.gif" },
+		}
+		for i, entry in expected do
+			local selection = PublicRoomPreviewMeta.getPrototypePreview(entry.roomId)
+			assert(selection ~= nil, "prototype reference selected for " .. entry.roomId)
+			t:assertEqual(selection.status, "REFERENCE_ONLY", entry.roomId .. " selection is not a source mapping")
+			t:assertEqual(selection.spriteKey, entry.key, entry.roomId .. " preview sprite")
+			t:assertEqual(selection.sourceFilename, entry.file, entry.roomId .. " selected source thumbnail")
+
+			local rect = PublicRoomPreviewMeta.getSpriteRect(selection.spriteKey)
+			assert(rect ~= nil, "preview rectangle exists for " .. entry.roomId)
+			t:assertEqual(rect.x, (i - 1) * 108, entry.roomId .. " preview uses its source-width atlas slot")
+			t:assertEqual(rect.y, 0, entry.roomId .. " preview starts on atlas row 0")
+			t:assertEqual(rect.w, 108, entry.roomId .. " source width preserved")
+			t:assertEqual(rect.h, 73, entry.roomId .. " source height preserved")
+			t:assertTrue(rect.x + rect.w <= decoded.width and rect.y + rect.h <= decoded.height, entry.roomId .. " rect fits atlas")
+		end
+		t:assertNil(PublicRoomPreviewMeta.getPrototypePreview("public_terrace"), "model IDs are not preview room IDs")
+		t:assertNil(PublicRoomPreviewMeta.getPrototypePreview("pool_a"), "fallback template names are not runtime preview IDs")
 	end)
 
 	t:test("RealV7AtlasMeta covers Hotel View, Room Arch, UI Chrome, all 20 Furni & Avatars", function()
@@ -1572,7 +1647,8 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		t:assertTrue(avatarRects["drk_ri_006_2_0"] ~= nil, "real sipping drink sprite exists")
 	end)
 
-	t:test("All 5 iconic 2005 Public Spaces are seeded with classic furniture, NPC bots & working drink dispensers", function()
+	t:test("Existing public-room prototype seeds exercise NPC and dispenser behavior (historical content unverified)", function()
+		-- This legacy suite validates prototype mechanics only; its placements, dialogue, names, and counts are not source evidence.
 		local botReplies: { any } = {}
 		local mgr = RoomManager.new({
 			Constants = Constants, RoomModels = RoomModels, RoomStyles = RoomStyles,
@@ -1601,7 +1677,10 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 			local room = mgr:getRoom(rid)
 			assert(room ~= nil, "public space exists: " .. rid)
 			local snap = room:buildRoomSnapshot({})
-			t:assertEqual(#snap.furni, expected.furniCount, rid .. " production seed furnishings all place successfully")
+			t:assertEqual(#snap.furni, expected.furniCount, rid .. " prototype furnishings place successfully")
+			local lowerDescription = string.lower(snap.description)
+			t:assertTrue(string.find(lowerDescription, "prototype", 1, true) ~= nil, rid .. " is presented as a prototype")
+			t:assertTrue(string.find(lowerDescription, "unverified", 1, true) ~= nil, rid .. " does not claim historical fidelity")
 
 			local model = RoomModels.get(expected.modelId)
 			assert(model ~= nil, "public room model exists: " .. expected.modelId)
@@ -1615,7 +1694,7 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 					t:assertTrue(path ~= nil and #path > 0, string.format("%s bot %s spawns on a reachable dry tile", rid, av.name))
 				end
 			end
-			t:assertTrue(foundBot, rid .. " has its classic NPC bot spawned")
+			t:assertTrue(foundBot, rid .. " has its prototype NPC bot spawned")
 		end
 
 		-- Test player entering Cafe Ole, using Samovar dispenser:
@@ -2660,20 +2739,20 @@ t:suite("Spaces Hand Consumption & Authentic Room Floor Patterns", function()
 	end)
 end)
 
-t:suite("Room-O-Matic & All 20 Classic Habbo Room Models", function()
-	t:test("All 20 classic guest room models (model_a..model_t) parse, build geometry, reach 100% of floor tiles & have atlas wireframes", function()
+t:suite("Private Room Model Catalog & Room-O-Matic Atlas", function()
+	t:test("All 20 repository private-room fixtures parse, build geometry, reach their floor tiles & have paired atlas entries", function()
 		local SpriteCodec = require("../src/shared/Assets/SpriteCodec")
 		local RomPack = require("../src/shared/Assets/RealV7Pack_RoomOMatic")
 
 		t:assertEqual(#RoomModels.GuestModelIds, 20, "20 classic guest room models")
-		local OFFICIAL_HABBO_TILES: { [string]: number } = {
+		local EXPECTED_MODEL_TILES: { [string]: number } = {
 			model_a = 104, model_b = 94, model_c = 36, model_d = 84, model_e = 80,
 			model_f = 80, model_g = 80, model_h = 74, model_i = 416, model_j = 320,
 			model_k = 448, model_l = 352, model_m = 384, model_n = 372, model_o = 416,
 			model_p = 352, model_q = 304, model_r = 336, model_s = 35, model_t = 540,
 		}
-		for mId, officialCount in OFFICIAL_HABBO_TILES do
-			t:assertEqual(RoomModels.countTiles(mId), officialCount, mId .. " matches exact official Habbo Hotel tile count")
+		for mId, expectedCount in EXPECTED_MODEL_TILES do
+			t:assertEqual(RoomModels.countTiles(mId), expectedCount, mId .. " matches its registered model tile count")
 		end
 
 		-- Decode Room-O-Matic sprite atlas & verify all 33 sprites exist within bounds
@@ -2703,7 +2782,7 @@ t:suite("Room-O-Matic & All 20 Classic Habbo Room Models", function()
 			t:assertTrue(expectedTiles >= 30, modelId .. " has >= 30 tiles")
 
 			local geom = RoomGeometry.build(parsed, model.doorX, model.doorY)
-			-- Authentic Habbo tile count excludes the 1 doorway tile (e.g. model_a = 104 interior + 1 door = 105)
+			-- Registered model tile count excludes the 1 doorway tile (e.g. model_a = 104 interior + 1 door = 105).
 			t:assertEqual(#geom.tiles, expectedTiles + 1, modelId .. " geometry tile count matches countTiles + door")
 			t:assertTrue(#geom.walls >= 4, modelId .. " has valid walls")
 
@@ -2729,7 +2808,7 @@ t:suite("Room-O-Matic & All 20 Classic Habbo Room Models", function()
 					end
 				end
 			end
-			-- Authentic Habbo model_n intentionally includes an isolated 6x6 (36-tile) central courtyard island
+			-- The current model_n fixture includes an isolated 6x6 (36-tile) central courtyard island.
 			local expectedReachable = if modelId == "model_n" then (#geom.tiles - 36) else #geom.tiles
 			t:assertEqual(#queue, expectedReachable, modelId .. " expected reachable tiles from doorway (" .. #queue .. "/" .. expectedReachable .. ")")
 		end
@@ -3033,8 +3112,8 @@ t:suite("Pixel-Perfect Habbo Rooms, Complete Furni Colors, Rollers & Teleporters
 	end)
 end)
 
-t:suite("1:1 Habbo 2005 Visual, Room-o-matic Wireframe & Asset Audit Hardening", function()
-	t:test("Monotone Back-Envelope + retreat latch matches all 20 Room-o-matic wireframes & suppresses wing walls", function()
+t:suite("Private Room Geometry & Rendering Regression", function()
+	t:test("Monotone Back-Envelope preserves selected model wall and stair invariants", function()
 		-- model_m (cross room): zero walls on foreground lower/right wings!
 		local modelM = RoomModels.get("model_m")
 		assert(modelM ~= nil)

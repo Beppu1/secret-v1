@@ -361,7 +361,7 @@ local function seedPublicSpaceDecor(self: RoomManagerState)
 	local lounge = self._rooms["pub_welcome_lounge"]
 	if lounge ~= nil then
 		lounge:setRoomStyle(0, "202", "101")
-		-- Recessed entry wing and open reception floor, matching the Newbie Lobby model footprint.
+		-- Prototype reception grouping on the existing candidate map; no thumbnail-derived tiles or coordinates.
 		lounge:placeFurni(nextItemId(self, "pub"), "area_table", 0, "Hotel Staff", 5, 4, 0, true)
 		lounge:placeFurni(nextItemId(self, "pub"), "classic_lamp", 0, "Hotel Staff", 6, 4, 0, true)
 		local fpId = nextItemId(self, "pub")
@@ -380,7 +380,7 @@ local function seedPublicSpaceDecor(self: RoomManagerState)
 			name = "Frank",
 			figure = "1000118001270012900121001",
 			gender = "M",
-			motto = "Bellhop & Welcome Host since 2005!",
+			motto = "Bellhop and Welcome Host!",
 			badgeCode = "ADM",
 			x = 8,
 			y = 21,
@@ -422,7 +422,8 @@ local function seedPublicSpaceDecor(self: RoomManagerState)
 	local lido = self._rooms["pub_sun_terrace"]
 	if lido ~= nil then
 		lido:setRoomStyle(0, "204", "112")
-		-- Pool deck furnishings stay on the connected height-7 walking apron; lower pool basins require swim movement.
+		-- Keep furnishings on the existing connected apron; the separated basin is non-walkable in this prototype.
+		-- The preview does not define water tiles, elevation, or a swimming rule.
 		lido:placeFurni(nextItemId(self, "pub"), "ice_cream_maker", 0, "Hotel Staff", 8, 30, 4, true)
 		lido:placeFurni(nextItemId(self, "pub"), "iced_sofa", 0, "Hotel Staff", 11, 29, 2, true)
 		lido:placeFurni(nextItemId(self, "pub"), "iced_coffee_table", 0, "Hotel Staff", 13, 31, 0, true)
@@ -468,7 +469,7 @@ local function seedPublicSpaceDecor(self: RoomManagerState)
 			name = "DJ Max",
 			figure = "1000318001270042900321001",
 			gender = "M",
-			motto = "Spinning 2005 beats at Club Massiva!",
+			motto = "Spinning classic beats at Club Massiva!",
 			badgeCode = "HC2",
 			x = 4,
 			y = 24,
@@ -673,12 +674,12 @@ function RoomManager.new(
 
 	setmetatable(self :: any, RoomManager)
 
-	-- Classic Public Spaces (2005-2006)
+	-- Current public-room prototypes; names, seed content and historical mappings remain unverified.
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_welcome_lounge",
 		"Welcome Lounge",
-		"Check in, meet fellow Habbos, and explore the classic 2005 hotel!",
+		"Warm reception and lounge prototype; map and historical room identity are unverified.",
 		0,
 		"Hotel Staff",
 		"public_welcome_lounge",
@@ -688,7 +689,7 @@ function RoomManager.new(
 		self,
 		"pub_cafe_ole",
 		"Cafe Ole",
-		"Relax with a pixelated espresso on the stepped cafe terrace.",
+		"Cafe seating and service-counter prototype; map and historical room identity are unverified.",
 		0,
 		"Hotel Staff",
 		"public_cafe",
@@ -698,7 +699,7 @@ function RoomManager.new(
 		self,
 		"pub_sun_terrace",
 		"Habbo Lido",
-		"Classic multi-tier poolside deck with Ice Cream Machine & chill seating.",
+		"Garden poolside prototype; water movement, map and historical room identity are unverified.",
 		0,
 		"Hotel Staff",
 		"public_terrace",
@@ -708,7 +709,7 @@ function RoomManager.new(
 		self,
 		"pub_club_massiva",
 		"Club Massiva",
-		"Iconic 2005 nightclub with DJ booth, Fire Dragon Lamps, Holo-Boy & dancefloor.",
+		"Dark dance-lounge prototype; map and historical room identity are unverified.",
 		0,
 		"Hotel Staff",
 		"public_club_massiva",
@@ -718,7 +719,7 @@ function RoomManager.new(
 		self,
 		"pub_theatredrome",
 		"Theatredrome",
-		"Grand classic stage hall featuring The Throne, Gold Trophies & auditorium seating.",
+		"Auditorium and stage prototype; map and historical room identity are unverified.",
 		0,
 		"Hotel Staff",
 		"public_theatredrome",
