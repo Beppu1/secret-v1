@@ -1,0 +1,21 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_theater",
+ "files": [
+  {
+   "file": "hh_room_theater/Cast External ParentScript 25 - theater Class.ls",
+   "bytes": 178,
+   "sha256": "1cd201481ccbf414ec88a65c5a7df8520e751757f79aa98427e212078c92b7f7",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_theater/Cast External ParentScript 25 - theater Class.ls",
+   "line": 1,
+   "match": "on showprogram",
+   "value": "showprogram"
+  }
+ ]
+}

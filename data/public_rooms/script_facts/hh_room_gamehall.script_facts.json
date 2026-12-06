@@ -1,0 +1,102 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_gamehall",
+ "files": [
+  {
+   "file": "hh_room_gamehall/Cast External ParentScript 84 - Game Init Class.ls",
+   "bytes": 107,
+   "sha256": "4335c763d826b4235413a4d7755e0dd222ec9ee652410235f759dbe16cacd6b5",
+   "empty": false
+  },
+  {
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "bytes": 755,
+   "sha256": "101854661c9e5a91647a30aafc24bfed28de49d28d9aacab58381df07c36adfa",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 84 - Game Init Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 84 - Game Init Class.ls",
+   "line": 5,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 6,
+   "match": "pAnimList = [2, 3, 4, 5, 6, 7]",
+   "var": "pAnimList",
+   "values": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 10,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 14,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 18,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 19,
+   "match": "if pAnimCounter > 2 then",
+   "var": "pAnimCounter",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 24,
+   "match": "getmemnum(\"fountain_\" &",
+   "name": "fountain_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_gamehall/Cast External ParentScript 85 - entryhall Class.ls",
+   "line": 29,
+   "match": "getSprById(\"fountain\"",
+   "name": "fountain",
+   "concatenated_suffix": false
+  }
+ ]
+}

@@ -20,3 +20,5 @@
 | GitHub `Quackster/habbo_src` | BLOCKED | HTTP 403, outside this session's repository scope | Add the repository to the project, or upload `release7/` |
 
 Evidence: `evidence/session_2026-12-06/source_access_probe.log`. With no source readable, no room work was done (rules 1 and 2). See `STATE_SNAPSHOT.md`.
+
+Update 04:15Z: `Beppu1/habbo_src` was added (acquired, see DECISIONS D-2026-12-06-1) and the owner uploaded `v7_Unprotected.rar` (listed and checksummed in `v7_unprotected_rar_listing.log`; matches the earlier fallback `Finished` record by file count and byte total).

@@ -1,0 +1,2381 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_pool",
+ "files": [
+  {
+   "file": "hh_room_pool/Cast External MovieScript 5 -  compressString_and_decompressString.ls",
+   "bytes": 1437,
+   "sha256": "0945739de8765b2e412f29b1eab375bbc29e81db5583c11068d1588c8078306c",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "bytes": 10422,
+   "sha256": "048156efca62f97dce2393879098ab0dd116b632d64986fec05bc46fc00d2a9b",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "bytes": 463,
+   "sha256": "39ec78263c5013153281e55bd33d9550d484ce66631b713626bc75ce78f56979",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "bytes": 1256,
+   "sha256": "0d87d70f0b3550e9c020641651f34fe85c5263145b947477be7d3ae17ef475f5",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "bytes": 1363,
+   "sha256": "ff71cfadf672cdce748a9afbd22b80e05740afed5ab5820d0f86dc4625319c1e",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "bytes": 489,
+   "sha256": "069a131d8f416ecf79839a41fe5499d4171444e1b1bd3ddb0609ce8532acd293",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "bytes": 988,
+   "sha256": "bd6221cc4b041f9a856d75a2b234b3734ab59adeebf856ea89295c135ef682db",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "bytes": 18308,
+   "sha256": "eb93feb957cafd74b4c61b814886a0c4b6ba95e4d71b45f717a989f8047c9d91",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "bytes": 2687,
+   "sha256": "6298797aed69b8afb0e4340c4d210ca769a2ffb7d17b51096f5e528a29d4a353",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 18 - Pelle KeyDown Class.ls",
+   "bytes": 595,
+   "sha256": "624e8b69abbb4cdc7fb28c1878493a3ee5de900ead14e50bc2065adac8d1ec7b",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "bytes": 15906,
+   "sha256": "b8db4539fb5f508f81e1e630ec4b83ee73f866243b6d69a9285b6b8db7bfe708",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "bytes": 4278,
+   "sha256": "6c20092aa983ffdee32bbd9612846299f01086917737a429a0dceb74dc197db3",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "bytes": 2008,
+   "sha256": "4f745cb9ec9709549655b3cb54e21789c892e627f7905123da95ae65551b9779",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "bytes": 3696,
+   "sha256": "7b6b6a79ee4ad7d0a9fa44fb9f8cfa35d301b7fa2dd251fc4e333ca1607d9e24",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "bytes": 5144,
+   "sha256": "cb8027dd33e5e4ecc82086799028b247ffb483c8db11ee1bdea7c1111ff46a64",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "bytes": 1210,
+   "sha256": "19e5d400a4c3630cd61c577dc33dfbd4465fa849860833a11d5ce87604735f73",
+   "empty": false
+  },
+  {
+   "file": "hh_room_pool/Cast External ParentScript 9 - BigSplash Class.ls",
+   "bytes": 243,
+   "sha256": "4ab77bc2c496aabd7b51478bb9028241c3d8cb655a67171f415fe5b3c23099fe",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External MovieScript 5 -  compressString_and_decompressString.ls",
+   "line": 1,
+   "match": "on compressString",
+   "value": "compressString"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External MovieScript 5 -  compressString_and_decompressString.ls",
+   "line": 20,
+   "match": "on decompressString",
+   "value": "decompressString"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External MovieScript 5 -  compressString_and_decompressString.ls",
+   "line": 38,
+   "match": "on int2hex",
+   "value": "int2hex"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External MovieScript 5 -  compressString_and_decompressString.ls",
+   "line": 56,
+   "match": "on hex2int",
+   "value": "hex2int"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 16,
+   "match": "getSprById(\"cam1\"",
+   "name": "cam1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 17,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 20,
+   "match": "getmemnum(\"fuse_screen_logo\"",
+   "name": "fuse_screen_logo",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 40,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 46,
+   "match": "on fuseShow_setcamera",
+   "value": "fuseShow_setcamera"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 58,
+   "match": "on fuseShow_targetcamera",
+   "value": "fuseShow_targetcamera"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 71,
+   "match": "on fuseShow_transition",
+   "value": "fuseShow_transition"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 89,
+   "match": "on fuseShow_showtext",
+   "value": "fuseShow_showtext"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 111,
+   "match": "on fuseShow_ad",
+   "value": "fuseShow_ad"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 118,
+   "match": "on fuseShow_Activate_ad",
+   "value": "fuseShow_Activate_ad"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 130,
+   "match": "getmemnum(\"cursor.finger\"",
+   "name": "cursor.finger",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 130,
+   "match": "getmemnum(\"cursor.finger.mask\"",
+   "name": "cursor.finger.mask",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 135,
+   "match": "on mouseDown",
+   "value": "mouseDown"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 144,
+   "match": ".send(\"ADCLICK\", adIdNum)",
+   "packet": "ADCLICK",
+   "args": "adIdNum"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 148,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 170,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 176,
+   "match": "if pTransition = 0 then",
+   "var": "pTransition",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 188,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 189,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 211,
+   "match": "on showText",
+   "value": "showText"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 213,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 213,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 219,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 219,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 223,
+   "match": "if pTextBlend > 80 then",
+   "var": "pTextBlend",
+   "op": ">",
+   "value": 80
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 226,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 226,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 229,
+   "match": "if pTextBlend > 0 then",
+   "var": "pTextBlend",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 232,
+   "match": "if pTextBlend <= 0 then",
+   "var": "pTextBlend",
+   "op": "<=",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 236,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 236,
+   "match": "getmemnum(\"fuse_screen.bgbox\"",
+   "name": "fuse_screen.bgbox",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 243,
+   "match": "on cameraPan",
+   "value": "cameraPan"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 255,
+   "match": "on cameraFade",
+   "value": "cameraFade"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 258,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 259,
+   "match": "if pTransitState > 99 then",
+   "var": "pTransitState",
+   "op": ">",
+   "value": 99
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 264,
+   "match": "on ad_system",
+   "value": "ad_system"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 266,
+   "match": "if pTextShowState = 0 then",
+   "var": "pTextShowState",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 268,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 269,
+   "match": "if pTransitState > 99 then",
+   "var": "pTransitState",
+   "op": ">",
+   "value": 99
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 290,
+   "match": "on cameraCrop",
+   "value": "cameraCrop"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 10 - FUSE screen Class.ls",
+   "line": 297,
+   "match": "if pZoom = 8 then",
+   "var": "pZoom",
+   "op": "=",
+   "value": 8
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 8,
+   "match": "on setDoorMode",
+   "value": "setDoorMode"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 13,
+   "match": "on updateDoor",
+   "value": "updateDoor"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 15,
+   "match": "getmemnum(\"towerdoor_2\"",
+   "name": "towerdoor_2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 17,
+   "match": "getmemnum(\"towerdoor_0\"",
+   "name": "towerdoor_0",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 11 - Elevator Door Class.ls",
+   "line": 23,
+   "match": "getSprById(\"lift_door\"",
+   "name": "lift_door",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 5,
+   "match": "getmemnum(\"ripple_1\"",
+   "name": "ripple_1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 11,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 17,
+   "match": "on Init",
+   "value": "Init"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 24,
+   "match": "createObject(#temp, \"Ripple Class\"",
+   "id": "#temp",
+   "class": "Ripple Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 32,
+   "match": "on NewRipple",
+   "value": "NewRipple"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 42,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 45,
+   "match": "if pCounter > 2 then",
+   "var": "pCounter",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 12 - Water Ripple Effects Class.ls",
+   "line": 48,
+   "match": "if pCounter = 2 then",
+   "var": "pCounter",
+   "op": "=",
+   "value": 2
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "line": 17,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "line": 23,
+   "match": "on getAvailableRipple",
+   "value": "getAvailableRipple"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "line": 29,
+   "match": "on setTargetPoint",
+   "value": "setTargetPoint"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 13 - Ripple Class.ls",
+   "line": 35,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 5,
+   "match": "repeat with f = 1 to 4",
+   "var": "f",
+   "from": 1,
+   "to": 4
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 6,
+   "match": "createObject(#temp, \"Pelle Cloud Class\"",
+   "id": "#temp",
+   "class": "Pelle Cloud Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 7,
+   "match": "getSprById(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 14,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 14 - poolClouds Class.ls",
+   "line": 20,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "line": 14,
+   "match": "getmemnum(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "line": 21,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "line": 34,
+   "match": "on reset",
+   "value": "reset"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 15 - Pelle Cloud Class.ls",
+   "line": 36,
+   "match": "getmemnum(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 3,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 10,
+   "match": "on Init",
+   "value": "Init"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 39,
+   "match": "runAnimList = [0, 1, 2, 3, 3, 2, 1, 0]",
+   "var": "runAnimList",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    3,
+    2,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 40,
+   "match": "pSmallJumpList = [1, 1, 1, 2, 2, 2, 2, 2, 0, 0, 1]",
+   "var": "pSmallJumpList",
+   "values": [
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    0,
+    0,
+    1
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 58,
+   "match": "getmemnum(\"JumpingPelle\"",
+   "name": "JumpingPelle",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 65,
+   "match": "repeat with tParts in [\"lh\", \"bd\", \"ch\", \"hd\", \"fc\", \"hr\", \"rh\"]",
+   "ids": [
+    "lh",
+    "bd",
+    "ch",
+    "hd",
+    "fc",
+    "hr",
+    "rh"
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 71,
+   "match": "getmemnum(\"pelle_bg3\"",
+   "name": "pelle_bg3",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 71,
+   "match": "getmemnum(\"pelle_bg3\"",
+   "name": "pelle_bg3",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 75,
+   "match": "getmemnum(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 79,
+   "match": "getmemnum(\"pelle_bg3\"",
+   "name": "pelle_bg3",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 79,
+   "match": "getmemnum(\"pelle_bg3\"",
+   "name": "pelle_bg3",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 90,
+   "match": "on StopRunnig",
+   "value": "StopRunnig"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 93,
+   "match": "if pSpeed <= 0 then",
+   "var": "pSpeed",
+   "op": "<=",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 101,
+   "match": "on StopJumping",
+   "value": "StopJumping"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 123,
+   "match": "createObject(#pool_bigSplash, \"AnimSprite Class\"",
+   "id": "#pool_bigSplash",
+   "class": "AnimSprite Class"
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 126,
+   "match": "tProps[#visible] = 0",
+   "prop": "visible",
+   "value": 0
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 127,
+   "match": "tProps[#AnimFrames] = 20",
+   "prop": "AnimFrames",
+   "value": 20
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 128,
+   "match": "tProps[#startFrame] = 0",
+   "prop": "startFrame",
+   "value": 0
+  },
+  {
+   "kind": "member_name_prop",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 129,
+   "match": "#MemberName] = \"big_splash_\"",
+   "value": "big_splash_"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 137,
+   "match": "getSprById(\"vesi2\"",
+   "name": "vesi2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 141,
+   "match": "if pPlayerMode = 0 then",
+   "var": "pPlayerMode",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 166,
+   "match": "on UpdatePelle",
+   "value": "UpdatePelle"
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 168,
+   "match": "repeat with f in [\"bd\", \"lh\", \"hd\", \"fc\", \"hr\", \"ch\", \"rh\"]",
+   "ids": [
+    "bd",
+    "lh",
+    "hd",
+    "fc",
+    "hr",
+    "ch",
+    "rh"
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 186,
+   "match": "getmemnum(\"sh_\" &",
+   "name": "sh_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 188,
+   "match": "getmemnum(\"sh_\" &",
+   "name": "sh_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 196,
+   "match": "getmemnum(\"sh_\" &",
+   "name": "sh_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 207,
+   "match": "getmemnum(\"JumpingPelle\"",
+   "name": "JumpingPelle",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 211,
+   "match": "on JumpingExitFrame",
+   "value": "JumpingExitFrame"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 221,
+   "match": "if pSpeed > 1 then",
+   "var": "pSpeed",
+   "op": ">",
+   "value": 1
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 234,
+   "match": "if pSpeed < 0 then",
+   "var": "pSpeed",
+   "op": "<",
+   "value": 0
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 256,
+   "match": "if pJumpSpeed < -12 then",
+   "var": "pJumpSpeed",
+   "op": "<",
+   "value": -12
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 260,
+   "match": "if pSpeed < 0 then",
+   "var": "pSpeed",
+   "op": "<",
+   "value": 0
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 278,
+   "match": "if pJumpLoop = 1 then",
+   "var": "pJumpLoop",
+   "op": "=",
+   "value": 1
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 298,
+   "match": "if pJumpLoop = 1 then",
+   "var": "pJumpLoop",
+   "op": "=",
+   "value": 1
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 314,
+   "match": "if pJumpSpeed > 0 then",
+   "var": "pJumpSpeed",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 319,
+   "match": "if pJumpSpeed < -5 then",
+   "var": "pJumpSpeed",
+   "op": "<",
+   "value": -5
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 358,
+   "match": "getmemnum(\"pomppulauta_4\"",
+   "name": "pomppulauta_4",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 358,
+   "match": "getmemnum(\"pomppulauta_4\"",
+   "name": "pomppulauta_4",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 358,
+   "match": "getmemnum(\"pomppulauta_4\"",
+   "name": "pomppulauta_4",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 363,
+   "match": "on jumpBoardCollisionD",
+   "value": "jumpBoardCollisionD"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 367,
+   "match": "on translateKey",
+   "value": "translateKey"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 380,
+   "match": "on MykeyDown",
+   "value": "MykeyDown"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 395,
+   "match": "if pSpeed > 4 then",
+   "var": "pSpeed",
+   "op": ">",
+   "value": 4
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 416,
+   "match": "if pSpeed < 1 then",
+   "var": "pSpeed",
+   "op": "<",
+   "value": 1
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 422,
+   "match": "if pSpeed < 0 then",
+   "var": "pSpeed",
+   "op": "<",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 16 - Jumping Pelle Class.ls",
+   "line": 524,
+   "match": "on NotKeyDown",
+   "value": "NotKeyDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 9,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 18,
+   "match": "on initPlayer",
+   "value": "initPlayer"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 28,
+   "match": "on openHidePlayBackWindow",
+   "value": "openHidePlayBackWindow"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 43,
+   "match": "on animatePlayBackR",
+   "value": "animatePlayBackR"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 48,
+   "match": "tAnim = [0, 1, 2, 3, 4, 5, 5, 4, 3, 2, 1, 0]",
+   "var": "tAnim",
+   "values": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    5,
+    4,
+    3,
+    2,
+    1,
+    0
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 49,
+   "match": "getmemnum(\"R_\" &",
+   "name": "R_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 57,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 79,
+   "match": ".send(\"SPLASH_POSITION\", \"21,19\")",
+   "packet": "SPLASH_POSITION",
+   "args": "\"21,19\""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 17 - Pelle Player Class.ls",
+   "line": 81,
+   "match": ".send(\"SPLASH_POSITION\", tSplashPos[1] & \",\" & tSplashPos[2])",
+   "packet": "SPLASH_POSITION",
+   "args": "tSplashPos[1] & \",\" & tSplashPos[2]"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 18 - Pelle KeyDown Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 18 - Pelle KeyDown Class.ls",
+   "line": 8,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 18 - Pelle KeyDown Class.ls",
+   "line": 14,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 9,
+   "match": "createObject(\"Figure_System_Pool\", [\"Figure System Class\"",
+   "id": "\"Figure_System_Pool\"",
+   "class": "Figure System Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 15,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 25,
+   "match": "on showTicketWnd",
+   "value": "showTicketWnd"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 35,
+   "match": "registerProcedure(#eventProcTicketsWindow, me.getID(), #mouseUp)",
+   "proc": "eventProcTicketsWindow",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 36,
+   "match": "registerProcedure(#eventProcTicketsWindow, me.getID(), #keyDown)",
+   "proc": "eventProcTicketsWindow",
+   "event": "keyDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 47,
+   "match": "on hideTicketWnd",
+   "value": "hideTicketWnd"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 55,
+   "match": "on openUimakoppi",
+   "value": "openUimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 66,
+   "match": "on closeUimaKoppi",
+   "value": "closeUimaKoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 73,
+   "match": "on changeUimakoppiWindow",
+   "value": "changeUimakoppiWindow"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 81,
+   "match": "registerProcedure(#eventProcUimakoppi, me.getID(), #mouseUp)",
+   "proc": "eventProcUimakoppi",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 82,
+   "match": "registerProcedure(#eventProcUimakoppi, me.getID(), #mouseDown)",
+   "proc": "eventProcUimakoppi",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 83,
+   "match": "registerProcedure(#eventProcUimakoppi, me.getID(), #keyDown)",
+   "proc": "eventProcUimakoppi",
+   "event": "keyDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 88,
+   "match": "on createFigurePrew",
+   "value": "createFigurePrew"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 123,
+   "match": "on getDefaultSwimSuitColor",
+   "value": "getDefaultSwimSuitColor"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 139,
+   "match": "on changeSwimSuitColor",
+   "value": "changeSwimSuitColor"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 175,
+   "match": "on eventProcUimakoppi",
+   "value": "eventProcUimakoppi"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 180,
+   "match": ".send(\"SWIMSUIT\")",
+   "packet": "SWIMSUIT",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 181,
+   "match": ".send(\"CLOSE_UIMAKOPPI\")",
+   "packet": "CLOSE_UIMAKOPPI",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 193,
+   "match": ".send(\"SWIMSUIT\", tswimsuit)",
+   "packet": "SWIMSUIT",
+   "args": "tswimsuit"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 194,
+   "match": ".send(\"CLOSE_UIMAKOPPI\")",
+   "packet": "CLOSE_UIMAKOPPI",
+   "args": ""
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 203,
+   "match": "on showRoomBar",
+   "value": "showRoomBar"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 209,
+   "match": "registerProcedure(#eventProcRoomBar, me.getID(), #mouseUp)",
+   "proc": "eventProcRoomBar",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 210,
+   "match": "registerProcedure(#eventProcRoomBar, me.getID(), #mouseDown)",
+   "proc": "eventProcRoomBar",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 211,
+   "match": "registerProcedure(#eventProcRoomBar, me.getID(), #keyDown)",
+   "proc": "eventProcRoomBar",
+   "event": "keyDown"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 212,
+   "match": "registerProcedure(#eventProcRoomBar, me.getID(), #mouseWithin)",
+   "proc": "eventProcRoomBar",
+   "event": "mouseWithin"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 213,
+   "match": "registerProcedure(#eventProcRoomBar, me.getID(), #mouseUpOutSide)",
+   "proc": "eventProcRoomBar",
+   "event": "mouseUpOutSide"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 217,
+   "match": "getmemnum(\"pelle_kyltti1\"",
+   "name": "pelle_kyltti1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 221,
+   "match": "getmemnum(\"pelle_kyltti2\"",
+   "name": "pelle_kyltti2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 221,
+   "match": "getmemnum(\"pelle_kyltti2\"",
+   "name": "pelle_kyltti2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 230,
+   "match": "on hideRoomBar",
+   "value": "hideRoomBar"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 243,
+   "match": "on deactivateChatField",
+   "value": "deactivateChatField"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 251,
+   "match": "on activateChatField",
+   "value": "activateChatField"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 259,
+   "match": "on updateMessageCount",
+   "value": "updateMessageCount"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 262,
+   "match": "if pNewMsgCount > 0 then",
+   "var": "pNewMsgCount",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 269,
+   "match": "on updateBuddyrequestCount",
+   "value": "updateBuddyrequestCount"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 272,
+   "match": "if pNewBuddyReq > 0 then",
+   "var": "pNewBuddyReq",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 279,
+   "match": "on flashMessengerIcon",
+   "value": "flashMessengerIcon"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 306,
+   "match": "on eventProcRoomBar",
+   "value": "eventProcRoomBar"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 333,
+   "match": "if pFloodEnterCount > 2 then",
+   "var": "pFloodEnterCount",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 336,
+   "match": "createObject(\"FloodBlocking\", \"Flood Blocking Class\"",
+   "id": "\"FloodBlocking\"",
+   "class": "Flood Blocking Class"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 373,
+   "match": "getmemnum(\"pelle_kyltti2\"",
+   "name": "pelle_kyltti2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 381,
+   "match": "getmemnum(\"pelle_kyltti1\"",
+   "name": "pelle_kyltti1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 400,
+   "match": "getmemnum(\"pelle_kyltti1\"",
+   "name": "pelle_kyltti1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 414,
+   "match": "getmemnum(\"pelle_kyltti2\"",
+   "name": "pelle_kyltti2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 422,
+   "match": "getmemnum(\"kyltti_hiliter\"",
+   "name": "kyltti_hiliter",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 441,
+   "match": "on eventProcTicketsWindow",
+   "value": "eventProcTicketsWindow"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 2 - Pellehyppy Interface Class.ls",
+   "line": 454,
+   "match": "on flipImage",
+   "value": "flipImage"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 10,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 33,
+   "match": "on openUimakoppi",
+   "value": "openUimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 37,
+   "match": "on closeUimaKoppi",
+   "value": "closeUimaKoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 41,
+   "match": "on setNumOfPhTickets",
+   "value": "setNumOfPhTickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 46,
+   "match": "on getNumOfPhTickets",
+   "value": "getNumOfPhTickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 50,
+   "match": "on poolUpView",
+   "value": "poolUpView"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 56,
+   "match": "createObject(#poolclouds, \"poolClouds Class\"",
+   "id": "#poolclouds",
+   "class": "poolClouds Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 62,
+   "match": "on poolDownView",
+   "value": "poolDownView"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 77,
+   "match": "on jumpingPlaceOk",
+   "value": "jumpingPlaceOk"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 79,
+   "match": ".send(\"JUMPSTART\")",
+   "packet": "JUMPSTART",
+   "args": ""
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 91,
+   "match": "repeat with i = 1 to 9",
+   "var": "i",
+   "from": 1,
+   "to": 9
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 96,
+   "match": "createObject(#jumpingpelle_obj, \"Jumping Pelle Class\"",
+   "id": "#jumpingpelle_obj",
+   "class": "Jumping Pelle Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 101,
+   "match": "on jumpPlayPack",
+   "value": "jumpPlayPack"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 106,
+   "match": "createObject(#playpackpelle_obj, \"Jumping Pelle Class\"",
+   "id": "#playpackpelle_obj",
+   "class": "Jumping Pelle Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 120,
+   "match": "on sendSign",
+   "value": "sendSign"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 121,
+   "match": ".send(\"SIGN\", tSign)",
+   "packet": "SIGN",
+   "args": "tSign"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 124,
+   "match": "on buyPoolTickets",
+   "value": "buyPoolTickets"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 134,
+   "match": ".send(\"BTCKS\", tName)",
+   "packet": "BTCKS",
+   "args": "tName"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 137,
+   "match": "on sendJumpPerf",
+   "value": "sendJumpPerf"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 3 - Pellehyppy Component Class.ls",
+   "line": 141,
+   "match": ".send(\"JUMPPERF\", tJumpData)",
+   "packet": "JUMPPERF",
+   "args": "tJumpData"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 5,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 9,
+   "match": "on handle_openuimakoppi",
+   "value": "handle_openuimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 13,
+   "match": "on handle_closeuimakoppi",
+   "value": "handle_closeuimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 17,
+   "match": "on handle_phtickets",
+   "value": "handle_phtickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 21,
+   "match": "on handle_phtickets_buy",
+   "value": "handle_phtickets_buy"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 26,
+   "match": "on handle_notickets",
+   "value": "handle_notickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 31,
+   "match": "on handle_jumpdata",
+   "value": "handle_jumpdata"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 35,
+   "match": "on handle_jumpliftdoor_open",
+   "value": "handle_jumpliftdoor_open"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 39,
+   "match": "on handle_jumpliftdoor_close",
+   "value": "handle_jumpliftdoor_close"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 43,
+   "match": "on handle_jumpingplace_ok",
+   "value": "handle_jumpingplace_ok"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 4 - Pellehyppy Handler Class.ls",
+   "line": 47,
+   "match": "on regMsgList",
+   "value": "regMsgList"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 11,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 22,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 24,
+   "match": "repeat with f = 1 to 2",
+   "var": "f",
+   "from": 1,
+   "to": 2
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 25,
+   "match": "getSprById(\"curtains\" &",
+   "name": "curtains",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 31,
+   "match": "createObject(#temp, \"AnimSprite Class\"",
+   "id": "#temp",
+   "class": "AnimSprite Class"
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 32,
+   "match": "tProps[#visible] = 0",
+   "prop": "visible",
+   "value": 0
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 33,
+   "match": "tProps[#AnimFrames] = 10",
+   "prop": "AnimFrames",
+   "value": 10
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 34,
+   "match": "tProps[#startFrame] = 0",
+   "prop": "startFrame",
+   "value": 0
+  },
+  {
+   "kind": "member_name_prop",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 35,
+   "match": "#MemberName] = \"splash_\"",
+   "value": "splash_"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 39,
+   "match": "createObject(#waterripples, \"Water Ripple Effects Class\"",
+   "id": "#waterripples",
+   "class": "Water Ripple Effects Class"
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 42,
+   "match": "repeat with tid in [\"pool_clickarea\", \"floor\", \"hiliter\", \"vesi1\", \"portaat0\"]",
+   "ids": [
+    "pool_clickarea",
+    "floor",
+    "hiliter",
+    "vesi1",
+    "portaat0"
+   ]
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 44,
+   "match": "registerProcedure(tSpr, #poolTeleport, me.getID(), #mouseDown)",
+   "proc": "poolTeleport",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 54,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 70,
+   "match": "on curtains",
+   "value": "curtains"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 85,
+   "match": "on splash",
+   "value": "splash"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 92,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 101,
+   "match": "on poolArrows",
+   "value": "poolArrows"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 102,
+   "match": "tStartPos = [19, 3]",
+   "var": "tStartPos",
+   "values": [
+    19,
+    3
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 109,
+   "match": "getmemnum(\"cursor_arrow_r\"",
+   "name": "cursor_arrow_r",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 109,
+   "match": "getmemnum(\"cursor_arrow_r_mask\"",
+   "name": "cursor_arrow_r_mask",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 115,
+   "match": "on removeArrowCursor",
+   "value": "removeArrowCursor"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 121,
+   "match": "on poolTeleport",
+   "value": "poolTeleport"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 130,
+   "match": ".send(\"MOVE\", [#short: 21, #short: 28])",
+   "packet": "MOVE",
+   "args": "[#short: 21, #short: 28]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 130,
+   "match": ".send(\"MOVE\", [#short: 21, #short: 28]",
+   "x": 21,
+   "y": 28
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 133,
+   "match": ".send(\"MOVE\", [#short: 20, #short: 28])",
+   "packet": "MOVE",
+   "args": "[#short: 20, #short: 28]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 6 - pool_a Class.ls",
+   "line": 133,
+   "match": ".send(\"MOVE\", [#short: 20, #short: 28]",
+   "x": 20,
+   "y": 28
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 11,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 31,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 32,
+   "match": "createObject(#pool_fuse_screen, \"FUSE screen Class\"",
+   "id": "#pool_fuse_screen",
+   "class": "FUSE screen Class"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 34,
+   "match": "repeat with f = 0 to 2",
+   "var": "f",
+   "from": 0,
+   "to": 2
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 36,
+   "match": "createObject(#temp, \"AnimSprite Class\"",
+   "id": "#temp",
+   "class": "AnimSprite Class"
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 37,
+   "match": "tProps[#visible] = 0",
+   "prop": "visible",
+   "value": 0
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 38,
+   "match": "tProps[#AnimFrames] = 10",
+   "prop": "AnimFrames",
+   "value": 10
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 39,
+   "match": "tProps[#startFrame] = 0",
+   "prop": "startFrame",
+   "value": 0
+  },
+  {
+   "kind": "member_name_prop",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 40,
+   "match": "#MemberName] = \"splash_\"",
+   "value": "splash_"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 45,
+   "match": "createObject(#waterripples, \"Water Ripple Effects Class\"",
+   "id": "#waterripples",
+   "class": "Water Ripple Effects Class"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 48,
+   "match": "createObject(#poolliftdoor, \"Elevator Door Class\"",
+   "id": "#poolliftdoor",
+   "class": "Elevator Door Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 53,
+   "match": "getSprById(\"jumpticketautomatic\"",
+   "name": "jumpticketautomatic",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 54,
+   "match": "registerProcedure(tSpr, #eventProcJumpTicketAutomatic, me.getID(), #mouseDown)",
+   "proc": "eventProcJumpTicketAutomatic",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 55,
+   "match": "repeat with tid in [\"pool_clickarea\", \"floor\", \"hiliter\", \"vesi2\", \"portaat1\", \"portaat3\"]",
+   "ids": [
+    "pool_clickarea",
+    "floor",
+    "hiliter",
+    "vesi2",
+    "portaat1",
+    "portaat3"
+   ]
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 57,
+   "match": "registerProcedure(tSpr, #poolTeleport, me.getID(), #mouseDown)",
+   "proc": "poolTeleport",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 68,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 95,
+   "match": "on splash",
+   "value": "splash"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 102,
+   "match": "on elvatorDoor",
+   "value": "elvatorDoor"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 115,
+   "match": "getSprById(\"lift_door\"",
+   "name": "lift_door",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 118,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 127,
+   "match": "on poolArrows",
+   "value": "poolArrows"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 128,
+   "match": "tStartPos = [0, 13]",
+   "var": "tStartPos",
+   "values": [
+    0,
+    13
+   ]
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 135,
+   "match": "getmemnum(\"cursor_arrow_l\"",
+   "name": "cursor_arrow_l",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 135,
+   "match": "getmemnum(\"cursor_arrow_l_mask\"",
+   "name": "cursor_arrow_l_mask",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 141,
+   "match": "on removeArrowCursor",
+   "value": "removeArrowCursor"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 147,
+   "match": "on eventProcJumpTicketAutomatic",
+   "value": "eventProcJumpTicketAutomatic"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 155,
+   "match": "on poolTeleport",
+   "value": "poolTeleport"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 164,
+   "match": ".send(\"MOVE\", [#short: 17, #short: 22])",
+   "packet": "MOVE",
+   "args": "[#short: 17, #short: 22]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 164,
+   "match": ".send(\"MOVE\", [#short: 17, #short: 22]",
+   "x": 17,
+   "y": 22
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 166,
+   "match": ".send(\"MOVE\", [#short: 31, #short: 11])",
+   "packet": "MOVE",
+   "args": "[#short: 31, #short: 11]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 166,
+   "match": ".send(\"MOVE\", [#short: 31, #short: 11]",
+   "x": 31,
+   "y": 11
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 171,
+   "match": ".send(\"MOVE\", [#short: 17, #short: 21])",
+   "packet": "MOVE",
+   "args": "[#short: 17, #short: 21]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 171,
+   "match": ".send(\"MOVE\", [#short: 17, #short: 21]",
+   "x": 17,
+   "y": 21
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 173,
+   "match": ".send(\"MOVE\", [#short: 31, #short: 10])",
+   "packet": "MOVE",
+   "args": "[#short: 31, #short: 10]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_pool/Cast External ParentScript 7 - pool_b Class.ls",
+   "line": 173,
+   "match": ".send(\"MOVE\", [#short: 31, #short: 10]",
+   "x": 31,
+   "y": 10
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "line": 8,
+   "match": "on setData",
+   "value": "setData"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "line": 22,
+   "match": "on Activate",
+   "value": "Activate"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "line": 26,
+   "match": "on setVisible",
+   "value": "setVisible"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 8 - AnimSprite Class.ls",
+   "line": 37,
+   "match": "on updateSplashs",
+   "value": "updateSplashs"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 9 - BigSplash Class.ls",
+   "line": 1,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 9 - BigSplash Class.ls",
+   "line": 5,
+   "match": "on StartUpdateBigSplash",
+   "value": "StartUpdateBigSplash"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 9 - BigSplash Class.ls",
+   "line": 9,
+   "match": "on HideBigSplash",
+   "value": "HideBigSplash"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_pool/Cast External ParentScript 9 - BigSplash Class.ls",
+   "line": 13,
+   "match": "on update",
+   "value": "update"
+  }
+ ]
+}

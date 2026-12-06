@@ -1,0 +1,260 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_picnic",
+ "files": [
+  {
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "bytes": 569,
+   "sha256": "c3f2554dcf5710adbd13836c474c2b378781b8dd2c3666dbb2a85992cae5f6c3",
+   "empty": false
+  },
+  {
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "bytes": 731,
+   "sha256": "6674e4be021402e74be4eda28c9899c7bd4f948afedc394600b065c05eda9d93",
+   "empty": false
+  },
+  {
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "bytes": 833,
+   "sha256": "1af0344533a8ff581365fa7b2352b11fcc355a768e955188104f20f3707f3c6c",
+   "empty": false
+  },
+  {
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "bytes": 829,
+   "sha256": "855b997fe66d845a30929c757471f9210092248d5eb69f107fbe27972efb0758",
+   "empty": false
+  },
+  {
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "bytes": 993,
+   "sha256": "43d71ca7d52a9a86637b6b6ab3cc00d52610380104355e808129901b89f3b10d",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "line": 9,
+   "match": "getSprById(\"palm\" &",
+   "name": "palm",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "line": 11,
+   "match": "createObject(#temp, \"Palm Class\"",
+   "id": "#temp",
+   "class": "Palm Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "line": 21,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 35 - picnic Class.ls",
+   "line": 27,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "line": 3,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "line": 5,
+   "match": "pAnimCycle = [1, 2, 3, 2]",
+   "var": "pAnimCycle",
+   "values": [
+    1,
+    2,
+    3,
+    2
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "line": 13,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "line": 14,
+   "match": "if pPauseTimer > 0 then",
+   "var": "pPauseTimer",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_picnic/Cast External ParentScript 36 - Palm Class.ls",
+   "line": 26,
+   "match": "getmemnum(\"palmtop\" &",
+   "name": "palmtop",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 6,
+   "match": "pTokenList = [7]",
+   "var": "pTokenList",
+   "values": [
+    7
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 11,
+   "match": "on select",
+   "value": "select"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 25,
+   "match": "on giveDrink",
+   "value": "giveDrink"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 26,
+   "match": ".send(\"LOOKTO\", me.pLocX && me.pLocY)",
+   "packet": "LOOKTO",
+   "args": "me.pLocX && me.pLocY"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 81 - Soda Case Class.ls",
+   "line": 27,
+   "match": ".send(\"CARRYDRINK\", pTokenList[random(pTokenList.count)])",
+   "packet": "CARRYDRINK",
+   "args": "pTokenList[random(pTokenList.count)]"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 6,
+   "match": "pTokenList = [7]",
+   "var": "pTokenList",
+   "values": [
+    7
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 11,
+   "match": "on select",
+   "value": "select"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 25,
+   "match": "on giveItem",
+   "value": "giveItem"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 26,
+   "match": ".send(\"LOOKTO\", me.pLocX && me.pLocY)",
+   "packet": "LOOKTO",
+   "args": "me.pLocX && me.pLocY"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 82 - Picnic Carrot Class.ls",
+   "line": 27,
+   "match": ".send(\"CARRYDRINK\", pTokenList[random(pTokenList.count)])",
+   "packet": "CARRYDRINK",
+   "args": "pTokenList[random(pTokenList.count)]"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 6,
+   "match": "pTokenList = [7]",
+   "var": "pTokenList",
+   "values": [
+    7
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 12,
+   "match": "on select",
+   "value": "select"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 28,
+   "match": "on giveItem",
+   "value": "giveItem"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 29,
+   "match": ".send(\"LOOKTO\", me.pLocX && me.pLocY)",
+   "packet": "LOOKTO",
+   "args": "me.pLocX && me.pLocY"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_picnic/Cast External ParentScript 83 - Picnic Grill Class.ls",
+   "line": 30,
+   "match": ".send(\"CARRYDRINK\", pTokenList[random(pTokenList.count)])",
+   "packet": "CARRYDRINK",
+   "args": "pTokenList[random(pTokenList.count)]"
+  }
+ ]
+}
