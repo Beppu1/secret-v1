@@ -180,7 +180,6 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 
 			local img = Instance.new("ImageLabel")
 			img.Name = el.id ~= "" and el.id or el.member
-			img.BackgroundTransparency = 1
 			img.BorderSizePixel = 0
 			img.ResampleMode = Enum.ResamplerMode.Pixelated
 			img.ScaleType = Enum.ScaleType.Stretch
@@ -188,6 +187,14 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 			img.Size = UDim2.fromOffset(sprite.width * zoom, sprite.height * zoom)
 			img.Position = UDim2.fromOffset(posX, posY)
 			img.ZIndex = el.locZ + 1
+
+			if el.ink == 0 then
+				-- Copy ink: entire sprite rect is opaque, bg color fills transparent areas
+				img.BackgroundTransparency = 0
+				img.BackgroundColor3 = Color3.new(1, 1, 1)
+			else
+				img.BackgroundTransparency = 1
+			end
 
 			if el.blend < 100 then
 				img.ImageTransparency = 1 - (el.blend / 100)
