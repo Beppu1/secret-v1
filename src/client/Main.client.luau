@@ -591,9 +591,6 @@ consoleWindow = ConsoleWindow.new(windowManager, {
 	onRemoveFriend = function(friendUserId: number)
 		net:sendFriendRemove(friendUserId)
 	end,
-	onFollowFriend = function(friendUserId: number)
-		net:sendFriendFollow(friendUserId)
-	end,
 	onSendPM = function(targetUserId: number, text: string)
 		net:sendConsolePM(targetUserId, text)
 	end,
@@ -620,9 +617,6 @@ tradeWindow = TradeWindow.new(windowManager, {
 	end,
 	onToggleAccept = function()
 		net:sendTradeAccept()
-	end,
-	onConfirm = function()
-		net:sendTradeConfirm()
 	end,
 	onCancel = function()
 		net:sendTradeCancel()

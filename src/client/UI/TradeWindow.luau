@@ -6,7 +6,7 @@
 	- Renders real V7 Shockwave furni bitmaps via RealV7SpriteCache
 	- Quick "Offer from Hand" shelf so you can add Hand items directly into the trade
 	- Real hh_room.cst checkbox_on / checkbox_off acceptance indicators
-	- Two-phase Accept -> 3-second anti-scam Confirm lock -> Atomic Swap
+	- Single-phase Accept: both sides accept and trade completes
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -22,7 +22,6 @@ export type TradeCallbacks = {
 	onAddItem: (itemId: string) -> (),
 	onRemoveItem: (itemId: string) -> (),
 	onToggleAccept: () -> (),
-	onConfirm: () -> (),
 	onCancel: () -> (),
 }
 
@@ -42,9 +41,6 @@ type NormalizedTradeState = {
 	partnerItems: { any },
 	myAccepted: boolean,
 	partnerAccepted: boolean,
-	myConfirmed: boolean,
-	partnerConfirmed: boolean,
-	confirmUnlockInSec: number,
 	reason: string?,
 }
 
@@ -60,11 +56,9 @@ type TradeWindowState = {
 	_handScroll: ScrollingFrame,
 	_statusLabel: TextLabel,
 	_acceptBtn: TextButton,
-	_confirmBtn: TextButton,
 	_handItems: { any },
 	_myOfferIds: { [string]: boolean },
 	_lastPacket: NormalizedTradeState?,
-	_confirmUnlockAtLocal: number,
 }
 
 local TradeWindow = {}
@@ -98,9 +92,6 @@ local function normalizeTradePacket(packet: any): NormalizedTradeState
 		else "Partner"
 	local myAccepted = if selfSide ~= nil then (selfSide.accepted == true) else (packet.myAccepted == true)
 	local partnerAccepted = if partnerSide ~= nil then (partnerSide.accepted == true) else (packet.partnerAccepted == true)
-	local myConfirmed = if selfSide ~= nil then (selfSide.confirmed == true) else (packet.myConfirmed == true)
-	local partnerConfirmed = if partnerSide ~= nil then (partnerSide.confirmed == true) else (packet.partnerConfirmed == true)
-	local confirmUnlockInSec = tonumber(packet.secondsRemaining) or tonumber(packet.confirmUnlockInSec) or 0
 	local reason = if type(packet.reason) == "string"
 		then packet.reason
 		elseif type(packet.cancelReason) == "string" then packet.cancelReason
@@ -113,9 +104,6 @@ local function normalizeTradePacket(packet: any): NormalizedTradeState
 		partnerItems = partnerItems,
 		myAccepted = myAccepted,
 		partnerAccepted = partnerAccepted,
-		myConfirmed = myConfirmed,
-		partnerConfirmed = partnerConfirmed,
-		confirmUnlockInSec = math.max(0, confirmUnlockInSec),
 		reason = reason,
 	}
 end
@@ -317,17 +305,6 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 		ClassicTheme.Colors.GoldAccent
 	)
 	acceptBtn:SetAttribute("ZOffset", 5)
-	local confirmBtn = ClassicTheme.createButton(
-		body,
-		"ConfirmBtn",
-		"Confirm (3s)",
-		UDim2.fromOffset(118, 26),
-		UDim2.fromOffset(132, 172),
-		ClassicTheme.Colors.ButtonTabIdle
-	)
-	confirmBtn:SetAttribute("ZOffset", 5)
-	confirmBtn.Visible = false
-
 	local cancelBtn = ClassicTheme.createButton(
 		body,
 		"CancelBtn",
@@ -376,11 +353,9 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 		_handScroll = handScroll,
 		_statusLabel = statusLabel,
 		_acceptBtn = acceptBtn,
-		_confirmBtn = confirmBtn,
 		_handItems = {},
 		_myOfferIds = {},
 		_lastPacket = nil,
-		_confirmUnlockAtLocal = 0,
 	}
 	setmetatable(self :: any, TradeWindow)
 
@@ -395,9 +370,6 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 
 	acceptBtn.MouseButton1Click:Connect(function()
 		self._callbacks.onToggleAccept()
-	end)
-	confirmBtn.MouseButton1Click:Connect(function()
-		self._callbacks.onConfirm()
 	end)
 	cancelBtn.MouseButton1Click:Connect(function()
 		self._callbacks.onCancel()
@@ -458,48 +430,19 @@ function TradeWindow.updateTradeState(self: TradeWindowState, packet: any)
 		end
 	end
 
-	if state == "confirming" then
-		local rem = norm.confirmUnlockInSec
-		self._confirmUnlockAtLocal = os.clock() + rem
-		self._acceptBtn.Text = "Modify Offer"
-		self._acceptBtn.BackgroundColor3 = ClassicTheme.Colors.ButtonBg
-		self._confirmBtn.Visible = true
-		if norm.myConfirmed then
-			self._confirmBtn.Text = "Waiting..."
-			self._confirmBtn.BackgroundColor3 = ClassicTheme.Colors.GreenOk
-			self._statusLabel.Text = "Confirmed! Waiting for " .. partnerName .. "..."
-		else
-			self._statusLabel.Text = "Both accepted! Verify items before confirming."
-		end
-	else
-		self._confirmBtn.Visible = false
-		self._acceptBtn.Text = if norm.myAccepted then "Unaccept" else "Accept Trade"
-		self._acceptBtn.BackgroundColor3 = if norm.myAccepted
-			then ClassicTheme.Colors.GreenOk
-			else ClassicTheme.Colors.GoldAccent
-		self._statusLabel.Text = if norm.reason ~= nil and norm.reason ~= ""
-			then norm.reason
-			elseif norm.myAccepted then "Waiting for " .. partnerName .. " to accept..."
-			else "Add furni below, then click Accept Trade."
-	end
+	self._acceptBtn.Text = if norm.myAccepted then "Unaccept" else "Accept Trade"
+	self._acceptBtn.BackgroundColor3 = if norm.myAccepted
+		then ClassicTheme.Colors.GreenOk
+		else ClassicTheme.Colors.GoldAccent
+	self._statusLabel.Text = if norm.reason ~= nil and norm.reason ~= ""
+		then norm.reason
+		elseif norm.myAccepted then "Waiting for " .. partnerName .. " to accept..."
+		else "Add furni below, then click Accept Trade."
 
 	rebuildHandShelf(self)
 end
 
-function TradeWindow.step(self: TradeWindowState, nowSec: number)
-	if not self._win:isVisible() or self._lastPacket == nil then
-		return
-	end
-	if self._lastPacket.state == "confirming" and not self._lastPacket.myConfirmed then
-		local rem = math.max(0, self._confirmUnlockAtLocal - nowSec)
-		if rem > 0.05 then
-			self._confirmBtn.Text = string.format("Wait (%.1fs)", rem)
-			self._confirmBtn.BackgroundColor3 = ClassicTheme.Colors.ButtonTabIdle
-		else
-			self._confirmBtn.Text = "Confirm Trade!"
-			self._confirmBtn.BackgroundColor3 = ClassicTheme.Colors.GreenOk
-		end
-	end
+function TradeWindow.step(self: TradeWindowState, _nowSec: number)
 end
 
 function TradeWindow.isOpen(self: TradeWindowState): boolean

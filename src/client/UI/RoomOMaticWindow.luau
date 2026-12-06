@@ -61,7 +61,7 @@ local CATEGORY_CHOICES: { CategoryChoice } = {
 	{ id = "misc", label = "Others: All other rooms" },
 	{ id = "help", label = "Polls: Questionnaires and feedback queries" },
 	{ id = "maze", label = "Embassies: Represent your country" },
-	{ id = "restaurants", label = "Music & Clubs: Trax songs & lounges" },
+	{ id = "restaurants", label = "Music & Clubs: Discos & lounges" },
 	{ id = "giveaways", label = "Donations & Giveaways: Junk disposal area" },
 	{ id = "trade", label = "Trading: Exchange or gamble" },
 }
