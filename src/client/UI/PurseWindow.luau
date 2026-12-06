@@ -473,28 +473,16 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	)
 	vHdr:SetAttribute("ZOffset", 8)
 
-	local vHint = ClassicTheme.createLabel(
-		voucherPane,
-		"VoucherHint",
-		"Codes: HABLOX2005, FRANKGIFT, PLASTOFAN",
-		UDim2.new(1, -16, 0, 14),
-		UDim2.fromOffset(8, 24),
-		9,
-		false,
-		Color3.fromRGB(96, 76, 42)
-	)
-	vHint:SetAttribute("ZOffset", 8)
-
 	local voucherBox = ClassicTheme.createTextBox(
 		voucherPane,
 		"VoucherInput",
 		"Enter voucher code...",
 		UDim2.new(1, -94, 0, 22),
-		UDim2.fromOffset(8, 46)
+		UDim2.fromOffset(8, 32)
 	)
 	voucherBox:SetAttribute("ZOffset", 8)
 
-	local redeemBtn = createPurseButton(voucherPane, "RedeemBtn", "Redeem", 72, 183, 48, 8)
+	local redeemBtn = createPurseButton(voucherPane, "RedeemBtn", "Redeem", 72, 183, 34, 8)
 
 	-- Inline Transaction History Pane (`View Transactions` button view)
 	local historyPane = Instance.new("Frame")
