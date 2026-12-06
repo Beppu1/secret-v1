@@ -151,9 +151,6 @@ local function makeCapsulePillBtn(
 	btn.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
 	btn.BorderSizePixel = 0
 	btn.ZIndex = Z_BASE + 23
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = btn
 	btn.Parent = parent
 
 	-- Subtle 1px #BDBDBD inner bottom edge matching `image-19.png` y=182
@@ -172,9 +169,6 @@ local function makeCapsulePillBtn(
 	borderOverlay.BackgroundTransparency = 1
 	borderOverlay.BorderSizePixel = 0
 	borderOverlay.ZIndex = Z_BASE + 25
-	local bCorner = Instance.new("UICorner")
-	bCorner.CornerRadius = UDim.new(0, 8)
-	bCorner.Parent = borderOverlay
 	local bStroke = Instance.new("UIStroke")
 	bStroke.Color = Color3.fromRGB(0, 0, 0)
 	bStroke.Thickness = 1
@@ -314,9 +308,6 @@ function InfoStand.new(parent: Instance, callbacks: InfoStandCallbacks): InfoSta
 	namePill.BackgroundTransparency = 0.22
 	namePill.BorderSizePixel = 0
 	namePill.ZIndex = Z_BASE + 20
-	local pillCorner = Instance.new("UICorner")
-	pillCorner.CornerRadius = UDim.new(0, 9)
-	pillCorner.Parent = namePill
 	local pillStroke = Instance.new("UIStroke")
 	pillStroke.Color = Color3.fromRGB(255, 255, 255)
 	pillStroke.Thickness = 1

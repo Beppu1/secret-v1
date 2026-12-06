@@ -274,9 +274,6 @@ local NavigatorWindow = {}
 NavigatorWindow.__index = NavigatorWindow
 
 local function addCorner(parent: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = parent
 end
 
 local function addStroke(parent: GuiObject, color: Color3?, thickness: number?, cornerRadius: number?)

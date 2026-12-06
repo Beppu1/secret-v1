@@ -75,9 +75,6 @@ local function createPurseButton(
 	sh.BackgroundColor3 = Color3.fromRGB(72, 72, 72)
 	sh.BorderSizePixel = 0
 	sh:SetAttribute("ZOffset", zOff)
-	local shC = Instance.new("UICorner")
-	shC.CornerRadius = UDim.new(0, 4)
-	shC.Parent = sh
 	sh.Parent = parent
 
 	local btn = Instance.new("TextButton")
@@ -89,9 +86,6 @@ local function createPurseButton(
 	btn.BackgroundColor3 = Color3.fromRGB(232, 232, 232)
 	btn.BorderSizePixel = 0
 	btn:SetAttribute("ZOffset", zOff + 1)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 4)
-	c.Parent = btn
 	btn.Parent = parent
 
 	local hi = Instance.new("Frame")
@@ -116,9 +110,6 @@ local function createPurseButton(
 	borderOverlay.BackgroundTransparency = 1
 	borderOverlay.BorderSizePixel = 0
 	borderOverlay:SetAttribute("ZOffset", zOff + 3)
-	local bc = Instance.new("UICorner")
-	bc.CornerRadius = UDim.new(0, 4)
-	bc.Parent = borderOverlay
 	local bs = Instance.new("UIStroke")
 	bs.Color = Color3.fromRGB(0, 0, 0)
 	bs.Thickness = 1
@@ -335,9 +326,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	pocket.BorderSizePixel = 0
 	pocket.ClipsDescendants = true
 	pocket:SetAttribute("ZOffset", 4)
-	local pocketCorner = Instance.new("UICorner")
-	pocketCorner.CornerRadius = UDim.new(0, 8)
-	pocketCorner.Parent = pocket
 	pocket.Parent = body
 
 	-- Authentic upper #CDB98C tan inner leather flap (`y=0..18`) with centered underlined "Buy Credits"!
@@ -436,9 +424,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	pocketBorder.BackgroundTransparency = 1
 	pocketBorder.BorderSizePixel = 0
 	pocketBorder:SetAttribute("ZOffset", 8)
-	local pbCorner = Instance.new("UICorner")
-	pbCorner.CornerRadius = UDim.new(0, 8)
-	pbCorner.Parent = pocketBorder
 	local pbStroke = Instance.new("UIStroke")
 	pbStroke.Color = Color3.fromRGB(0, 0, 0)
 	pbStroke.Thickness = 1
@@ -604,9 +589,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	infoStrip.BackgroundColor3 = Color3.fromRGB(136, 87, 0)
 	infoStrip.BorderSizePixel = 0
 	infoStrip:SetAttribute("ZOffset", 5)
-	local stripCorner = Instance.new("UICorner")
-	stripCorner.CornerRadius = UDim.new(0, 7)
-	stripCorner.Parent = infoStrip
 	infoStrip.Parent = body
 
 	local ticketsLbl = ClassicTheme.createLabel(

@@ -135,9 +135,6 @@ type RoomOMaticState = {
 }
 
 local function addCorner(parent: GuiObject, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
 end
 
 local function addStroke(parent: GuiObject, color: Color3, thickness: number)
