@@ -34,7 +34,6 @@ type PurseWindowState = {
 	_voucherPane: Frame,
 	_historyPane: Frame,
 	_historyScroll: ScrollingFrame,
-	_ticketsLbl: TextLabel,
 	_historyBtn: TextButton,
 	_voucherBtn: TextButton,
 	_voucherBox: TextBox,
@@ -515,32 +514,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	historyScroll.Parent = historyPane
 
 	-- =========================================================================
-	-- ROUNDED AMBER INFO STRIP (x=36, y=199, 263x17, #885700):
-	-- "0 Gaming Tickets"
-	-- =========================================================================
-	local infoStrip = Instance.new("Frame")
-	infoStrip.Name = "InfoStrip"
-	infoStrip.Size = UDim2.fromOffset(263, 17)
-	infoStrip.Position = UDim2.fromOffset(36, 199)
-	infoStrip.BackgroundColor3 = Color3.fromRGB(136, 87, 0)
-	infoStrip.BorderSizePixel = 0
-	infoStrip:SetAttribute("ZOffset", 5)
-	infoStrip.Parent = body
-
-	local ticketsLbl = ClassicTheme.createLabel(
-		infoStrip,
-		"TicketsInfo",
-		"0 Gaming Tickets",
-		UDim2.new(1, -16, 0, 17),
-		UDim2.fromOffset(8, 0),
-		10,
-		false,
-		Color3.fromRGB(255, 242, 186),
-		Enum.TextXAlignment.Left
-	)
-	ticketsLbl:SetAttribute("ZOffset", 6)
-
-	-- =========================================================================
 	-- EXACT 2 CLASSIC WHITE PURSE BUTTONS (y=220: [ View Transactions ] & [ Vouchers ])
 	-- =========================================================================
 	local historyBtn = createPurseButton(body, "HistoryTabBtn", "View Transactions", 128, 37, 220, 5)
@@ -557,7 +530,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		_voucherPane = voucherPane,
 		_historyPane = historyPane,
 		_historyScroll = historyScroll,
-		_ticketsLbl = ticketsLbl,
 		_historyBtn = historyBtn,
 		_voucherBtn = voucherBtn,
 		_voucherBox = voucherBox,
@@ -599,9 +571,6 @@ function PurseWindow.updatePurse(self: PurseWindowState, packet: any)
 	local credits = tonumber(packet.credits) or 0
 	self._credits = credits
 	self._creditsLabel.Text = tostring(credits)
-
-	local tickets = tonumber(packet.gameTickets) or 0
-	self._ticketsLbl.Text = string.format("%d Gaming Tickets", tickets)
 
 	-- Rebuild transaction ledger inside HistoryPane
 	for _, ch in self._historyScroll:GetChildren() do
