@@ -398,19 +398,6 @@ do
 	cfhDesc.TextYAlignment = Enum.TextYAlignment.Top
 	cfhDesc:SetAttribute("ZOffset", 5)
 
-	local goWelcomeBtn = ClassicTheme.createRealButton(
-		hBody,
-		"HelpGoWelcomeBtn",
-		"Welcome Lounge",
-		122,
-		UDim2.new(0, 6, 1, -28),
-		5
-	)
-	goWelcomeBtn.MouseButton1Click:Connect(function()
-		helpWindow:hide()
-		requestSwitchRoom("pub_welcome_lounge")
-	end)
-
 	local closeHelpBtn = ClassicTheme.createRealButton(
 		hBody,
 		"HelpCloseBtn",
@@ -592,9 +579,6 @@ roomInfo = RoomInfoWindow.new(windowManager, {
 })
 
 purseWindow = PurseWindow.new(windowManager, {
-	onClaimDaily = function()
-		net:sendClaimDailyCredits()
-	end,
 	onRedeemVoucher = function(code: string)
 		net:sendRedeemVoucher(code)
 	end,
