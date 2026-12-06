@@ -1,16 +1,7 @@
 --!strict
 --[[
 	PurseWindow.luau
-	100% Authentic 1:1 2005-2006 Habbo Hotel V7-V9 Leather Purse
-	(exact pixel coordinates, palette & bitmaps from hh_purse.cst `purse.window` & reference `image-18.png`):
-	- Exact 332x251 shaped brown leather coin pouch (`purse_a` 57 + `purse_b` 230 + `purse_c` 45)
-	- Real gold clasp (`purse_top2`), dotted gold bar (`purse_top`), seamless #FFCA42 `"Habbo Purse"` title, gold [X] (`purse_close`)
-	- Clean 2x bold black pixel credit numeral drawn directly on leather ("You Have  [N]  Habbo Credits" — NO black box!)
-	- Rounded recessed leather pocket (263x115 at y=80) with authentic #CDB98C upper tan leather flap
-	  hosting the centered bold underlined `Buy Credits` link above the diamond-quilted coin tray (`purse_grid1/2/3`)
-	- Gleaming `purse_coins` anchored FLUSH LEFT (0, 0) when credits > 0, OR 3 buzzing flies (`purse_fly1/2`) when empty!
-	- Authentic #885700 rounded amber strip: `0 Gaming Tickets` (left) & `0 Films For Camera` (right)
-	- Authentic 2 classic white beveled buttons: `[ View Transactions ]` (left) & `[ Vouchers ]` (right)
+	2005 Habbo Hotel V7 Leather Purse
 ]]
 
 local WindowManager = require(script.Parent.WindowManager)
@@ -46,7 +37,6 @@ type PurseWindowState = {
 	_creditsPane: Frame,
 	_historyScroll: ScrollingFrame,
 	_ticketsLbl: TextLabel,
-	_filmLbl: TextLabel,
 	_historyBtn: TextButton,
 	_voucherBtn: TextButton,
 	_dailyBtn: TextButton,
@@ -580,7 +570,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 
 	-- =========================================================================
 	-- ROUNDED AMBER INFO STRIP (x=36, y=199, 263x17, #885700):
-	-- "0 Gaming Tickets" (left)  &  "0 Films For Camera" (right) — 1:1 image-18.png!
+	-- "0 Gaming Tickets"
 	-- =========================================================================
 	local infoStrip = Instance.new("Frame")
 	infoStrip.Name = "InfoStrip"
@@ -595,7 +585,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		infoStrip,
 		"TicketsInfo",
 		"0 Gaming Tickets",
-		UDim2.fromOffset(122, 17),
+		UDim2.new(1, -16, 0, 17),
 		UDim2.fromOffset(8, 0),
 		10,
 		false,
@@ -603,19 +593,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		Enum.TextXAlignment.Left
 	)
 	ticketsLbl:SetAttribute("ZOffset", 6)
-
-	local filmLbl = ClassicTheme.createLabel(
-		infoStrip,
-		"FilmInfo",
-		"0 Films For Camera",
-		UDim2.fromOffset(126, 17),
-		UDim2.fromOffset(129, 0),
-		10,
-		false,
-		Color3.fromRGB(255, 242, 186),
-		Enum.TextXAlignment.Right
-	)
-	filmLbl:SetAttribute("ZOffset", 6)
 
 	-- =========================================================================
 	-- EXACT 2 CLASSIC WHITE PURSE BUTTONS (y=220: [ View Transactions ] & [ Vouchers ])
@@ -636,7 +613,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		_creditsPane = creditsPane,
 		_historyScroll = historyScroll,
 		_ticketsLbl = ticketsLbl,
-		_filmLbl = filmLbl,
 		_historyBtn = historyBtn,
 		_voucherBtn = voucherBtn,
 		_dailyBtn = dailyBtn,
@@ -699,9 +675,7 @@ function PurseWindow.updatePurse(self: PurseWindowState, packet: any)
 	end
 
 	local tickets = tonumber(packet.gameTickets) or 0
-	local film = tonumber(packet.cameraFilm) or 0
 	self._ticketsLbl.Text = string.format("%d Gaming Tickets", tickets)
-	self._filmLbl.Text = string.format("%d Films For Camera", film)
 
 	-- Rebuild transaction ledger inside HistoryPane
 	for _, ch in self._historyScroll:GetChildren() do

@@ -1,21 +1,7 @@
 --!strict
 --[[
 	WardrobeWindow.luau
-	Authentic 2005 Habbo Hotel "Habbo Details" ("Update My Habbo ID >>") 2-Page Panel
-	(Sources: Quackster/Kepler UPDATE.java + UPDATE_ACCOUNT.java, external_texts.txt `win_figurecreator`,
-	`reg_mission`, `reg_boy`, `reg_girl`, `reg_update_text`, `reg_spam`, habborator.org/history/sub/clothes.html):
-	- Page 1 ("Habbo Details"):
-	    * Habbo Name (Roblox username, read-only) + editable "Your Mission:" motto box
-	    * Live 13-layer rotating avatar preview on `info_plate` resolved via canonical
-	      `FigureCodec.resolvePartModels()` (exact 1:1 parity with AvatarView, InfoStand, HotelView!)
-	    * Gender-specific Boy / Girl clothing & hair catalogs with real `radio_on` / `radio_off`
-	    * 5 V7 figure part tabs (Hair, Skin, Shirt, Pants, Shoes), style steppers, and 2005 palette swatches
-	    * Randomize, Cancel (reverts changes), Next >> (Account Settings), and Save Changes
-	- Page 2 ("Account Settings"):
-	    * Verbatim 2005 Hotel security warning (`reg_update_text` + `reg_update_text2`)
-	    * Hotel news email preference checkbox (`reg_spam`)
-	    * Roblox Account notice (Email / Password / Birthday managed by Roblox — PLATFORM LIMITATION)
-	    * << Back, Cancel, and Save Changes
+	Authentic 2005 Habbo Hotel "Habbo Details" figure editor panel
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -64,18 +50,13 @@ type WardrobeState = {
 	_gender: "M" | "F",
 	_playerName: string,
 	_motto: string,
-	_directMail: boolean,
 	_activePart: PartKey,
 	_previewDir: number,
-	_page: number,
-	_page1: Frame,
-	_page2: Frame,
 	_nameValueLabel: TextLabel,
 	_mottoInput: TextBox,
 	_partButtons: { [PartKey]: TextButton },
 	_boyRadioImg: ImageLabel,
 	_girlRadioImg: ImageLabel,
-	_mailCheckImg: ImageLabel,
 	_styleLabel: TextLabel,
 	_swatchContainer: Frame,
 	_avatarLayers: { AvatarLayerWidget },
@@ -276,12 +257,6 @@ local function switchGender(self: WardrobeState, nextGender: "M" | "F")
 	rebuildSwatches(self)
 end
 
-local function setActivePage(self: WardrobeState, pageNum: number)
-	self._page = if pageNum == 2 then 2 else 1
-	self._page1.Visible = (self._page == 1)
-	self._page2.Visible = (self._page == 2)
-	self.window:setTitle(if self._page == 1 then "Habbo Details" else "Habbo Details - Account")
-end
 
 local function makeArrowBtn(parent: Instance, name: string, key: string, pos: UDim2, zOff: number): TextButton
 	local btn = Instance.new("TextButton")
@@ -508,126 +483,7 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	local bottomY = 278
 	local randomBtn = ClassicTheme.createRealButton(page1, "RandomBtn", "Randomize", 84, UDim2.fromOffset(0, bottomY), 6)
 	local cancelBtn = ClassicTheme.createRealButton(page1, "CancelBtn", "Cancel", 68, UDim2.fromOffset(90, bottomY), 6)
-	local nextPageBtn = ClassicTheme.createRealButton(page1, "NextPageBtn", "Next >>", 76, UDim2.fromOffset(166, bottomY), 6)
 	local saveBtn = ClassicTheme.createRealButton(page1, "SaveBtn", "Save Changes", 96, UDim2.fromOffset(248, bottomY), 6)
-
-	-- =========================================================================
-	-- PAGE 2: ACCOUNT SETTINGS (2005 security notice + mail pref + Roblox auth)
-	-- =========================================================================
-	local page2 = Instance.new("Frame")
-	page2.Name = "HabboDetailsPage2"
-	page2.Size = UDim2.fromScale(1, 1)
-	page2.BackgroundTransparency = 1
-	page2.BorderSizePixel = 0
-	page2.Visible = false
-	page2:SetAttribute("ZOffset", 3)
-	page2.Parent = body
-
-	local warnCard = ClassicTheme.createContentBox(
-		page2,
-		"SecurityNoticeCard",
-		UDim2.new(1, 0, 0, 118),
-		UDim2.fromOffset(0, 0),
-		Color3.fromRGB(255, 252, 232),
-		4
-	)
-
-	local warnHdr = ClassicTheme.createLabel(
-		warnCard,
-		"WarnTitle",
-		"Warning!",
-		UDim2.new(1, -16, 0, 18),
-		UDim2.fromOffset(8, 6),
-		12,
-		true,
-		Color3.fromRGB(168, 32, 32)
-	)
-	warnHdr:SetAttribute("ZOffset", 5)
-
-	local warnBody = ClassicTheme.createLabel(
-		warnCard,
-		"WarnBody",
-		"Never change your password or email just because somebody asks you to. He / she is most probably trying to steal your Habbo account and furni!\n\nOnly change them when you want to make sure that nobody can know or guess your password.",
-		UDim2.new(1, -16, 0, 86),
-		UDim2.fromOffset(8, 26),
-		10,
-		false,
-		ClassicTheme.Colors.TextDark
-	)
-	warnBody.TextWrapped = true
-	warnBody.TextYAlignment = Enum.TextYAlignment.Top
-	warnBody:SetAttribute("ZOffset", 5)
-
-	local prefCard = ClassicTheme.createContentBox(
-		page2,
-		"AccountPrefsCard",
-		UDim2.new(1, 0, 0, 146),
-		UDim2.fromOffset(0, 124),
-		Color3.fromRGB(246, 248, 250),
-		4
-	)
-
-	local mailToggle = Instance.new("TextButton")
-	mailToggle.Name = "HotelMailToggle"
-	mailToggle.Text = ""
-	mailToggle.Size = UDim2.new(1, -16, 0, 32)
-	mailToggle.Position = UDim2.fromOffset(8, 8)
-	mailToggle.BackgroundTransparency = 1
-	mailToggle.BorderSizePixel = 0
-	mailToggle:SetAttribute("ZOffset", 5)
-	mailToggle.Parent = prefCard
-
-	local mailCheckImg = Instance.new("ImageLabel")
-	mailCheckImg.Name = "MailCheckbox"
-	mailCheckImg.Size = UDim2.fromOffset(16, 16)
-	mailCheckImg.Position = UDim2.fromOffset(0, 4)
-	mailCheckImg.BackgroundTransparency = 1
-	mailCheckImg:SetAttribute("ZOffset", 6)
-	RealV7SpriteCache.applySprite(mailCheckImg, "ui_chrome", "checkbox_on")
-	mailCheckImg.Parent = mailToggle
-
-	local mailText = ClassicTheme.createLabel(
-		mailToggle,
-		"MailLabel",
-		"Yes, I want to get the occasional email from the Hotel Manager.",
-		UDim2.new(1, -24, 1, 0),
-		UDim2.fromOffset(22, 0),
-		10,
-		false,
-		ClassicTheme.Colors.TextDark
-	)
-	mailText.TextWrapped = true
-	mailText:SetAttribute("ZOffset", 6)
-
-	local robloxAuthHdr = ClassicTheme.createLabel(
-		prefCard,
-		"RobloxAuthHdr",
-		"Roblox Account Security:",
-		UDim2.new(1, -16, 0, 16),
-		UDim2.fromOffset(8, 52),
-		10,
-		true,
-		ClassicTheme.Colors.TextDark
-	)
-	robloxAuthHdr:SetAttribute("ZOffset", 5)
-
-	local robloxAuthNote = ClassicTheme.createLabel(
-		prefCard,
-		"RobloxAuthNote",
-		"Your Habbo login is automatically authenticated via your Roblox account. Email address, password, and birthday are managed safely through Roblox Account Settings.",
-		UDim2.new(1, -16, 0, 68),
-		UDim2.fromOffset(8, 70),
-		10,
-		false,
-		Color3.fromRGB(64, 76, 92)
-	)
-	robloxAuthNote.TextWrapped = true
-	robloxAuthNote.TextYAlignment = Enum.TextYAlignment.Top
-	robloxAuthNote:SetAttribute("ZOffset", 5)
-
-	local backPageBtn = ClassicTheme.createRealButton(page2, "BackPageBtn", "<< Back", 84, UDim2.fromOffset(0, bottomY), 6)
-	local cancelBtn2 = ClassicTheme.createRealButton(page2, "CancelBtn2", "Cancel", 74, UDim2.fromOffset(164, bottomY), 6)
-	local saveBtn2 = ClassicTheme.createRealButton(page2, "SaveBtn2", "Save Changes", 98, UDim2.fromOffset(246, bottomY), 6)
 
 	local initial = FigureCodec.decode(FigureCodec.DEFAULT_FIGURE_M)
 	assert(initial ~= nil, "default figure valid")
@@ -644,18 +500,13 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 		_gender = "M",
 		_playerName = "Habbo",
 		_motto = "",
-		_directMail = true,
 		_activePart = "hr",
 		_previewDir = 2,
-		_page = 1,
-		_page1 = page1,
-		_page2 = page2,
 		_nameValueLabel = nameValueLabel,
 		_mottoInput = mottoInput,
 		_partButtons = partButtons,
 		_boyRadioImg = boyRadioImg,
 		_girlRadioImg = girlRadioImg,
-		_mailCheckImg = mailCheckImg,
 		_styleLabel = styleLabel,
 		_swatchContainer = swatchContainer,
 		_avatarLayers = avatarLayers,
@@ -730,26 +581,8 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	end
 
 	saveBtn.MouseButton1Click:Connect(commitAll)
-	saveBtn2.MouseButton1Click:Connect(commitAll)
 	cancelBtn.MouseButton1Click:Connect(function()
 		win:hide()
-	end)
-	cancelBtn2.MouseButton1Click:Connect(function()
-		win:hide()
-	end)
-	nextPageBtn.MouseButton1Click:Connect(function()
-		setActivePage(self, 2)
-	end)
-	backPageBtn.MouseButton1Click:Connect(function()
-		setActivePage(self, 1)
-	end)
-	mailToggle.MouseButton1Click:Connect(function()
-		self._directMail = not self._directMail
-		RealV7SpriteCache.applySprite(
-			self._mailCheckImg,
-			"ui_chrome",
-			if self._directMail then "checkbox_on" else "checkbox_off"
-		)
 	end)
 
 	updatePreview(self)
@@ -783,7 +616,6 @@ function WardrobeWindow.openWithLook(
 		self._motto = motto
 		self._mottoInput.Text = motto
 	end
-	setActivePage(self, 1)
 	updatePreview(self)
 	rebuildSwatches(self)
 	self.window:show()
