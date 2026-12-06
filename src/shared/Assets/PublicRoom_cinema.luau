@@ -3,7 +3,7 @@
 -- 14 sprites, 4352 bytes RLE, 5828 chars Base64
 
 local sprites: { [string]: { w: number, h: number, data: string } } = {
-	["ad_pixel"] = { w = 1, h = 1, data = "AQABAAEAAf//9v8BAA==" },
+	["ad_pixel"] = { w = 1, h = 1, data = "AQABAAEAAf//Zv8BAA==" },
 	["adframe_cinema_left"] = { w = 179, h = 184, data = table.concat({
 		"swC4AAEAAf//////AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/",
 		"AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/AP8A/wD/",
@@ -111,7 +111,7 @@ local roomdata = {
 	offsety = 81,
 }
 
-local rect = nil
+local rect = { -11, -1, 758, 541 }
 
 return table.freeze({
 	name = "cinema",
