@@ -77,7 +77,7 @@ def parse_key_star(data, chunks):
     return entries
 
 
-def parse_cast_members(data, chunks, key_entries):
+def parse_cast_members(data, chunks, key_entries, mmap_entries=None):
     """Parse CASt chunks to get member names, types, and bitmap dimensions from common section."""
     type_map = {
         0: 'Null', 1: 'Bitmap', 2: 'FilmLoop', 3: 'Field',
@@ -85,8 +85,11 @@ def parse_cast_members(data, chunks, key_entries):
         11: 'Palette', 12: 'Text',
     }
 
-    member_ids = sorted(mid for _, mid, _ in key_entries if mid < 1024)
-    base_id = member_ids[0] if member_ids else 1
+    # Build reverse lookup from data_offset to mmap index
+    offset_to_mmap = {}
+    if mmap_entries:
+        for idx, e in mmap_entries.items():
+            offset_to_mmap[e['data_offset']] = idx
 
     cast_chunks = [c for c in chunks if c['tag'] == 'CASt']
     members = {}
@@ -111,7 +114,7 @@ def parse_cast_members(data, chunks, key_entries):
                     name = candidate.decode('ascii')
                     break
 
-        cast_id = base_id + slot
+        cast_id = offset_to_mmap.get(o, slot)
         entry = {
             'name': name,
             'type': type_map.get(mem_type, f'Type_{mem_type}'),
@@ -130,7 +133,7 @@ def parse_cast_members(data, chunks, key_entries):
                 entry['regX'] = struct.unpack('>h', common[20:22])[0]
 
         members[cast_id] = entry
-    return members, base_id
+    return members, cast_chunks[0]['offset'] if cast_chunks else 0
 
 
 def parse_room_template(text):
@@ -502,7 +505,7 @@ def extract_cct(filepath, outdir):
     chunks, endian, be = parse_xfir(data)
     mmap_entries = parse_mmap(data, chunks)
     key_entries = parse_key_star(data, chunks)
-    members, base_id = parse_cast_members(data, chunks, key_entries)
+    members, base_id = parse_cast_members(data, chunks, key_entries, mmap_entries)
 
     # Build cast_id -> mmap-based resources
     cast_res = {}
