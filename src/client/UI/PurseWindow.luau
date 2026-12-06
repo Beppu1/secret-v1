@@ -9,7 +9,6 @@ local ClassicTheme = require(script.Parent.ClassicTheme)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 
 export type PurseCallbacks = {
-	onClaimDaily: () -> (),
 	onRedeemVoucher: (code: string) -> (),
 }
 
@@ -22,7 +21,7 @@ export type PurseWindowInstance = {
 	destroy: (self: PurseWindowInstance) -> (),
 }
 
-type PurseMode = "coins" | "vouchers" | "history" | "credits"
+type PurseMode = "coins" | "vouchers" | "history"
 
 type PurseWindowState = {
 	_win: WindowManager.WindowHandle,
@@ -34,14 +33,11 @@ type PurseWindowState = {
 	_fliesGroup: Frame,
 	_voucherPane: Frame,
 	_historyPane: Frame,
-	_creditsPane: Frame,
 	_historyScroll: ScrollingFrame,
 	_ticketsLbl: TextLabel,
 	_historyBtn: TextButton,
 	_voucherBtn: TextButton,
-	_dailyBtn: TextButton,
 	_voucherBox: TextBox,
-	_canClaimDaily: boolean,
 }
 
 local PurseWindow = {}
@@ -137,7 +133,6 @@ local function refreshMode(self: PurseWindowState)
 	self._fliesGroup.Visible = showCoins and (self._credits <= 0)
 	self._voucherPane.Visible = (self._mode == "vouchers")
 	self._historyPane.Visible = (self._mode == "history")
-	self._creditsPane.Visible = (self._mode == "credits")
 
 	self._historyBtn.BackgroundColor3 = if self._mode == "history"
 		then Color3.fromRGB(255, 224, 130)
@@ -519,43 +514,6 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	historyScroll:SetAttribute("ZOffset", 8)
 	historyScroll.Parent = historyPane
 
-	-- Inline Buy Credits / Daily Bonus Pane (`Buy Credits` link view)
-	local creditsPane = Instance.new("Frame")
-	creditsPane.Name = "CreditsPane"
-	creditsPane.Size = UDim2.fromOffset(263, 97)
-	creditsPane.Position = UDim2.fromOffset(0, 18)
-	creditsPane.BackgroundColor3 = Color3.fromRGB(242, 236, 218)
-	creditsPane.BorderSizePixel = 0
-	creditsPane.Visible = false
-	creditsPane:SetAttribute("ZOffset", 7)
-	creditsPane.Parent = pocket
-
-	local cHdr = ClassicTheme.createLabel(
-		creditsPane,
-		"CreditsHdr",
-		"Claim Daily Habbo Credits Bonus:",
-		UDim2.new(1, -16, 0, 16),
-		UDim2.fromOffset(8, 12),
-		11,
-		true,
-		Color3.fromRGB(24, 16, 6)
-	)
-	cHdr:SetAttribute("ZOffset", 8)
-
-	local cSub = ClassicTheme.createLabel(
-		creditsPane,
-		"CreditsSub",
-		"Collect +50 free credits every day!",
-		UDim2.new(1, -16, 0, 14),
-		UDim2.fromOffset(8, 30),
-		10,
-		false,
-		Color3.fromRGB(96, 76, 42)
-	)
-	cSub:SetAttribute("ZOffset", 8)
-
-	local dailyBtn = createPurseButton(creditsPane, "ClaimDaily", "Daily +50c", 96, 83, 56, 8)
-
 	-- =========================================================================
 	-- ROUNDED AMBER INFO STRIP (x=36, y=199, 263x17, #885700):
 	-- "0 Gaming Tickets"
@@ -598,14 +556,11 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		_fliesGroup = fliesGroup,
 		_voucherPane = voucherPane,
 		_historyPane = historyPane,
-		_creditsPane = creditsPane,
 		_historyScroll = historyScroll,
 		_ticketsLbl = ticketsLbl,
 		_historyBtn = historyBtn,
 		_voucherBtn = voucherBtn,
-		_dailyBtn = dailyBtn,
 		_voucherBox = voucherBox,
-		_canClaimDaily = true,
 	}
 	setmetatable(self :: any, PurseWindow)
 
@@ -620,14 +575,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	end)
 
 	buyCreditsBtn.MouseButton1Click:Connect(function()
-		self._mode = if self._mode == "credits" then "coins" else "credits"
-		refreshMode(self)
-	end)
-
-	dailyBtn.MouseButton1Click:Connect(function()
-		if self._canClaimDaily then
-			self._callbacks.onClaimDaily()
-		end
+		-- Original 2005 Habbo opened an external purchase page; no equivalent in Roblox
 	end)
 
 	redeemBtn.MouseButton1Click:Connect(function()
@@ -651,16 +599,6 @@ function PurseWindow.updatePurse(self: PurseWindowState, packet: any)
 	local credits = tonumber(packet.credits) or 0
 	self._credits = credits
 	self._creditsLabel.Text = tostring(credits)
-
-	local canClaim = (packet.canClaimDaily == true)
-	self._canClaimDaily = canClaim
-	local dailyLbl = self._dailyBtn:FindFirstChild("Label")
-	local claimTxt = if canClaim then "Daily +50c" else "Claimed"
-	if dailyLbl ~= nil and dailyLbl:IsA("TextLabel") then
-		dailyLbl.Text = claimTxt
-	else
-		self._dailyBtn.Text = claimTxt
-	end
 
 	local tickets = tonumber(packet.gameTickets) or 0
 	self._ticketsLbl.Text = string.format("%d Gaming Tickets", tickets)

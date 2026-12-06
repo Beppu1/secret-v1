@@ -578,7 +578,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local profileZone = Instance.new("TextButton")
 	profileZone.Name = "HotelProfileZone"
 	profileZone.Size = UDim2.fromOffset(186, 48)
-	profileZone.Position = UDim2.new(0.018, 0, 0, 4)
+	profileZone.Position = UDim2.fromOffset(13, 4)
 	profileZone.BackgroundTransparency = 1
 	profileZone.BorderSizePixel = 0
 	profileZone.AutoButtonColor = false
@@ -654,7 +654,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local consoleZone = Instance.new("TextButton")
 	consoleZone.Name = "HotelConsoleZone"
 	consoleZone.Size = UDim2.fromOffset(146, 48)
-	consoleZone.Position = UDim2.new(0.285, 0, 0, 3)
+	consoleZone.Position = UDim2.fromOffset(205, 3)
 	consoleZone.BackgroundTransparency = 1
 	consoleZone.BorderSizePixel = 0
 	consoleZone.AutoButtonColor = false
@@ -728,7 +728,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local purseZone = Instance.new("TextButton")
 	purseZone.Name = "HotelPurseZone"
 	purseZone.Size = UDim2.fromOffset(122, 48)
-	purseZone.Position = UDim2.new(0.495, 0, 0, 3)
+	purseZone.Position = UDim2.fromOffset(356, 3)
 	purseZone.BackgroundTransparency = 1
 	purseZone.BorderSizePixel = 0
 	purseZone.AutoButtonColor = false
@@ -791,7 +791,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local navZone = Instance.new("TextButton")
 	navZone.Name = "OpenNavBtn"
 	navZone.Size = UDim2.fromOffset(42, 44)
-	navZone.Position = UDim2.new(0.690, 0, 0, 6)
+	navZone.Position = UDim2.fromOffset(497, 6)
 	navZone.BackgroundTransparency = 1
 	navZone.BorderSizePixel = 0
 	navZone.AutoButtonColor = false
@@ -817,7 +817,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local hcZone = Instance.new("TextButton")
 	hcZone.Name = "HotelHCZone"
 	hcZone.Size = UDim2.fromOffset(112, 48)
-	hcZone.Position = UDim2.new(0.765, 0, 0, 4)
+	hcZone.Position = UDim2.fromOffset(551, 4)
 	hcZone.BackgroundTransparency = 1
 	hcZone.BorderSizePixel = 0
 	hcZone.AutoButtonColor = false
@@ -871,7 +871,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local helpBtn = Instance.new("TextButton")
 	helpBtn.Name = "HotelHelpBtn"
 	helpBtn.Size = UDim2.fromOffset(28, 40)
-	helpBtn.Position = UDim2.new(1, -34, 0, 8)
+	helpBtn.Position = UDim2.fromOffset(686, 8)
 	helpBtn.BackgroundTransparency = 1
 	helpBtn.BorderSizePixel = 0
 	helpBtn.AutoButtonColor = false

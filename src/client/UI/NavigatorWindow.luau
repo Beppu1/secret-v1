@@ -273,9 +273,6 @@ local PUBLIC_THUMBS: { [string]: string } = {
 local NavigatorWindow = {}
 NavigatorWindow.__index = NavigatorWindow
 
-local function addCorner(parent: GuiObject, radius: number)
-end
-
 local function addStroke(parent: GuiObject, color: Color3?, thickness: number?, cornerRadius: number?)
 	if parent:IsA("TextButton") then
 		local borderFrame = Instance.new("Frame")
@@ -285,9 +282,6 @@ local function addStroke(parent: GuiObject, color: Color3?, thickness: number?, 
 		borderFrame.BorderSizePixel = 0
 		borderFrame.Active = false
 		borderFrame:SetAttribute("ZOffset", (parent:GetAttribute("ZOffset") or 4) + 1)
-		if cornerRadius ~= nil and cornerRadius > 0 then
-			addCorner(borderFrame, cornerRadius)
-		end
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = color or NAV_COL.BorderDark
 		stroke.Thickness = thickness or 1
@@ -320,14 +314,13 @@ local function createHabboBevelButton(
 	btn.BackgroundColor3 = NAV_COL.ButtonBg
 	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
-	btn.Font = Enum.Font.SourceSansBold
+	btn.Font = ClassicTheme.FontBold
 	btn.TextSize = 11
 	btn.TextColor3 = NAV_COL.TextDark
 	btn.TextXAlignment = Enum.TextXAlignment.Center
 	btn.TextYAlignment = Enum.TextYAlignment.Center
 	btn.Text = text
 	btn:SetAttribute("ZOffset", zOff)
-	addCorner(btn, 3)
 	addStroke(btn, NAV_COL.BorderDark, 1, 3)
 
 	-- Inner bottom bevel line (#C0C0C0) matching authentic Habbo button depth
@@ -371,7 +364,6 @@ local function createHabboPrimaryGoButton(
 	outer.BackgroundColor3 = NAV_COL.ButtonBg
 	outer.BorderSizePixel = 0
 	outer:SetAttribute("ZOffset", zOff)
-	addCorner(outer, 5)
 	addStroke(outer, NAV_COL.BorderDark, 2)
 	outer.Parent = parent
 
@@ -397,7 +389,7 @@ local function createUnderlinedLink(
 	btn.Position = UDim2.fromOffset(rightEdgeX - btnW, posY)
 	btn.BackgroundTransparency = 1
 	btn.BorderSizePixel = 0
-	btn.Font = Enum.Font.SourceSans
+	btn.Font = ClassicTheme.FontMain
 	btn.TextSize = 11
 	btn.TextColor3 = color
 	btn.TextXAlignment = Enum.TextXAlignment.Right
@@ -893,7 +885,6 @@ local function createCategoryPill(
 	catRow.BackgroundColor3 = pillColor
 	catRow.BorderSizePixel = 0
 	catRow:SetAttribute("ZOffset", 7)
-	addCorner(catRow, 8)
 	catRow.Parent = parent
 
 	-- Crisp 8x8 pixel `+` / `−` icon at (6, 4)
@@ -995,7 +986,6 @@ local function createSplitRoomRow(
 	row.BackgroundColor3 = if isSelected then NAV_COL.RowSelected else NAV_COL.RowNeutral
 	row.BorderSizePixel = 0
 	row:SetAttribute("ZOffset", 7)
-	addCorner(row, 8)
 	row.Parent = parent
 
 	local roomLabel = room.name or room.roomId
@@ -1038,7 +1028,6 @@ local function createSplitRoomRow(
 	goPill.BackgroundColor3 = occColor
 	goPill.BorderSizePixel = 0
 	goPill:SetAttribute("ZOffset", 8)
-	addCorner(goPill, 8)
 	goPill.Parent = row
 
 	local goWord = if isFull then "Full" else "Go"
@@ -1612,7 +1601,6 @@ function NavigatorWindow.new(
 	pubTabBtn.BackgroundColor3 = NAV_COL.TabActive
 	pubTabBtn.BorderSizePixel = 0
 	pubTabBtn:SetAttribute("ZOffset", 4)
-	addCorner(pubTabBtn, 6)
 	addStroke(pubTabBtn, NAV_COL.BorderDark, 1, 6)
 	pubTabBtn.Parent = body
 
@@ -1658,7 +1646,6 @@ function NavigatorWindow.new(
 	roomsTabBtn.BackgroundColor3 = NAV_COL.TabInactive
 	roomsTabBtn.BorderSizePixel = 0
 	roomsTabBtn:SetAttribute("ZOffset", 4)
-	addCorner(roomsTabBtn, 6)
 	addStroke(roomsTabBtn, NAV_COL.BorderDark, 1, 6)
 	roomsTabBtn.Parent = body
 
@@ -1741,7 +1728,7 @@ function NavigatorWindow.new(
 	pubActionLeftBtn.Position = UDim2.fromOffset(38, 2)
 	pubActionLeftBtn.BackgroundTransparency = 1
 	pubActionLeftBtn.BorderSizePixel = 0
-	pubActionLeftBtn.Font = Enum.Font.SourceSansBold
+	pubActionLeftBtn.Font = ClassicTheme.FontBold
 	pubActionLeftBtn.TextSize = 11
 	pubActionLeftBtn.TextColor3 = NAV_COL.ActionLink
 	pubActionLeftBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -1761,7 +1748,6 @@ function NavigatorWindow.new(
 	pubInnerCard.BackgroundColor3 = NAV_COL.ListCardBg
 	pubInnerCard.BorderSizePixel = 0
 	pubInnerCard:SetAttribute("ZOffset", 6)
-	addCorner(pubInnerCard, 6)
 	addStroke(pubInnerCard, NAV_COL.BorderDark, 1)
 	pubInnerCard.Parent = publicView
 
@@ -1823,7 +1809,6 @@ function NavigatorWindow.new(
 		btn.BackgroundColor3 = NAV_COL.TabInactive
 		btn.BorderSizePixel = 0
 		btn:SetAttribute("ZOffset", 7)
-		addCorner(btn, 6)
 		addStroke(btn, NAV_COL.BorderDark, 1, 6)
 		btn.Parent = roomsView
 
@@ -1883,7 +1868,6 @@ function NavigatorWindow.new(
 	roomsBreadcrumbStrip.BorderSizePixel = 0
 	roomsBreadcrumbStrip.Visible = false
 	roomsBreadcrumbStrip:SetAttribute("ZOffset", 5)
-	addCorner(roomsBreadcrumbStrip, 6)
 	addStroke(roomsBreadcrumbStrip, NAV_COL.BorderDark, 1)
 	roomsBreadcrumbStrip.Parent = roomsView
 
@@ -1912,7 +1896,7 @@ function NavigatorWindow.new(
 	roomsActionLeftBtn.Position = UDim2.fromOffset(38, 3)
 	roomsActionLeftBtn.BackgroundTransparency = 1
 	roomsActionLeftBtn.BorderSizePixel = 0
-	roomsActionLeftBtn.Font = Enum.Font.SourceSansBold
+	roomsActionLeftBtn.Font = ClassicTheme.FontBold
 	roomsActionLeftBtn.TextSize = 11
 	roomsActionLeftBtn.TextColor3 = NAV_COL.ActionLink
 	roomsActionLeftBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -1933,7 +1917,6 @@ function NavigatorWindow.new(
 	ownCreateBanner.BorderSizePixel = 0
 	ownCreateBanner.Visible = false
 	ownCreateBanner:SetAttribute("ZOffset", 5)
-	addCorner(ownCreateBanner, 6)
 	addStroke(ownCreateBanner, NAV_COL.BorderDark, 1)
 	ownCreateBanner.Parent = roomsView
 
@@ -1971,7 +1954,6 @@ function NavigatorWindow.new(
 	searchBarFrame.BorderSizePixel = 0
 	searchBarFrame.Visible = false
 	searchBarFrame:SetAttribute("ZOffset", 5)
-	addCorner(searchBarFrame, 6)
 	addStroke(searchBarFrame, NAV_COL.BorderDark, 1)
 	searchBarFrame.Parent = roomsView
 
@@ -1994,7 +1976,6 @@ function NavigatorWindow.new(
 	roomsListCard.BackgroundColor3 = NAV_COL.ListCardBg
 	roomsListCard.BorderSizePixel = 0
 	roomsListCard:SetAttribute("ZOffset", 6)
-	addCorner(roomsListCard, 6)
 	addStroke(roomsListCard, NAV_COL.BorderDark, 1)
 	roomsListCard.Parent = roomsView
 
@@ -2039,7 +2020,6 @@ function NavigatorWindow.new(
 	createPanel.BorderSizePixel = 0
 	createPanel.Visible = false
 	createPanel:SetAttribute("ZOffset", 9)
-	addCorner(createPanel, 6)
 	addStroke(createPanel, NAV_COL.BorderDark, 1)
 	createPanel.Parent = roomsView
 
@@ -2132,7 +2112,6 @@ function NavigatorWindow.new(
 	infoPanel.BackgroundColor3 = NAV_COL.TabActive
 	infoPanel.BorderSizePixel = 0
 	infoPanel:SetAttribute("ZOffset", 5)
-	addCorner(infoPanel, 6)
 	addStroke(infoPanel, NAV_COL.BorderDark, 1)
 	infoPanel.Parent = body
 
