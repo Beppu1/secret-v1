@@ -700,6 +700,13 @@ function RoomState.triggerAvatarAction(
 			carryItem = "",
 		})
 		return true
+	elseif actionType == "idle" then
+		avatar.isSleeping = true
+		emitUpdated(self, {
+			userId = userId,
+			isSleeping = true,
+		})
+		return true
 	end
 	return false
 end

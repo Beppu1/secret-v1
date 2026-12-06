@@ -137,8 +137,10 @@ function ChatLogic.parseCommand(text: string): ParsedChatCommand
 	local lower = string.lower(trimmed)
 	if lower == ":sit" then
 		return { isCommand = true, action = "sit", param = nil }
-	elseif lower == ":stand" or lower == ":idle" then
+	elseif lower == ":stand" then
 		return { isCommand = true, action = "stand", param = nil }
+	elseif lower == ":idle" then
+		return { isCommand = true, action = "idle", param = nil }
 	elseif lower == ":wave" then
 		return { isCommand = true, action = "wave", param = nil }
 	elseif lower == ":drink" or lower == ":sip" then

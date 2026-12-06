@@ -916,7 +916,7 @@ local Definitions: { [string]: FurniDef } = {
 		accentRGB = table.freeze({ 255, 238, 148 }),
 	}),
 	-- =========================================================================
-	-- OFFICIAL HABBO V9 EXPANSION (150 Authentic Sulake Furni Types & Variants)
+	-- Additional furni definitions (primaryRGB/secondaryRGB/accentRGB are unused placeholder values)
 	-- =========================================================================
 	plasto_chair_green = makeDef({
 		defId = "plasto_chair_green",
