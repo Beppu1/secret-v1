@@ -260,9 +260,12 @@ def build_room_pack(room_name, extract_dir, template_path, cross_cast_dirs=None)
         manifest = json.load(f)
 
     extracted_map = {}
+    regpoint_map = {}
     for entry in manifest:
         if entry.get('extracted_file'):
             extracted_map[entry['name']] = os.path.join(extract_dir, entry['extracted_file'])
+        if 'regX' in entry and 'regY' in entry:
+            regpoint_map[entry['name']] = (entry['regX'], entry['regY'])
 
     if cross_cast_dirs:
         for cdir in cross_cast_dirs:
@@ -273,6 +276,8 @@ def build_room_pack(room_name, extract_dir, template_path, cross_cast_dirs=None)
                 for entry in cmanifest:
                     if entry.get('extracted_file') and entry['name'] not in extracted_map:
                         extracted_map[entry['name']] = os.path.join(cdir, entry['extracted_file'])
+                    if 'regX' in entry and 'regY' in entry and entry['name'] not in regpoint_map:
+                        regpoint_map[entry['name']] = (entry['regX'], entry['regY'])
 
     sprites = {}
     elements = template.get('elements', [])
@@ -291,9 +296,12 @@ def build_room_pack(room_name, extract_dir, template_path, cross_cast_dirs=None)
             w, h, rgba = read_png(png_path)
             rle_data = encode_rle_sprite(w, h, rgba)
             b64 = base64.b64encode(rle_data).decode('ascii')
+            reg = regpoint_map.get(member, (w // 2, h // 2))
             sprites[member] = {
                 'width': w,
                 'height': h,
+                'regX': reg[0],
+                'regY': reg[1],
                 'dataB64': b64,
                 'size_bytes': len(rle_data),
             }
@@ -324,16 +332,18 @@ def generate_luau_module(pack_data, out_path):
     lines.append(f'-- Auto-generated public room sprite pack: {room_name}')
     lines.append(f'-- {len(sprites)} sprites, {total_rle_bytes} bytes RLE, {total_b64_chars} chars Base64')
     lines.append('')
-    lines.append('local sprites: { [string]: { w: number, h: number, data: string } } = {')
+    lines.append('local sprites: { [string]: { w: number, h: number, regX: number, regY: number, data: string } } = {')
 
     for name, sdata in sorted(sprites.items()):
         safe_name = name.replace(' ', '_').replace('-', '_').replace('.', '_')
         b64 = sdata['dataB64']
+        rx = sdata.get('regX', sdata['width'] // 2)
+        ry = sdata.get('regY', sdata['height'] // 2)
         chunk_size = 120
         if len(b64) <= chunk_size:
-            lines.append(f'\t["{name}"] = {{ w = {sdata["width"]}, h = {sdata["height"]}, data = "{b64}" }},')
+            lines.append(f'\t["{name}"] = {{ w = {sdata["width"]}, h = {sdata["height"]}, regX = {rx}, regY = {ry}, data = "{b64}" }},')
         else:
-            lines.append(f'\t["{name}"] = {{ w = {sdata["width"]}, h = {sdata["height"]}, data = table.concat({{')
+            lines.append(f'\t["{name}"] = {{ w = {sdata["width"]}, h = {sdata["height"]}, regX = {rx}, regY = {ry}, data = table.concat({{')
             for i in range(0, len(b64), chunk_size):
                 chunk = b64[i:i+chunk_size]
                 lines.append(f'\t\t"{chunk}",')

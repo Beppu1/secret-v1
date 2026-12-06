@@ -14,7 +14,7 @@ local Assets = Shared:WaitForChild("Assets")
 
 local SpriteCodec = require(Shared.Assets.SpriteCodec)
 
-type SpriteEntry = { w: number, h: number, data: string }
+type SpriteEntry = { w: number, h: number, regX: number, regY: number, data: string }
 type ElementEntry = {
 	member: string,
 	locH: number,
@@ -46,6 +46,8 @@ type DecodedSprite = {
 	editableImage: EditableImage,
 	width: number,
 	height: number,
+	regX: number,
+	regY: number,
 }
 
 type RendererState = {
@@ -94,6 +96,8 @@ local function decodeSprite(entry: SpriteEntry): DecodedSprite?
 		editableImage = editImg,
 		width = decoded.width,
 		height = decoded.height,
+		regX = entry.regX,
+		regY = entry.regY,
 	}
 end
 
@@ -172,11 +176,8 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 				continue
 			end
 
-			local displayW = el.width or sprite.width
-			local displayH = el.height or sprite.height
-
-			local posX = (el.locH - math.floor(displayW / 2) + offsetX) * zoom
-			local posY = (el.locV - math.floor(displayH / 2) + offsetY) * zoom
+			local posX = (el.locH - sprite.regX + offsetX) * zoom
+			local posY = (el.locV - sprite.regY + offsetY) * zoom
 
 			local img = Instance.new("ImageLabel")
 			img.Name = el.id ~= "" and el.id or el.member

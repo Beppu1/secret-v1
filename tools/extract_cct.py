@@ -125,6 +125,9 @@ def parse_cast_members(data, chunks, key_entries):
             entry['cast_height'] = struct.unpack('>H', common[6:8])[0]
             entry['cast_width'] = struct.unpack('>H', common[8:10])[0]
             entry['cast_bit_depth'] = common[23]
+            if common_len >= 22:
+                entry['regY'] = struct.unpack('>h', common[18:20])[0]
+                entry['regX'] = struct.unpack('>h', common[20:22])[0]
 
         members[cast_id] = entry
     return members, base_id

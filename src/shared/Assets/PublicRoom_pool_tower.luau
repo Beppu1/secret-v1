@@ -2,8 +2,8 @@
 -- Auto-generated public room sprite pack: pool_tower
 -- 4 sprites, 152420 bytes RLE, 203228 chars Base64
 
-local sprites: { [string]: { w: number, h: number, data: string } } = {
-	["bg3 bgcolor"] = { w = 722, h = 540, data = table.concat({
+local sprites: { [string]: { w: number, h: number, regX: number, regY: number, data: string } } = {
+	["bg3 bgcolor"] = { w = 722, h = 540, regX = 0, regY = 0, data = table.concat({
 		"0gIcAgIAAXvFAP8AAAD/AQD/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/",
 		"Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/",
 		"Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/",
@@ -40,7 +40,7 @@ local sprites: { [string]: { w: number, h: number, data: string } } = {
 		"Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/Af8B/wH/",
 		"Af8B/wH/Af8B/wH/Ae8B",
 	}) },
-	["pelle_bg3"] = { w = 720, h = 558, data = table.concat({
+	["pelle_bg3"] = { w = 720, h = 558, regX = 0, regY = 0, data = table.concat({
 		"0AIuAikAAZnM//////8AAAAA/9ylZf+iaCT/aEIX/yEVB/9mmcz/H0t6//D4//8zZpn/7u7u/0JCQv8zMzP/IiIi/xEREf9SUlL/Y5wx/2aZM/8xYzH/mcxm",
 		"/zNmM/+cYwD/mWYA/8yZM/8zmWb///+Z///OnP//zAD/zP+Z///Mmf///8z/AEQA/3d3d/9VVVX/ZmZm/4iIiP9mMwD//8xm/0RERP//mQD/AQD/Af8BPQED",
 		"AgEDEQQBAxAFAQQRBgEFAQICBQICVQEBAP8B/wE8AQICAgUBAxIEAQMQBQEEEgYBBQECAwUCAv8B/wGOAQICBAUBAxIEAQMQBQEEEgYBBQECBQUCAv8B/wGK",
@@ -1682,7 +1682,7 @@ local sprites: { [string]: { w: number, h: number, data: string } } = {
 		"GQEgARkBFAQCARQBAgEUARkBIAECARkBAgEUBgIBJQECASUFAgIEAgMWBTAEAQMHBQECBgABBwEIBAABCQMKBgkBAAEKBQkBCgEHAQoGCQEAAQoFCQEKAQcB",
 		"CgEAAggBAAQHAQgBAAYHAggBAgELASEBAgEjag0BDwECAQsBIQEC",
 	}) },
-	["pilvi5"] = { w = 77, h = 60, data = table.concat({
+	["pilvi5"] = { w = 77, h = 60, regX = 38, regY = 30, data = table.concat({
 		"TQA8AAUAAf///wCqqqr/AACI/wAAqv+7u7v/JwAHAQoACAEyAAIBAgABAgEAAwICAQYAAgEDAAEDAQADAwIBLwABAQkAAgIBAQMAAgEKAAIDAQEtAAEBDAAB",
 		"AgMBDgABAwEBKwABAQ4AAQIBAQ8AAQMBASoAAQEQAAECAQEPAAEDAQEpAAEBEAABAgEBDwABAwEBKAABARIAAQIPAAEDAQEoAAEBEwABAQ8AAQEoAAEBEwAB",
 		"Ag4AAQMBASgAAQEjAAEBIAAGAQIAAQETAAECDgABAwEBHgACAQMAAwMDASIAAQEeAAEBCQACAwEBIAABAwEBHQABAQwAAQMgAAEBAgAGARUAAQEOAAEDHgAB",
@@ -1693,7 +1693,7 @@ local sprites: { [string]: { w: number, h: number, data: string } } = {
 		"ARUAAgICBDIAAQEUAAICAgQ0AAEBEgACAgIENgABARAAAgICBDgAAQEBAg0AAgICBDsAAQECAgkAAgICBD0AAgEIAAICAgQ+AAEBCAACAgIEQAABAQYAAgIC",
 		"BEIAAQEBAAECAgACAgIERAABAQQCAgRHAAQESAA=",
 	}) },
-	["pomppulauta_4"] = { w = 130, h = 68, data = table.concat({
+	["pomppulauta_4"] = { w = 130, h = 68, regX = 95, regY = 0, data = table.concat({
 		"ggBEAAoAAf///wCqqqr/mf/M/wAAd/9mZmb/zP/M/zNmM//u7u7/AAAi/2bMZv9wAAIBfgACAQICAgF2AAYBBgICAXIAAgEBAwEEAgEKAgIBbgACAQEDAQQC",
 		"AQ4CAgFrAAEBAQMBBAIBEgICAWgAAQEBBAIBFgICAWYAAgEaAgIBYgACAR4CAgFeAAIBHgICBQEGAQFcAAIBHgICBQMGAQFaAAIBHgICBQQGAgFYAAIBHgIC",
 		"BQEGBQFYAAIBHgICBQEGAgECAwEEAQFXAAIBHgICBQEGAgEDAwIEAQFVAAIBHgICBQIGAQEDAwIEAgFUAAIBHgICBQMGAQEBAwMEAgFUAAIBHgICBQQGBgFU",
