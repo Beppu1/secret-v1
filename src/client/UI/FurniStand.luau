@@ -115,9 +115,6 @@ local function makeWhitePillBtn(
 	pillBg.ZIndex = Z_BASE + 22
 	pillBg.Parent = btn
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 8)
-	corner.Parent = pillBg
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(0, 0, 0)
@@ -252,9 +249,6 @@ function FurniStand.new(parent: Instance, callbacks: FurniStandCallbacks): Furni
 	namePill.ZIndex = Z_BASE + 11
 	namePill.Parent = frame
 
-	local pillCorner = Instance.new("UICorner")
-	pillCorner.CornerRadius = UDim.new(0, 9)
-	pillCorner.Parent = namePill
 
 	local pillStroke = Instance.new("UIStroke")
 	pillStroke.Color = Color3.fromRGB(255, 255, 255)

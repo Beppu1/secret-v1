@@ -497,9 +497,6 @@ local function makeCatalogBuyBtn(
 	bg:SetAttribute("ZOffset", zOff)
 	bg.Parent = btn
 
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, 3)
-	corner.Parent = bg
 
 	local stroke = Instance.new("UIStroke")
 	stroke.Color = Color3.fromRGB(0, 0, 0)
@@ -754,9 +751,6 @@ function CatalogWindow.new(
 	drawerShadow.BorderSizePixel = 0
 	drawerShadow:SetAttribute("ZOffset", 0)
 	drawerShadow.Parent = body
-	local dshCorner = Instance.new("UICorner")
-	dshCorner.CornerRadius = UDim.new(0, 8)
-	dshCorner.Parent = drawerShadow
 
 	-- Right steel-blue `#6794A7` drawer (`x=301..442`, `y=14..426`)
 	local rightDrawer = Instance.new("Frame")
@@ -767,9 +761,6 @@ function CatalogWindow.new(
 	rightDrawer.BorderSizePixel = 0
 	rightDrawer:SetAttribute("ZOffset", 1)
 	rightDrawer.Parent = body
-	local rdCorner = Instance.new("UICorner")
-	rdCorner.CornerRadius = UDim.new(0, 8)
-	rdCorner.Parent = rightDrawer
 	local rdStroke = Instance.new("UIStroke")
 	rdStroke.Color = Color3.fromRGB(0, 0, 0)
 	rdStroke.Thickness = 1
@@ -1505,9 +1496,6 @@ function CatalogWindow.new(
 		sBg:SetAttribute("ZOffset", 8)
 		sBg.Parent = sBtn
 
-		local sCorner = Instance.new("UICorner")
-		sCorner.CornerRadius = UDim.new(0, 4)
-		sCorner.Parent = sBg
 
 		local sStroke = Instance.new("UIStroke")
 		sStroke.Color = Color3.fromRGB(185, 185, 185)
@@ -1552,9 +1540,6 @@ function CatalogWindow.new(
 		cRing.Visible = false
 		cRing:SetAttribute("ZOffset", 7)
 		cRing.Parent = cBtn
-		local rCorner = Instance.new("UICorner")
-		rCorner.CornerRadius = UDim.new(0, 5)
-		rCorner.Parent = cRing
 
 		local cImg = Instance.new("ImageLabel")
 		cImg.Name = "Swatch"
@@ -1731,9 +1716,6 @@ function CatalogWindow.new(
 	plaqueBox:SetAttribute("ZOffset", 6)
 	plaqueBox.Parent = trophiesArea
 
-	local plaqueCorner = Instance.new("UICorner")
-	plaqueCorner.CornerRadius = UDim.new(0, 6)
-	plaqueCorner.Parent = plaqueBox
 
 	local plaqueStroke = Instance.new("UIStroke")
 	plaqueStroke.Color = Color3.fromRGB(0, 0, 0)
@@ -1847,9 +1829,6 @@ function CatalogWindow.new(
 		emptyBg.Visible = false
 		emptyBg:SetAttribute("ZOffset", 7)
 		emptyBg.Parent = sBtn
-		local eCorner = Instance.new("UICorner")
-		eCorner.CornerRadius = UDim.new(0, 4)
-		eCorner.Parent = emptyBg
 
 		local sBg = Instance.new("ImageLabel")
 		sBg.Name = "SlotBg"

@@ -400,9 +400,6 @@ function HandWindow.new(parent: GuiObject, callbacks: HandCallbacks): HandWindow
 	hoverPill.ZIndex = BASE_Z + 35
 	hoverPill.Parent = root
 
-	local hpCorner = Instance.new("UICorner")
-	hpCorner.CornerRadius = UDim.new(0, 8)
-	hpCorner.Parent = hoverPill
 
 	local hpStroke = Instance.new("UIStroke")
 	hpStroke.Color = Color3.fromRGB(255, 255, 255)
