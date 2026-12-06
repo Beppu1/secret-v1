@@ -22,6 +22,7 @@ local SpritePool = require(script.Parent.SpritePool)
 local FloorWallView = require(script.Parent.FloorWallView)
 local FurniView = require(script.Parent.FurniView)
 local AvatarView = require(script.Parent.Parent.Avatar.AvatarView)
+local PublicRoomRenderer = require(script.Parent.PublicRoomRenderer)
 
 export type PlacementGhostState = {
 	mode: "place" | "move",
@@ -98,6 +99,8 @@ type RendererState = {
 	_selectedFurniId: string?,
 	_ghostState: PlacementGhostState?,
 	_ghostView: FurniView.FurniViewInstance?,
+	_publicRenderer: PublicRoomRenderer.PublicRoomRendererInstance?,
+	_isPublicRoom: boolean,
 }
 
 local RoomRenderer = {}
@@ -140,6 +143,8 @@ function RoomRenderer.new(viewport: Frame, camera: any): RoomRendererInstance
 		_selectedFurniId = nil,
 		_ghostState = nil,
 		_ghostView = nil,
+		_publicRenderer = nil,
+		_isPublicRoom = false,
 	}
 
 	setmetatable(self :: any, RoomRenderer)
@@ -161,6 +166,12 @@ function RoomRenderer.clearPlacementGhost(self: RendererState)
 end
 
 function RoomRenderer.clearRoom(self: RendererState)
+	if self._publicRenderer ~= nil then
+		self._publicRenderer:clear()
+		self._publicRenderer = nil
+	end
+	self._isPublicRoom = false
+
 	RoomRenderer.clearPlacementGhost(self)
 	for _, av in self._avatars do
 		av:destroy()
@@ -195,6 +206,27 @@ end
 
 function RoomRenderer.loadRoom(self: RendererState, snapshot: any)
 	RoomRenderer.clearRoom(self)
+
+	if snapshot.roomType == "public" then
+		local pubRenderer = PublicRoomRenderer.new(snapshot.modelId)
+		if pubRenderer ~= nil then
+			self._publicRenderer = pubRenderer
+			self._isPublicRoom = true
+			local zoom = self._camera.zoom
+			pubRenderer:load(self._stage, zoom)
+			local stageW, stageH = pubRenderer:getStageSize()
+			self._stage.Size = UDim2.fromOffset(stageW * zoom, stageH * zoom)
+			local vpSize = self._viewport.AbsoluteSize
+			if vpSize.X <= 0 or vpSize.Y <= 0 then
+				vpSize = Vector2.new(1280, 720)
+			end
+			self._stage.Position = UDim2.fromOffset(
+				math.floor((vpSize.X - stageW * zoom) / 2),
+				math.floor((vpSize.Y - stageH * zoom) / 2)
+			)
+			return
+		end
+	end
 
 	local parsed = HeightmapParser.parse(snapshot.heightmap)
 	local geom = RoomGeometry.build(parsed, snapshot.doorX, snapshot.doorY)
@@ -254,21 +286,39 @@ function RoomRenderer.toggleZoom(self: RendererState): number
 	end
 	self._camera:setZoom(nextZoom, vpSize)
 	self._camera:applyToStage(self._stage)
-	if self._geometry ~= nil then
+	if self._isPublicRoom and self._publicRenderer ~= nil then
+		self._publicRenderer:load(self._stage, nextZoom)
+		local stageW, stageH = self._publicRenderer:getStageSize()
+		self._stage.Size = UDim2.fromOffset(stageW * nextZoom, stageH * nextZoom)
+		self._stage.Position = UDim2.fromOffset(
+			math.floor((vpSize.X - stageW * nextZoom) / 2),
+			math.floor((vpSize.Y - stageH * nextZoom) / 2)
+		)
+	elseif self._geometry ~= nil then
 		self._floorWallView:build(self._geometry, self._camera.zoom, self._wallId, self._floorId)
 	end
 	return self._camera.zoom
 end
 
 function RoomRenderer.onViewportResized(self: RendererState)
+	local vpSize = self._viewport.AbsoluteSize
+	if vpSize.X <= 0 or vpSize.Y <= 0 then
+		return
+	end
+	if self._isPublicRoom and self._publicRenderer ~= nil then
+		local zoom = self._camera.zoom
+		local stageW, stageH = self._publicRenderer:getStageSize()
+		self._stage.Position = UDim2.fromOffset(
+			math.floor((vpSize.X - stageW * zoom) / 2),
+			math.floor((vpSize.Y - stageH * zoom) / 2)
+		)
+		return
+	end
 	if self._geometry == nil then
 		return
 	end
-	local vpSize = self._viewport.AbsoluteSize
-	if vpSize.X > 0 and vpSize.Y > 0 then
-		self._camera:centerOnBounds(self._geometry.bounds, vpSize)
-		self._camera:applyToStage(self._stage)
-	end
+	self._camera:centerOnBounds(self._geometry.bounds, vpSize)
+	self._camera:applyToStage(self._stage)
 end
 
 function RoomRenderer.addAvatar(self: RendererState, avatarData: any)
