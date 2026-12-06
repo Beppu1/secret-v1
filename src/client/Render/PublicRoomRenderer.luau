@@ -39,6 +39,7 @@ export type PublicRoomRendererInstance = {
 	load: (self: PublicRoomRendererInstance, stage: Frame, zoom: number) -> (),
 	clear: (self: PublicRoomRendererInstance) -> (),
 	getStageSize: (self: PublicRoomRendererInstance) -> (number, number),
+	getAvatarOffset: (self: PublicRoomRendererInstance) -> (number, number),
 }
 
 type DecodedSprite = {
@@ -175,6 +176,18 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 			if el.ink == 7 then
 				continue
 			end
+			-- Ink 33 (AddPin): additive blending — white sprites render as
+			-- opaque boxes without native additive blend.  Skip.
+			-- Ink 9  (Not Copy): XOR blend — wrong colours without XOR.  Skip.
+			-- Ink 32 (Darkest): min-blend — wrong appearance without it.  Skip.
+			if el.ink == 33 or el.ink == 9 or el.ink == 32 then
+				continue
+			end
+			-- Skip mask sprites: Director depth-clipping composites that render
+			-- as opaque rectangles without real masking support.
+			if string.find(string.lower(el.member), "mask", 1, true) then
+				continue
+			end
 
 			local posX = (el.locH - sprite.regX + offsetX) * zoom
 			local posY = (el.locV - sprite.regY + offsetY) * zoom
@@ -209,6 +222,18 @@ end
 
 function PublicRoomRenderer.getStageSize(self: RendererState): (number, number)
 	return self._stageW, self._stageH
+end
+
+function PublicRoomRenderer.getAvatarOffset(self: RendererState): (number, number)
+	local pack = self._packs[1]
+	if pack == nil then
+		return 0, 0
+	end
+	local rd = pack.roomdata
+	local rect = pack.rect
+	local offsetX = (rd.offsetx or 0) + (if rect then -rect[1] else 0)
+	local offsetY = (rd.offsety or 0) + (if rect then -rect[2] else 0)
+	return offsetX, offsetY
 end
 
 function PublicRoomRenderer.clear(self: RendererState)

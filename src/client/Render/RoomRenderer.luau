@@ -101,6 +101,8 @@ type RendererState = {
 	_ghostView: FurniView.FurniViewInstance?,
 	_publicRenderer: PublicRoomRenderer.PublicRoomRendererInstance?,
 	_isPublicRoom: boolean,
+	_publicAvatarOffX: number,
+	_publicAvatarOffY: number,
 }
 
 local RoomRenderer = {}
@@ -145,6 +147,8 @@ function RoomRenderer.new(viewport: Frame, camera: any): RoomRendererInstance
 		_ghostView = nil,
 		_publicRenderer = nil,
 		_isPublicRoom = false,
+		_publicAvatarOffX = 0,
+		_publicAvatarOffY = 0,
 	}
 
 	setmetatable(self :: any, RoomRenderer)
@@ -224,6 +228,39 @@ function RoomRenderer.loadRoom(self: RendererState, snapshot: any)
 				math.floor((vpSize.X - stageW * zoom) / 2),
 				math.floor((vpSize.Y - stageH * zoom) / 2)
 			)
+
+			-- Parse heightmap for public rooms so avatars can walk and depth-sort
+			if type(snapshot.heightmap) == "string" and snapshot.heightmap ~= "" then
+				local parsed = HeightmapParser.parse(snapshot.heightmap)
+				local geom = RoomGeometry.build(parsed, snapshot.doorX, snapshot.doorY)
+				self._heightmap = parsed
+				self._geometry = geom
+				table.clear(self._stairTiles)
+				for _, tile in ipairs(geom.tiles) do
+					if tile.stairDir ~= "none" then
+						self._stairTiles[string.format("%d_%d", tile.x, tile.y)] = tile.z
+					end
+				end
+				self._doorX = snapshot.doorX
+				self._doorY = snapshot.doorY
+				self._doorSide = nil
+				for _, w in ipairs(geom.walls) do
+					if w.isDoorCutout and (w.side == "left" or w.side == "right") then
+						self._doorSide = w.side
+						break
+					end
+				end
+			end
+
+			local offX, offY = pubRenderer:getAvatarOffset()
+			self._publicAvatarOffX = offX
+			self._publicAvatarOffY = offY
+
+			if type(snapshot.avatars) == "table" then
+				for _, avData in snapshot.avatars do
+					RoomRenderer.addAvatar(self, avData)
+				end
+			end
 			return
 		end
 	end
@@ -329,6 +366,9 @@ function RoomRenderer.addAvatar(self: RendererState, avatarData: any)
 		self._avatarCount = math.max(0, self._avatarCount - 1)
 	end
 	local view = AvatarView.new(self._stage, avatarData)
+	if self._isPublicRoom then
+		view:setStageOffset(self._publicAvatarOffX, self._publicAvatarOffY)
+	end
 	self._avatars[avatarData.userId] = view
 	self._avatarCount += 1
 end
@@ -727,28 +767,30 @@ end
 
 function RoomRenderer.updateAndRender(self: RendererState, nowSec: number, dt: number)
 	local hm = self._heightmap
-	if hm == nil then
+	if hm == nil and not self._isPublicRoom then
 		return
 	end
 
-	self._camera:applyToStage(self._stage)
+	if not self._isPublicRoom then
+		self._camera:applyToStage(self._stage)
 
-	-- Classic 2:1 diamond hover hiliter (lifts +0.25 z = -8px on stairs so it sits flush on stair treads)
-	if self._hoverX ~= nil and self._hoverY ~= nil then
-		local h = hm:getHeight(self._hoverX, self._hoverY)
-		if h ~= nil then
-			local hoverZ = h
-			local stairZ = self._stairTiles[string.format("%d_%d", self._hoverX, self._hoverY)]
-			if stairZ ~= nil then
-				hoverZ = h + 0.25
+		-- Classic 2:1 diamond hover hiliter (lifts +0.25 z = -8px on stairs so it sits flush on stair treads)
+		if self._hoverX ~= nil and self._hoverY ~= nil then
+			local h = hm:getHeight(self._hoverX, self._hoverY)
+			if h ~= nil then
+				local hoverZ = h
+				local stairZ = self._stairTiles[string.format("%d_%d", self._hoverX, self._hoverY)]
+				if stairZ ~= nil then
+					hoverZ = h + 0.25
+				end
+				local hx, hy = IsoCoord.gridToStage(self._hoverX, self._hoverY, hoverZ)
+				self._floorWallView:updateHiliter(hx, hy, self._camera.zoom)
+			else
+				self._floorWallView:updateHiliter(nil, nil, self._camera.zoom)
 			end
-			local hx, hy = IsoCoord.gridToStage(self._hoverX, self._hoverY, hoverZ)
-			self._floorWallView:updateHiliter(hx, hy, self._camera.zoom)
 		else
 			self._floorWallView:updateHiliter(nil, nil, self._camera.zoom)
 		end
-	else
-		self._floorWallView:updateHiliter(nil, nil, self._camera.zoom)
 	end
 
 	-- Unified DepthSortEngine pass across ALL 3D furniture + ALL avatars;
