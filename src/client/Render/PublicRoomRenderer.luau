@@ -57,10 +57,13 @@ type RendererState = {
 }
 
 local MODEL_TO_PACKS: { [string]: { string } } = {
-	public_welcome_lounge = { "PublicRoom_pool_a" },
-	public_cafe = { "PublicRoom_park_a" },
-	public_terrace = { "PublicRoom_terrace" },
-	public_club_massiva = { "PublicRoom_cinema" },
+	public_terrace = { "PublicRoom_pool_a" },
+	public_pool_b = { "PublicRoom_pool_b" },
+	public_pool_tower = { "PublicRoom_pool_tower" },
+	public_park_a = { "PublicRoom_park_a" },
+	public_park_b = { "PublicRoom_park_b" },
+	public_sun_terrace = { "PublicRoom_terrace" },
+	public_cinema = { "PublicRoom_cinema" },
 	public_theatredrome = { "PublicRoom_theater" },
 }
 

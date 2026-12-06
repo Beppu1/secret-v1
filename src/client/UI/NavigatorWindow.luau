@@ -197,10 +197,11 @@ local NAV_COL = table.freeze({
 
 -- Exact 6 Classic Public Space Categories matching reference screenshot order
 local PUBLIC_CATEGORIES: { PublicCategoryDef } = {
-	{ id = "entertainment", label = "Entertainment", roomIds = { "pub_theatredrome" } },
+	{ id = "entertainment", label = "Entertainment", roomIds = { "pub_theatredrome", "pub_cinema" } },
 	{ id = "cafes", label = "Restaurants & Cafes", roomIds = { "pub_cafe_ole" } },
 	{ id = "lounges", label = "Lounges & Clubs", roomIds = { "pub_welcome_lounge", "pub_club_massiva" } },
-	{ id = "outside", label = "Outdoors", roomIds = { "pub_sun_terrace" } },
+	{ id = "outside", label = "Outdoors", roomIds = { "pub_sun_terrace", "pub_terrace_md", "pub_park_a", "pub_park_b" } },
+	{ id = "swimming", label = "Swimming", roomIds = { "pub_pool_b", "pub_pool_tower" } },
 	{ id = "hallways", label = "Hotel Corridors", roomIds = {} },
 	{ id = "games", label = "Games", roomIds = {} },
 }
@@ -261,6 +262,12 @@ local PUBLIC_THUMBS: { [string]: string } = {
 	pub_sun_terrace = "thumb_habbo_lido",
 	pub_club_massiva = "thumb_club_massiva",
 	pub_theatredrome = "thumb_theatredrome",
+	pub_pool_b = "thumb_habbo_lido",
+	pub_pool_tower = "thumb_habbo_lido",
+	pub_park_a = "thumb_habbo_lido",
+	pub_park_b = "thumb_habbo_lido",
+	pub_terrace_md = "thumb_habbo_lido",
+	pub_cinema = "thumb_theatredrome",
 }
 
 local NavigatorWindow = {}

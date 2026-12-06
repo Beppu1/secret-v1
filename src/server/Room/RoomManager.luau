@@ -725,6 +725,66 @@ function RoomManager.new(
 		"public_theatredrome",
 		45
 	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_pool_b",
+		"Rooftop Rumble",
+		"Upper pool level with elevator, diving platforms and FUSE screen. Source: pool_b template from hh_room_pool.cct.",
+		0,
+		"Hotel Staff",
+		"public_pool_b",
+		35
+	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_pool_tower",
+		"Diving Tower",
+		"Diving tower platform. Source: pool_tower template from hh_room_pool.cct.",
+		0,
+		"Hotel Staff",
+		"public_pool_tower",
+		20
+	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_park_a",
+		"Park",
+		"Main park area with buses and kiosks. Source: park_a template from hh_room_park.cct.",
+		0,
+		"Hotel Staff",
+		"public_park_a",
+		50
+	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_park_b",
+		"Duck Pond",
+		"Secondary park area. Source: park_b template from hh_room_park.cct.",
+		0,
+		"Hotel Staff",
+		"public_park_b",
+		25
+	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_terrace_md",
+		"Sun Terrace",
+		"Terrace with waterfalls, curtains, and clouds. Source: md_a template from hh_room_terrace.cct.",
+		0,
+		"Hotel Staff",
+		"public_sun_terrace",
+		35
+	)
+	RoomManager.createRoomFromModel(
+		self,
+		"pub_cinema",
+		"Habbo Cinema",
+		"Cinema with screen and fountain. Source: cinema_a template from hh_room_cinema.cct.",
+		0,
+		"Hotel Staff",
+		"public_cinema",
+		30
+	)
 
 	-- Classic Starter Guest Rooms (open sandbox rooms for building + M1 compatibility)
 	RoomManager.createRoomFromModel(
