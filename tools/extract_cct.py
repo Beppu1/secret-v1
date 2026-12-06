@@ -422,6 +422,8 @@ def write_png(path, pixels, w, h, bpp, row_bytes, palette=None):
         while len(plte) < 768:
             plte += b'\x00\x00\x00'
         buf += chunk(b'PLTE', plte)
+        # Mark palette index 0 (Director background color) as fully transparent
+        buf += chunk(b'tRNS', b'\x00')
         rows = b''
         for y in range(h):
             rows += b'\x00'
