@@ -1,0 +1,577 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_park",
+ "files": [
+  {
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "bytes": 2377,
+   "sha256": "7215813ca1b516376ee916fc77c18c92ac050ca592ccecd6413b08d5de1c9681",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "bytes": 4242,
+   "sha256": "fd6fb19be6e67b66bb00ec746aa0d2ab0c30df0cbd6193dd915f008fbf81cbcc",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "bytes": 1552,
+   "sha256": "3f402b4e3bfecc9517c9f5a81add9aa050ab83fc475322a71615e344e555a6ae",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "bytes": 4065,
+   "sha256": "0582cbc3c127812efcb026d6b586aa695c2c5760873bef2a00a46739901ff239",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "bytes": 871,
+   "sha256": "2540c7c31ba9c7bb9ad41021d29542f1970ba21456ec3685e2be8c418704bcc4",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 8,
+   "match": "on updateStuffdata",
+   "value": "updateStuffdata"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 16,
+   "match": "on select",
+   "value": "select"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 27,
+   "match": ".send(\"MOVE\", [#short: me.pLocX, #short: me.pLocY + 1])",
+   "packet": "MOVE",
+   "args": "[#short: me.pLocX, #short: me.pLocY + 1]"
+  },
+  {
+   "kind": "move_expr",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 27,
+   "match": ".send(\"MOVE\", [#short: me.pLocX, #short: me.pLocY + 1])",
+   "args_expr": "[#short: me.pLocX, #short: me.pLocY + 1]"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 33,
+   "match": ".send(\"MOVE\", [#short: me.pLocX, #short: me.pLocY - 1])",
+   "packet": "MOVE",
+   "args": "[#short: me.pLocX, #short: me.pLocY - 1]"
+  },
+  {
+   "kind": "move_expr",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 33,
+   "match": ".send(\"MOVE\", [#short: me.pLocX, #short: me.pLocY - 1])",
+   "args_expr": "[#short: me.pLocX, #short: me.pLocY - 1]"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 39,
+   "match": ".send(\"MOVE\", [#short: me.pLocX + 1, #short: me.pLocY])",
+   "packet": "MOVE",
+   "args": "[#short: me.pLocX + 1, #short: me.pLocY]"
+  },
+  {
+   "kind": "move_expr",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 39,
+   "match": ".send(\"MOVE\", [#short: me.pLocX + 1, #short: me.pLocY])",
+   "args_expr": "[#short: me.pLocX + 1, #short: me.pLocY]"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 45,
+   "match": ".send(\"MOVE\", [#short: me.pLocX - 1, #short: me.pLocY])",
+   "packet": "MOVE",
+   "args": "[#short: me.pLocX - 1, #short: me.pLocY]"
+  },
+  {
+   "kind": "move_expr",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 45,
+   "match": ".send(\"MOVE\", [#short: me.pLocX - 1, #short: me.pLocY])",
+   "args_expr": "[#short: me.pLocX - 1, #short: me.pLocY]"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 52,
+   "match": "on giveDrink",
+   "value": "giveDrink"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 54,
+   "match": ".send(\"SETSTUFFDATA\", me.getID() & \"/\" & \"DOOROPEN\" & \"/\" & \"TRUE\")",
+   "packet": "SETSTUFFDATA",
+   "args": "me.getID() & \"/\" & \"DOOROPEN\" & \"/\" & \"TRUE\""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 55,
+   "match": ".send(\"LOOKTO\", me.pLocX && me.pLocY)",
+   "packet": "LOOKTO",
+   "args": "me.pLocX && me.pLocY"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 56,
+   "match": ".send(\"CARRYDRINK\", me.getDrinkname())",
+   "packet": "CARRYDRINK",
+   "args": "me.getDrinkname()"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 59,
+   "match": "on getDrinkname",
+   "value": "getDrinkname"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 63,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "line": 72,
+   "match": "if pDoorTimer = 0 then",
+   "var": "pDoorTimer",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 8,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 16,
+   "match": "on showBusClosed",
+   "value": "showBusClosed"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 24,
+   "match": "registerProcedure(#eventProcHubu, me.getID(), #mouseUp)",
+   "proc": "eventProcHubu",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 35,
+   "match": "on showVoteQuestion",
+   "value": "showVoteQuestion"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 43,
+   "match": "registerProcedure(#eventProcHubu, me.getID(), #mouseUp)",
+   "proc": "eventProcHubu",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 56,
+   "match": "on showVoteWait",
+   "value": "showVoteWait"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 58,
+   "match": "repeat with i = 1 to 6",
+   "var": "i",
+   "from": 1,
+   "to": 6
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 64,
+   "match": "on showVoteResults",
+   "value": "showVoteResults"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 88,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 110,
+   "match": "on eventProcHubu",
+   "value": "eventProcHubu"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "line": 126,
+   "match": ".send(\"VOTE\", tSprID.char[length(tSprID)])",
+   "packet": "VOTE",
+   "args": "tSprID.char[length(tSprID)]"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 5,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 9,
+   "match": "on handle_cannot_enter_bus",
+   "value": "handle_cannot_enter_bus"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 13,
+   "match": "on handle_vote_question",
+   "value": "handle_vote_question"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 25,
+   "match": "on handle_vote_results",
+   "value": "handle_vote_results"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "line": 38,
+   "match": "on regMsgList",
+   "value": "regMsgList"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 6,
+   "match": "pAnimList = [1, 2, 3, 4, 5, 6, 7]",
+   "var": "pAnimList",
+   "values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 11,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 17,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 19,
+   "match": "repeat with tid in [\"bus\", \"hubu_kiosk_1\", \"hubu_kiosk_2\", \"hubu_kiosk_3\", \"hubu_kiosk_4\", \"hubu_kiosk_5\"]",
+   "ids": [
+    "bus",
+    "hubu_kiosk_1",
+    "hubu_kiosk_2",
+    "hubu_kiosk_3",
+    "hubu_kiosk_4",
+    "hubu_kiosk_5"
+   ]
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 21,
+   "match": "registerProcedure(tSprite, #parkAEventProc, me.getID(), #mouseDown)",
+   "proc": "parkAEventProc",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 25,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 37,
+   "match": "on busDoor",
+   "value": "busDoor"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 40,
+   "match": "getmemnum(\"park_bussioviopen\"",
+   "name": "park_bussioviopen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 42,
+   "match": "getmemnum(\"park_bussi_ovi\"",
+   "name": "park_bussi_ovi",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 51,
+   "match": "on parkAEventProc",
+   "value": "parkAEventProc"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 57,
+   "match": ".send(\"TRYBUS\")",
+   "packet": "TRYBUS",
+   "args": ""
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 74,
+   "match": "getmemnum(\"hubu_kiosk_tab1_cont\"",
+   "name": "hubu_kiosk_tab1_cont",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 76,
+   "match": ".send(\"MOVE\", tKioskLoc)",
+   "packet": "MOVE",
+   "args": "tKioskLoc"
+  },
+  {
+   "kind": "move_expr",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 76,
+   "match": ".send(\"MOVE\", tKioskLoc)",
+   "args_expr": "tKioskLoc"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 81,
+   "match": "on ChangeWindowView",
+   "value": "ChangeWindowView"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 86,
+   "match": "registerProcedure(#hubuEventProc, me.getID(), #mouseUp)",
+   "proc": "hubuEventProc",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 87,
+   "match": "registerProcedure(#hubuEventProc, me.getID(), #keyDown)",
+   "proc": "hubuEventProc",
+   "event": "keyDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 90,
+   "match": "on hubuEventProc",
+   "value": "hubuEventProc"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 94,
+   "match": "getmemnum(\"hubu_kiosk_tab\" &",
+   "name": "hubu_kiosk_tab",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 111,
+   "match": ".send(\"ADVIEW\", tAdId)",
+   "packet": "ADVIEW",
+   "args": "tAdId"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 112,
+   "match": ".send(\"ADCLICK\", tAdId)",
+   "packet": "ADCLICK",
+   "args": "tAdId"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 119,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 120,
+   "match": "if pAnimCounter > 2 then",
+   "var": "pAnimCounter",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 125,
+   "match": "getmemnum(\"park_fountain\" &",
+   "name": "park_fountain",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "line": 130,
+   "match": "getSprById(\"fountain\"",
+   "name": "fountain",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 7,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 12,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "repeat_ids",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 14,
+   "match": "repeat with tid in [\"goawaybus\"]",
+   "ids": [
+    "goawaybus"
+   ]
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 16,
+   "match": "registerProcedure(tSprite, #busTeleport, me.getID(), #mouseDown)",
+   "proc": "busTeleport",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 20,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 29,
+   "match": "on busTeleport",
+   "value": "busTeleport"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "line": 36,
+   "match": ".send(\"CHANGEWORLD\", \"0\")",
+   "packet": "CHANGEWORLD",
+   "args": "\"0\""
+  }
+ ]
+}

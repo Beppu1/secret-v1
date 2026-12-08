@@ -1,0 +1,175 @@
+{
+ "cast": "hh_room_park",
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "facts_file": "script_facts/hh_room_park.script_facts.json",
+ "source_files": [
+  {
+   "file": "hh_room_park/Cast External ParentScript 100 - Hububar Class.ls",
+   "bytes": 2377,
+   "sha256": "7215813ca1b516376ee916fc77c18c92ac050ca592ccecd6413b08d5de1c9681",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 102 - Hubu Interface Class.ls",
+   "bytes": 4242,
+   "sha256": "fd6fb19be6e67b66bb00ec746aa0d2ab0c30df0cbd6193dd915f008fbf81cbcc",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 103 - Hubu Handler Class.ls",
+   "bytes": 1552,
+   "sha256": "3f402b4e3bfecc9517c9f5a81add9aa050ab83fc475322a71615e344e555a6ae",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 104 - park_a Class.ls",
+   "bytes": 4065,
+   "sha256": "0582cbc3c127812efcb026d6b586aa695c2c5760873bef2a00a46739901ff239",
+   "empty": false
+  },
+  {
+   "file": "hh_room_park/Cast External ParentScript 105 - park_b Class.ls",
+   "bytes": 871,
+   "sha256": "2540c7c31ba9c7bb9ad41021d29542f1970ba21456ec3685e2be8c418704bcc4",
+   "empty": false
+  }
+ ],
+ "fields": {
+  "animations": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    17,
+    25,
+    37,
+    44,
+    45,
+    48,
+    55,
+    59,
+    60
+   ],
+   "count": 9
+  },
+  "interactions": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    12,
+    13,
+    14,
+    21,
+    23,
+    29,
+    41,
+    47,
+    49,
+    50,
+    52,
+    53,
+    56,
+    57,
+    66,
+    69
+   ],
+   "count": 24
+  },
+  "sprite_ids": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    40,
+    61,
+    65
+   ],
+   "count": 3
+  },
+  "script_objects": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    0,
+    1,
+    2,
+    11,
+    15,
+    16,
+    18,
+    19,
+    20,
+    22,
+    24,
+    26,
+    27,
+    28,
+    30,
+    31,
+    32,
+    33,
+    34,
+    35,
+    36,
+    38,
+    39,
+    42,
+    43,
+    46,
+    51,
+    54,
+    58,
+    62,
+    63,
+    64,
+    67,
+    68
+   ],
+   "count": 34
+  },
+  "tile_map": {
+   "status": "MISSING",
+   "needed": "Public-room heightmap is not defined in release7 client scripts (Room Interface loads '<room>.room' layout members from the binary cast; occupancy/heightmap came from the server). Needs the room's server model data for the target build."
+  },
+  "objects_position_offset_layer_footprint": {
+   "status": "MISSING",
+   "needed": "Element positions, registration points and layers are in the '<room>.room' field member of the binary cast hh_room_park.cct; footprints/blocking are server-side. Needs the cast file and server model data."
+  },
+  "layer_order": {
+   "status": "MISSING",
+   "needed": "Defined by locZ values in the '<room>.room' layout member of the binary cast."
+  },
+  "art": {
+   "status": "MISSING",
+   "needed": "Bitmap members referenced above live in the binary cast hh_room_park.cct (and shared casts); not present in any acquired source this session."
+  },
+  "audio": {
+   "status": "UNKNOWN",
+   "needed": "No sound reference occurs in this cast's release7 scripts (grep -i sound returned nothing for hh_room_*). Any sound members would be in the binary cast."
+  },
+  "entry_tile_and_facing": {
+   "status": "MISSING",
+   "needed": "Door tile and facing are server model data; not in client scripts."
+  },
+  "exits": {
+   "status": "MISSING",
+   "needed": "Exit/teleport destinations other than script-sent MOVE targets are server data."
+  },
+  "capacity": {
+   "status": "MISSING",
+   "needed": "Room capacity is server/navigator data; not in client scripts."
+  },
+  "frame_delays_ms": {
+   "status": "UNKNOWN",
+   "needed": "Scripts advance frames by update-tick counters (see 'threshold' facts); the update tick rate is set by the engine at runtime and is not stated in these files."
+  }
+ },
+ "room_status": "PARTIAL SOURCE (scripts only)",
+ "field_status_counts": {
+  "MISSING": 7,
+  "SOURCE_FACTS": 4,
+  "UNKNOWN": 2
+ }
+}

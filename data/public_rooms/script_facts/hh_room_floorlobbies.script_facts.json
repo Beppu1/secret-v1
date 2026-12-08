@@ -1,0 +1,450 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_floorlobbies",
+ "files": [
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 100 - Floor Bubble Top Class.ls",
+   "bytes": 843,
+   "sha256": "cd4772dc73b443d92bdbf88423418f5bfb4b9d238acfc77d233526645f8da07d",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "bytes": 727,
+   "sha256": "fe4457477be464db5bfafebfa736666ad2c86d4f2faed07298c5c1c7b2fb27ac",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "bytes": 1324,
+   "sha256": "1739fe92671470acc0d40132de4eb47db42f7d61e23056b2a7eb40c44b37bff4",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "bytes": 1324,
+   "sha256": "84468ae07c99132c6230b3bbf157adf7fb930f7b8e4d850703fb8180de896eab",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "bytes": 978,
+   "sha256": "d900a984dcc59e200789ca9aa1feda8f9ef2e9e742e93a3f17e42ac79accc163",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 99 - Floor Bubble Bottom Class.ls",
+   "bytes": 867,
+   "sha256": "44e6a1bf67a7a21cab8e96ef819b98687605e99f9332d726a76074adf1bb048d",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 100 - Floor Bubble Top Class.ls",
+   "line": 3,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 100 - Floor Bubble Top Class.ls",
+   "line": 13,
+   "match": "on replace",
+   "value": "replace"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 100 - Floor Bubble Top Class.ls",
+   "line": 22,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "line": 3,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "line": 13,
+   "match": "on replace",
+   "value": "replace"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "line": 22,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "line": 27,
+   "match": "if pLocV <= 80 then",
+   "var": "pLocV",
+   "op": "<=",
+   "value": 80
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 11,
+   "match": "getmemnum(\"floorlobby_a palette\"",
+   "name": "floorlobby_a palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 11,
+   "match": "getSprById(\"floor\"",
+   "name": "floor",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 14,
+   "match": "getSprById(\"floor_\" &",
+   "name": "floor_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 18,
+   "match": "getmemnum(\"floorlobby_a palette\"",
+   "name": "floorlobby_a palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 22,
+   "match": "repeat with i = 1 to 8",
+   "var": "i",
+   "from": 1,
+   "to": 8
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 23,
+   "match": "createObject(#temp, \"Floor Bubble Win Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Win Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 24,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 27,
+   "match": "repeat with i = 9 to 16",
+   "var": "i",
+   "from": 9,
+   "to": 16
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 28,
+   "match": "createObject(#temp, \"Floor Bubble Top Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Top Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 29,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 32,
+   "match": "repeat with i = 17 to 23",
+   "var": "i",
+   "from": 17,
+   "to": 23
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 33,
+   "match": "createObject(#temp, \"Floor Bubble Bottom Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Bottom Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 34,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 41,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "line": 47,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 11,
+   "match": "getmemnum(\"floorlobby_b palette\"",
+   "name": "floorlobby_b palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 11,
+   "match": "getSprById(\"floor\"",
+   "name": "floor",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 14,
+   "match": "getSprById(\"floor_\" &",
+   "name": "floor_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 18,
+   "match": "getmemnum(\"floorlobby_b palette\"",
+   "name": "floorlobby_b palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 22,
+   "match": "repeat with i = 1 to 8",
+   "var": "i",
+   "from": 1,
+   "to": 8
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 23,
+   "match": "createObject(#temp, \"Floor Bubble Win Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Win Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 24,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 27,
+   "match": "repeat with i = 9 to 16",
+   "var": "i",
+   "from": 9,
+   "to": 16
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 28,
+   "match": "createObject(#temp, \"Floor Bubble Top Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Top Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 29,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 32,
+   "match": "repeat with i = 17 to 23",
+   "var": "i",
+   "from": 17,
+   "to": 23
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 33,
+   "match": "createObject(#temp, \"Floor Bubble Bottom Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Bottom Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 34,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 41,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "line": 47,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 11,
+   "match": "getmemnum(\"floorlobby_c palette\"",
+   "name": "floorlobby_c palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 11,
+   "match": "getSprById(\"floor\"",
+   "name": "floor",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 14,
+   "match": "getSprById(\"floor_\" &",
+   "name": "floor_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 18,
+   "match": "getmemnum(\"floorlobby_c palette\"",
+   "name": "floorlobby_c palette",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 22,
+   "match": "repeat with i = 1 to 15",
+   "var": "i",
+   "from": 1,
+   "to": 15
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 23,
+   "match": "createObject(#temp, \"Floor Bubble Bottom Class\"",
+   "id": "#temp",
+   "class": "Floor Bubble Bottom Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 24,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 31,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "line": 37,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 99 - Floor Bubble Bottom Class.ls",
+   "line": 3,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 99 - Floor Bubble Bottom Class.ls",
+   "line": 13,
+   "match": "on replace",
+   "value": "replace"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_floorlobbies/Cast External ParentScript 99 - Floor Bubble Bottom Class.ls",
+   "line": 22,
+   "match": "on update",
+   "value": "update"
+  }
+ ]
+}

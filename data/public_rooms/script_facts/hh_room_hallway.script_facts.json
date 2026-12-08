@@ -1,0 +1,64 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_hallway",
+ "files": [
+  {
+   "file": "hh_room_hallway/Cast External ParentScript 142 - hallway I Class.ls",
+   "bytes": 354,
+   "sha256": "827e87bc6e1a24921b218b4ffa0ebaf90f6b010727728a88dcd470fb6c9820d6",
+   "empty": false
+  },
+  {
+   "file": "hh_room_hallway/Cast External ParentScript 143 - hallway II Class.ls",
+   "bytes": 354,
+   "sha256": "9acbe5a98a7013c2d90fa22656e8c8911185ac28416261f8516a8571b2896763",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_hallway/Cast External ParentScript 142 - hallway I Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_hallway/Cast External ParentScript 142 - hallway I Class.ls",
+   "line": 7,
+   "match": "getmemnum(\"Hallway Palette 1\"",
+   "name": "Hallway Palette 1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_hallway/Cast External ParentScript 142 - hallway I Class.ls",
+   "line": 13,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_hallway/Cast External ParentScript 143 - hallway II Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_hallway/Cast External ParentScript 143 - hallway II Class.ls",
+   "line": 7,
+   "match": "getmemnum(\"Hallway Palette 2\"",
+   "name": "Hallway Palette 2",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_hallway/Cast External ParentScript 143 - hallway II Class.ls",
+   "line": 13,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  }
+ ]
+}

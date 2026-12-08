@@ -1,0 +1,19 @@
+hh_room_bar	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_cinema	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 4, 'UNKNOWN': 2}
+hh_room_den	MISSING	{'MISSING': 7, 'UNKNOWN': 6}
+hh_room_disco	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_floorlobbies	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_gamehall	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_hallway	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 2, 'UNKNOWN': 4}
+hh_room_lobby	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_park	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 4, 'UNKNOWN': 2}
+hh_room_picnic	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 4, 'UNKNOWN': 2}
+hh_room_pool	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 4, 'UNKNOWN': 2}
+hh_room_space_cafe	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 3, 'UNKNOWN': 3}
+hh_room_terrace	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 4, 'UNKNOWN': 2}
+hh_room_theater	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 1, 'UNKNOWN': 5}
+hh_room_theater_easter	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 1, 'UNKNOWN': 5}
+hh_room_theater_halloween	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 1, 'UNKNOWN': 5}
+hh_room_theater_valentine	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 2, 'UNKNOWN': 4}
+hh_room_theater_xmas	PARTIAL SOURCE (scripts only)	{'MISSING': 7, 'SOURCE_FACTS': 1, 'UNKNOWN': 5}
+hh_room_tv_studio_general	MISSING	{'MISSING': 7, 'UNKNOWN': 6}

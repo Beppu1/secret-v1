@@ -1,0 +1,82 @@
+{
+ "cast": "hh_room_disco",
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "facts_file": "script_facts/hh_room_disco.script_facts.json",
+ "source_files": [
+  {
+   "file": "hh_room_disco/Cast External ParentScript 3 - malja_bar_b Class.ls",
+   "bytes": 541,
+   "sha256": "189766c426a27d8d21799040d4ab22e084b635fdd0e328881f578cd59df53a77",
+   "empty": false
+  }
+ ],
+ "fields": {
+  "animations": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    2
+   ],
+   "count": 1
+  },
+  "interactions": {
+   "status": "UNKNOWN",
+   "reason": "No matching statement in this cast's scripts."
+  },
+  "sprite_ids": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    1
+   ],
+   "count": 1
+  },
+  "script_objects": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    0
+   ],
+   "count": 1
+  },
+  "tile_map": {
+   "status": "MISSING",
+   "needed": "Public-room heightmap is not defined in release7 client scripts (Room Interface loads '<room>.room' layout members from the binary cast; occupancy/heightmap came from the server). Needs the room's server model data for the target build."
+  },
+  "objects_position_offset_layer_footprint": {
+   "status": "MISSING",
+   "needed": "Element positions, registration points and layers are in the '<room>.room' field member of the binary cast hh_room_disco.cct; footprints/blocking are server-side. Needs the cast file and server model data."
+  },
+  "layer_order": {
+   "status": "MISSING",
+   "needed": "Defined by locZ values in the '<room>.room' layout member of the binary cast."
+  },
+  "art": {
+   "status": "MISSING",
+   "needed": "Bitmap members referenced above live in the binary cast hh_room_disco.cct (and shared casts); not present in any acquired source this session."
+  },
+  "audio": {
+   "status": "UNKNOWN",
+   "needed": "No sound reference occurs in this cast's release7 scripts (grep -i sound returned nothing for hh_room_*). Any sound members would be in the binary cast."
+  },
+  "entry_tile_and_facing": {
+   "status": "MISSING",
+   "needed": "Door tile and facing are server model data; not in client scripts."
+  },
+  "exits": {
+   "status": "MISSING",
+   "needed": "Exit/teleport destinations other than script-sent MOVE targets are server data."
+  },
+  "capacity": {
+   "status": "MISSING",
+   "needed": "Room capacity is server/navigator data; not in client scripts."
+  },
+  "frame_delays_ms": {
+   "status": "UNKNOWN",
+   "needed": "Scripts advance frames by update-tick counters (see 'threshold' facts); the update tick rate is set by the engine at runtime and is not stated in these files."
+  }
+ },
+ "room_status": "PARTIAL SOURCE (scripts only)",
+ "field_status_counts": {
+  "MISSING": 7,
+  "SOURCE_FACTS": 3,
+  "UNKNOWN": 3
+ }
+}

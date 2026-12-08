@@ -1,0 +1,1113 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_terrace",
+ "files": [
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "bytes": 1189,
+   "sha256": "8491e30e5c47a242372af737eb3a2af36e2948a0c8e78b8de68b5cd5d9aefd7b",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "bytes": 10898,
+   "sha256": "adde54207180637f9eb685908d5e5b6050ce47ae1148ad19b81e4e0c866090a5",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 103 - Mountain Component Class.ls",
+   "bytes": 181,
+   "sha256": "1bc2afb4b07ac30bc375ee1060b17ad3c3258ea5f67669c27e8a1983d870ec60",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "bytes": 1467,
+   "sha256": "5c58dcfd5a32d9fdaf918e6d2309add1388b5a48f563702f1aa17c96bb6316b3",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "bytes": 2626,
+   "sha256": "77749a6dbf20c8bd13c06dbd01c68a6b849a9f7f91511eae72f4834ded82d957",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "bytes": 10158,
+   "sha256": "3e8cdff5cf9b739da3f3daadb17b9da57e344152e511e5362af0a2e49f096512",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "bytes": 519,
+   "sha256": "554b37cc60b40f46ae46dbc31bed688c3fedd2069f6889f1c1e40ef3a08d7051",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "bytes": 1007,
+   "sha256": "8153ddfa4e0e03535c3d04b93f18fce3f5ef2a29fda090ef864be10e6f22dfcc",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "bytes": 1277,
+   "sha256": "ddeaeea9ee11a32e49bd6330a3ac14a66a5f31181dfb52cc7e34d83e84a87f84",
+   "empty": false
+  },
+  {
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "bytes": 1363,
+   "sha256": "ff71cfadf672cdce748a9afbd22b80e05740afed5ab5820d0f86dc4625319c1e",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "line": 8,
+   "match": "on setData",
+   "value": "setData"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "line": 22,
+   "match": "on Activate",
+   "value": "Activate"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "line": 26,
+   "match": "on setVisible",
+   "value": "setVisible"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 100 - AnimSprite Class.ls",
+   "line": 36,
+   "match": "on updateSplashs",
+   "value": "updateSplashs"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 16,
+   "match": "createObject(\"Figure_System_Mountain\", [\"Figure System Class\"",
+   "id": "\"Figure_System_Mountain\"",
+   "class": "Figure System Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 19,
+   "match": "getSprById(\"pool_teleport\"",
+   "name": "pool_teleport",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 21,
+   "match": "registerProcedure(#eventProcDew, me.getID(), #mouseUp)",
+   "proc": "eventProcDew",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 23,
+   "match": "getSprById(\"highscore_table\"",
+   "name": "highscore_table",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 25,
+   "match": "registerProcedure(#eventProcDew, me.getID(), #mouseDown)",
+   "proc": "eventProcDew",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 26,
+   "match": "registerProcedure(#eventProcDew, me.getID(), #mouseUp)",
+   "proc": "eventProcDew",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 28,
+   "match": "getSprById(\"ticket_box\"",
+   "name": "ticket_box",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 30,
+   "match": "registerProcedure(#eventProcDew, me.getID(), #mouseDown)",
+   "proc": "eventProcDew",
+   "event": "mouseDown"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 31,
+   "match": "registerProcedure(#eventProcDew, me.getID(), #mouseUp)",
+   "proc": "eventProcDew",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 36,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 49,
+   "match": "on openPukukoppi",
+   "value": "openPukukoppi"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 73,
+   "match": "registerProcedure(#eventProcPukukoppi, me.getID(), #mouseUp)",
+   "proc": "eventProcPukukoppi",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 78,
+   "match": "on closePukukoppi",
+   "value": "closePukukoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 85,
+   "match": "on openTicketWnd",
+   "value": "openTicketWnd"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 92,
+   "match": "registerProcedure(#eventProcTickets, me.getID(), #mouseUp)",
+   "proc": "eventProcTickets",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 93,
+   "match": "registerProcedure(#eventProcTickets, me.getID(), #keyDown)",
+   "proc": "eventProcTickets",
+   "event": "keyDown"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 110,
+   "match": "on doTheDew",
+   "value": "doTheDew"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 139,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 149,
+   "match": "on executeEscape",
+   "value": "executeEscape"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 164,
+   "match": "on executeReturn",
+   "value": "executeReturn"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 182,
+   "match": "on createFigurePrew",
+   "value": "createFigurePrew"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 211,
+   "match": "on changeSwimSuitColor",
+   "value": "changeSwimSuitColor"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 242,
+   "match": "on eventProcPukukoppi",
+   "value": "eventProcPukukoppi"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 247,
+   "match": ".send(\"SWIMSUIT\")",
+   "packet": "SWIMSUIT",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 248,
+   "match": ".send(\"CLOSE_UIMAKOPPI\")",
+   "packet": "CLOSE_UIMAKOPPI",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 260,
+   "match": ".send(\"SWIMSUIT\", tswimsuit)",
+   "packet": "SWIMSUIT",
+   "args": "tswimsuit"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 261,
+   "match": ".send(\"CLOSE_UIMAKOPPI\")",
+   "packet": "CLOSE_UIMAKOPPI",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 263,
+   "match": ".send(\"SWIMSUIT\")",
+   "packet": "SWIMSUIT",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 264,
+   "match": ".send(\"CHANGESHRT\")",
+   "packet": "CHANGESHRT",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 265,
+   "match": ".send(\"REFRESHFIGURE\")",
+   "packet": "REFRESHFIGURE",
+   "args": ""
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 266,
+   "match": ".send(\"CLOSE_UIMAKOPPI\")",
+   "packet": "CLOSE_UIMAKOPPI",
+   "args": ""
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 275,
+   "match": "on eventProcDew",
+   "value": "eventProcDew"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 286,
+   "match": ".send(\"MOVE\", [#short: 12, #short: 11])",
+   "packet": "MOVE",
+   "args": "[#short: 12, #short: 11]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 286,
+   "match": ".send(\"MOVE\", [#short: 12, #short: 11]",
+   "x": 12,
+   "y": 11
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 288,
+   "match": ".send(\"MOVE\", [#short: 11, #short: 11])",
+   "packet": "MOVE",
+   "args": "[#short: 11, #short: 11]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 288,
+   "match": ".send(\"MOVE\", [#short: 11, #short: 11]",
+   "x": 11,
+   "y": 11
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 302,
+   "match": "on eventProcTickets",
+   "value": "eventProcTickets"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 102 - Mountain Interface Class.ls",
+   "line": 312,
+   "match": ".send(\"BTCKS\", tUserName)",
+   "packet": "BTCKS",
+   "args": "tUserName"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 103 - Mountain Component Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 103 - Mountain Component Class.ls",
+   "line": 8,
+   "match": "on getTicketCount",
+   "value": "getTicketCount"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 103 - Mountain Component Class.ls",
+   "line": 12,
+   "match": "on setTicketCount",
+   "value": "setTicketCount"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 1,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 5,
+   "match": "on deconsturct",
+   "value": "deconsturct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 9,
+   "match": "on handle_open_uimakoppi",
+   "value": "handle_open_uimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 13,
+   "match": "on handle_close_uimakoppi",
+   "value": "handle_close_uimakoppi"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 17,
+   "match": "on handle_md_exit",
+   "value": "handle_md_exit"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 21,
+   "match": "on handle_tickets",
+   "value": "handle_tickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 25,
+   "match": "on handle_tickets_buy",
+   "value": "handle_tickets_buy"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 30,
+   "match": "on handle_no_tickets",
+   "value": "handle_no_tickets"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 104 - Mountain Handler Class.ls",
+   "line": 34,
+   "match": "on regMsgList",
+   "value": "regMsgList"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 5,
+   "match": "createObject(\"dew_clouds\", \"Mountain Clouds Class\"",
+   "id": "\"dew_clouds\"",
+   "class": "Mountain Clouds Class"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 6,
+   "match": "createObject(\"dew_camera\", \"FUSE screen Class\"",
+   "id": "\"dew_camera\"",
+   "class": "FUSE screen Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 14,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 24,
+   "match": "on prepareRoom",
+   "value": "prepareRoom"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 26,
+   "match": "repeat with f = 1 to 2",
+   "var": "f",
+   "from": 1,
+   "to": 2
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 27,
+   "match": "getSprById(\"curtains\" &",
+   "name": "curtains",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 33,
+   "match": "createObject(#temp, \"AnimSprite Class\"",
+   "id": "#temp",
+   "class": "AnimSprite Class"
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 34,
+   "match": "tProps[#visible] = 0",
+   "prop": "visible",
+   "value": 0
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 35,
+   "match": "tProps[#AnimFrames] = 10",
+   "prop": "AnimFrames",
+   "value": 10
+  },
+  {
+   "kind": "prop_assign_int",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 36,
+   "match": "tProps[#startFrame] = 0",
+   "prop": "startFrame",
+   "value": 0
+  },
+  {
+   "kind": "member_name_prop",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 37,
+   "match": "#MemberName] = \"splash_\"",
+   "value": "splash_"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 40,
+   "match": "createObject(#waterripples, \"Water Ripple Effects Class\"",
+   "id": "#waterripples",
+   "class": "Water Ripple Effects Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 44,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 65,
+   "match": "on curtains",
+   "value": "curtains"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 68,
+   "match": "getmemnum(\"dew_verho_auki\"",
+   "name": "dew_verho_auki",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 71,
+   "match": "getmemnum(\"dew_verho_kiinni\"",
+   "name": "dew_verho_kiinni",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 83,
+   "match": "on splash",
+   "value": "splash"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 89,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 93,
+   "match": "repeat with i = 1 to 3",
+   "var": "i",
+   "from": 1,
+   "to": 3
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 94,
+   "match": "getmemnum(\"dew_putous\" &",
+   "name": "dew_putous",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 94 - md_a Class.ls",
+   "line": 94,
+   "match": "getSprById(\"putous\" &",
+   "name": "putous",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 16,
+   "match": "getSprById(\"cam1\"",
+   "name": "cam1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 17,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 22,
+   "match": "getmemnum(\"fuse_screen_logo\"",
+   "name": "fuse_screen_logo",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 44,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 50,
+   "match": "on activatePaaluPlayer",
+   "value": "activatePaaluPlayer"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 54,
+   "match": "on deActivatePaaluPlayer",
+   "value": "deActivatePaaluPlayer"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 60,
+   "match": "on fuseShow_setcamera",
+   "value": "fuseShow_setcamera"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 72,
+   "match": "on fuseShow_targetcamera",
+   "value": "fuseShow_targetcamera"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 85,
+   "match": "on fuseShow_transition",
+   "value": "fuseShow_transition"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 103,
+   "match": "on fuseShow_showtext",
+   "value": "fuseShow_showtext"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 125,
+   "match": "on fuseShow_ad",
+   "value": "fuseShow_ad"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 132,
+   "match": "on fuseShow_Activate_ad",
+   "value": "fuseShow_Activate_ad"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 144,
+   "match": "getmemnum(\"cursor.finger\"",
+   "name": "cursor.finger",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 144,
+   "match": "getmemnum(\"cursor.finger.mask\"",
+   "name": "cursor.finger.mask",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 149,
+   "match": "on mouseDown",
+   "value": "mouseDown"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 158,
+   "match": ".send(\"ADCLICK\", adIdNum)",
+   "packet": "ADCLICK",
+   "args": "adIdNum"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 162,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 181,
+   "match": "if pTransition = 0 then",
+   "var": "pTransition",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 193,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 194,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 215,
+   "match": "on showText",
+   "value": "showText"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 227,
+   "match": "if pTextBlend > 80 then",
+   "var": "pTextBlend",
+   "op": ">",
+   "value": 80
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 233,
+   "match": "if pTextBlend > 0 then",
+   "var": "pTextBlend",
+   "op": ">",
+   "value": 0
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 236,
+   "match": "if pTextBlend <= 0 then",
+   "var": "pTextBlend",
+   "op": "<=",
+   "value": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 247,
+   "match": "on cameraPan",
+   "value": "cameraPan"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 259,
+   "match": "on cameraFade",
+   "value": "cameraFade"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 262,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 263,
+   "match": "if pTransitState > 99 then",
+   "var": "pTransitState",
+   "op": ">",
+   "value": 99
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 268,
+   "match": "on ad_system",
+   "value": "ad_system"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 270,
+   "match": "if pTextShowState = 0 then",
+   "var": "pTextShowState",
+   "op": "=",
+   "value": 0
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 272,
+   "match": "getmemnum(\"fuse_screen\"",
+   "name": "fuse_screen",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 273,
+   "match": "if pTransitState > 99 then",
+   "var": "pTransitState",
+   "op": ">",
+   "value": 99
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 294,
+   "match": "on cameraCrop",
+   "value": "cameraCrop"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 95 - FUSE screen Class.ls",
+   "line": 300,
+   "match": "if pZoom = 8 then",
+   "var": "pZoom",
+   "op": "=",
+   "value": 8
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 5,
+   "match": "repeat with f = 1 to 4",
+   "var": "f",
+   "from": 1,
+   "to": 4
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 6,
+   "match": "createObject(#temp, \"Single Cloud Class\"",
+   "id": "#temp",
+   "class": "Single Cloud Class"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 7,
+   "match": "getSprById(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 15,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 96 - Mountain Clouds Class.ls",
+   "line": 21,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "line": 3,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "line": 12,
+   "match": "getmemnum(\"pilvi\" &",
+   "name": "pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "line": 19,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "line": 32,
+   "match": "on reset",
+   "value": "reset"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 97 - Single Cloud Class.ls",
+   "line": 34,
+   "match": "getmemnum(\"dew_pilvi\" &",
+   "name": "dew_pilvi",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 5,
+   "match": "getmemnum(\"ripple_1\"",
+   "name": "ripple_1",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 11,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 17,
+   "match": "on Init",
+   "value": "Init"
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 24,
+   "match": "createObject(#temp, \"Pool Ripple Class\"",
+   "id": "#temp",
+   "class": "Pool Ripple Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 33,
+   "match": "on NewRipple",
+   "value": "NewRipple"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 43,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 46,
+   "match": "if pCounter > 2 then",
+   "var": "pCounter",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_terrace/Cast External ParentScript 98 - Water Ripple Effects Class.ls",
+   "line": 49,
+   "match": "if pCounter = 2 then",
+   "var": "pCounter",
+   "op": "=",
+   "value": 2
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "line": 17,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "line": 23,
+   "match": "on getAvailableRipple",
+   "value": "getAvailableRipple"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "line": 29,
+   "match": "on setTargetPoint",
+   "value": "setTargetPoint"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_terrace/Cast External ParentScript 99 - Pool Ripple Class.ls",
+   "line": 35,
+   "match": "on update",
+   "value": "update"
+  }
+ ]
+}

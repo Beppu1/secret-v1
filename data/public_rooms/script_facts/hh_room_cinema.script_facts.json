@@ -1,0 +1,133 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_cinema",
+ "files": [
+  {
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "bytes": 1274,
+   "sha256": "45aaf64e449ae86fa8ba1d4afbd718716bd8e17da99f52e052e7e7551678ccf0",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "int_list",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 6,
+   "match": "pAnimList = [2, 3, 4, 5, 6, 7, 8, 9, 10]",
+   "var": "pAnimList",
+   "values": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+   ]
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 8,
+   "match": "getSprById(\"teleport\"",
+   "name": "teleport",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "register_event",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 9,
+   "match": "registerProcedure(tSpr, #eventProc, me.getID(), #mouseUp)",
+   "proc": "eventProc",
+   "event": "mouseUp"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 13,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 17,
+   "match": "on eventProc",
+   "value": "eventProc"
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 22,
+   "match": ".send(\"MOVE\", [#short: 3, #short: 2])",
+   "packet": "MOVE",
+   "args": "[#short: 3, #short: 2]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 22,
+   "match": ".send(\"MOVE\", [#short: 3, #short: 2]",
+   "x": 3,
+   "y": 2
+  },
+  {
+   "kind": "packet_send",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 24,
+   "match": ".send(\"MOVE\", [#short: 7, #short: 0])",
+   "packet": "MOVE",
+   "args": "[#short: 7, #short: 0]"
+  },
+  {
+   "kind": "move_target",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 24,
+   "match": ".send(\"MOVE\", [#short: 7, #short: 0]",
+   "x": 7,
+   "y": 0
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 29,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "threshold",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 30,
+   "match": "if pAnimCounter > 2 then",
+   "var": "pAnimCounter",
+   "op": ">",
+   "value": 2
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 35,
+   "match": "getmemnum(\"fount\" &",
+   "name": "fount",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_cinema/Cast External ParentScript 1 - cinema_a Class.ls",
+   "line": 40,
+   "match": "getSprById(\"fountain\"",
+   "name": "fountain",
+   "concatenated_suffix": false
+  }
+ ]
+}

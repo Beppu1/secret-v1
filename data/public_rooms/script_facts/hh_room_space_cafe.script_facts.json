@@ -1,0 +1,53 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_space_cafe",
+ "files": [
+  {
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "bytes": 769,
+   "sha256": "2cbdf050efd187866861293c1966494ced8a6480582fcc760d77f0818235ea16",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "line": 1,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "line": 16,
+   "match": "getSprById(\"show_\" &",
+   "name": "show_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "line": 22,
+   "match": "getmemnum(\"flipboard\" &",
+   "name": "flipboard",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "line": 24,
+   "match": "getmemnum(\"maglit\" &",
+   "name": "maglit",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_space_cafe/Cast External ParentScript 3 - space_cafe Class.ls",
+   "line": 26,
+   "match": "getmemnum(\"ufolamp\" &",
+   "name": "ufolamp",
+   "concatenated_suffix": true
+  }
+ ]
+}
