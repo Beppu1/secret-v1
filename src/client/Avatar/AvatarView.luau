@@ -99,6 +99,8 @@ type AvatarViewState = {
 	},
 	_lastStageX: number,
 	_lastStageY: number,
+	_stageOffX: number,
+	_stageOffY: number,
 }
 
 export type AvatarViewInstance = {
@@ -149,6 +151,7 @@ export type AvatarViewInstance = {
 	hitTestStage: (self: AvatarViewInstance, stageX: number, stageY: number) -> boolean,
 	getShirtRgb: (self: AvatarViewInstance) -> { number },
 	getStageHeadPosition: (self: AvatarViewInstance) -> (number, number),
+	setStageOffset: (self: AvatarViewInstance, offX: number, offY: number) -> (),
 	destroy: (self: AvatarViewInstance) -> (),
 }
 
@@ -280,10 +283,17 @@ function AvatarView.new(stage: Frame, data: AvatarStateData): AvatarViewInstance
 		_palette = palette,
 		_lastStageX = 0,
 		_lastStageY = 0,
+		_stageOffX = 0,
+		_stageOffY = 0,
 	}
 
 	setmetatable(self :: any, AvatarView)
 	return (self :: any) :: AvatarViewInstance
+end
+
+function AvatarView.setStageOffset(self: AvatarViewState, offX: number, offY: number)
+	self._stageOffX = offX
+	self._stageOffY = offY
 end
 
 function AvatarView.startStep(
@@ -634,6 +644,8 @@ end
 
 function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: number)
 	local sx, sy = IsoCoord.gridToStage(self.renderX, self.renderY, self.renderZ)
+	sx = sx + self._stageOffX
+	sy = sy + self._stageOffY
 	self._lastStageX = sx
 	self._lastStageY = sy
 

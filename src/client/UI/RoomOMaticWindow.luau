@@ -61,7 +61,7 @@ local CATEGORY_CHOICES: { CategoryChoice } = {
 	{ id = "misc", label = "Others: All other rooms" },
 	{ id = "help", label = "Polls: Questionnaires and feedback queries" },
 	{ id = "maze", label = "Embassies: Represent your country" },
-	{ id = "restaurants", label = "Music & Clubs: Trax songs & lounges" },
+	{ id = "restaurants", label = "Music & Clubs: Discos & lounges" },
 	{ id = "giveaways", label = "Donations & Giveaways: Junk disposal area" },
 	{ id = "trade", label = "Trading: Exchange or gamble" },
 }
@@ -135,9 +135,6 @@ type RoomOMaticState = {
 }
 
 local function addCorner(parent: GuiObject, radius: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, radius)
-	c.Parent = parent
 end
 
 local function addStroke(parent: GuiObject, color: Color3, thickness: number)
@@ -529,7 +526,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	nameInput.Position = UDim2.fromOffset(128, 49)
 	nameInput.BackgroundColor3 = COL.InputBg
 	nameInput.BorderSizePixel = 0
-	nameInput.Font = Enum.Font.SourceSans
+	nameInput.Font = ClassicTheme.FontMain
 	nameInput.TextSize = 11
 	nameInput.TextColor3 = COL.Black
 	nameInput.TextXAlignment = Enum.TextXAlignment.Left
@@ -774,7 +771,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	descInput.Position = UDim2.fromOffset(15, 190)
 	descInput.BackgroundColor3 = COL.InputBg
 	descInput.BorderSizePixel = 0
-	descInput.Font = Enum.Font.SourceSans
+	descInput.Font = ClassicTheme.FontMain
 	descInput.TextSize = 11
 	descInput.TextColor3 = COL.Black
 	descInput.TextXAlignment = Enum.TextXAlignment.Left
@@ -956,7 +953,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	pwInput.Position = UDim2.fromOffset(60, 1)
 	pwInput.BackgroundColor3 = COL.InputBg
 	pwInput.BorderSizePixel = 0
-	pwInput.Font = Enum.Font.SourceSans
+	pwInput.Font = ClassicTheme.FontMain
 	pwInput.TextSize = 11
 	pwInput.TextColor3 = COL.Black
 	pwInput.TextXAlignment = Enum.TextXAlignment.Left

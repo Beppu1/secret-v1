@@ -1031,6 +1031,214 @@ RoomModels["public_theatredrome"] = table.freeze({
 	}, "\n"),
 })
 
+-- Rooftop Rumble (pool_b): source sprites from hh_room_pool.cct. Heightmap is an approximation —
+-- original server-side heightmap data is not in the client source files.
+-- Lingo script references coordinates up to (31,22), pool_clickarea and two staircases (portaat1, portaat3).
+RoomModels["public_pool_b"] = table.freeze({
+	id = "public_pool_b",
+	displayName = "Rooftop Rumble",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 0,
+	doorY = 13,
+	doorZ = 7,
+	doorDir = 2,
+	defaultFloorId = "112",
+	defaultWallId = "204",
+	heightmap = table.concat({
+		"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"7777777777777777777777777xxxxxxxxxxxx",
+		"7777777777777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxx7777777777777777xxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx77777777777xxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxx777777777xxxxxxxxxxxxxxx",
+	}, "\n"),
+})
+
+-- Diving Tower (pool_tower): source sprites from hh_room_pool.cct. Only 7 elements — a small elevated platform.
+-- Heightmap is an approximation; original server-side data is not in client source.
+RoomModels["public_pool_tower"] = table.freeze({
+	id = "public_pool_tower",
+	displayName = "Diving Tower",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 2,
+	doorY = 8,
+	doorZ = 0,
+	doorDir = 2,
+	defaultFloorId = "112",
+	defaultWallId = "204",
+	heightmap = table.concat({
+		"xxxxxxxxxxxxxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"x0000000000xxxx",
+		"x0000000000xxxx",
+		"xxx00000000xxxx",
+		"xxx00000000xxxx",
+		"xxxxxxxxxxxxxxx",
+	}, "\n"),
+})
+
+-- Park (park_a): source sprites from hh_room_park.cct (51 elements). rect=[0,0,720,490].
+-- Lingo references buses, fountain, 5 hubu kiosks. Heightmap is an approximation.
+RoomModels["public_park_a"] = table.freeze({
+	id = "public_park_a",
+	displayName = "Park",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 2,
+	doorY = 15,
+	doorZ = 0,
+	doorDir = 2,
+	defaultFloorId = "101",
+	defaultWallId = "201",
+	heightmap = table.concat({
+		"xxxxxxxxx000000000000000",
+		"xxxxxxxxx000000000000000",
+		"xxxxxxxxx000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"0000000000000000000xxxxx",
+		"0000000000000000000xxxxx",
+		"000000000000000000000000",
+		"000000000000000000000000",
+		"000000000000000000000000",
+	}, "\n"),
+})
+
+-- Duck Pond (park_b): source sprites from hh_room_park.cct (7 elements). factorx=64, factory=32.
+-- Small secondary park area. Heightmap is an approximation.
+RoomModels["public_park_b"] = table.freeze({
+	id = "public_park_b",
+	displayName = "Duck Pond",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 1,
+	doorY = 5,
+	doorZ = 0,
+	doorDir = 2,
+	defaultFloorId = "101",
+	defaultWallId = "201",
+	heightmap = table.concat({
+		"xxxxxxxxxxx",
+		"x0000000000",
+		"x0000000000",
+		"x0000000000",
+		"x0000000000",
+		"00000000000",
+		"x0000000000",
+		"x0000000000",
+		"x0000000000",
+		"x0000000000",
+		"x0000000000",
+	}, "\n"),
+})
+
+-- Sun Terrace (md_a): source sprites from hh_room_terrace.cct (34 elements).
+-- Lingo references waterfalls, curtains, clouds, water ripples. Heightmap is an approximation.
+RoomModels["public_sun_terrace"] = table.freeze({
+	id = "public_sun_terrace",
+	displayName = "Sun Terrace",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 2,
+	doorY = 15,
+	doorZ = 0,
+	doorDir = 2,
+	defaultFloorId = "112",
+	defaultWallId = "204",
+	heightmap = table.concat({
+		"xxxxxxxxxxxxxxxxxxxxxxx",
+		"xxxxxxxxxxxxxxxxxxxxxxx",
+		"xxxxxxxxx0000000xxxxxxx",
+		"xxxxxxxxx0000000xxxxxxx",
+		"xxxxxxxxx0000000xxxxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"x00000000000000000xxxxx",
+		"x00000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxx000000000000000xxxxx",
+		"xxxxxxxxxxxxxxxxxxxxxxx",
+	}, "\n"),
+})
+
+-- Habbo Cinema (cinema_a): source sprites from hh_room_cinema.cct (16 elements).
+-- Lingo references fountain animation (10 frames) and teleport. Heightmap is an approximation.
+RoomModels["public_cinema"] = table.freeze({
+	id = "public_cinema",
+	displayName = "Habbo Cinema",
+	roomType = "public" :: "public",
+	clubOnly = false,
+	doorX = 14,
+	doorY = 14,
+	doorZ = 0,
+	doorDir = 0,
+	defaultFloorId = "107",
+	defaultWallId = "304",
+	heightmap = table.concat({
+		"xxxxxxxxxxxxxxxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx0000000000xxxx",
+		"xxx000000000000xx",
+		"xxxxxxxxxxxxxxxxx",
+	}, "\n"),
+})
+
 local guestModelIds = table.freeze({
 	"model_a",
 	"model_b",
@@ -1060,6 +1268,12 @@ local publicModelIds = table.freeze({
 	"public_terrace",
 	"public_club_massiva",
 	"public_theatredrome",
+	"public_pool_b",
+	"public_pool_tower",
+	"public_park_a",
+	"public_park_b",
+	"public_sun_terrace",
+	"public_cinema",
 })
 
 local orderedIds = table.freeze({
@@ -1088,6 +1302,12 @@ local orderedIds = table.freeze({
 	"public_terrace",
 	"public_club_massiva",
 	"public_theatredrome",
+	"public_pool_b",
+	"public_pool_tower",
+	"public_park_a",
+	"public_park_b",
+	"public_sun_terrace",
+	"public_cinema",
 })
 
 local Module = {}

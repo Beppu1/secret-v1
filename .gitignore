@@ -1,6 +1,7 @@
 # Source archives & extracted assets (never commit copyrighted or huge raw binaries)
 source_archive/
 workspace_processed/
+workspace_extracted/
 
 # Local installed CLI binaries
 .tools/

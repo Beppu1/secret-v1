@@ -97,11 +97,17 @@ end
 table.freeze(templates)
 
 local runtimePublicModelStatus: { [string]: string } = {
-	public_welcome_lounge = "UNVERIFIED",
-	public_cafe = "UNVERIFIED",
-	public_terrace = "UNVERIFIED",
-	public_club_massiva = "UNVERIFIED",
-	public_theatredrome = "UNVERIFIED",
+	public_welcome_lounge = "NO_SOURCE_CAST",
+	public_cafe = "NO_SOURCE_CAST",
+	public_terrace = "SPRITES_MAPPED:pool_a",
+	public_club_massiva = "NO_SOURCE_CAST",
+	public_theatredrome = "SPRITES_MAPPED:theater",
+	public_pool_b = "SPRITES_MAPPED:pool_b",
+	public_pool_tower = "SPRITES_MAPPED:pool_tower",
+	public_park_a = "SPRITES_MAPPED:park_a",
+	public_park_b = "SPRITES_MAPPED:park_b",
+	public_sun_terrace = "SPRITES_MAPPED:md_a",
+	public_cinema = "SPRITES_MAPPED:cinema_a",
 }
 table.freeze(runtimePublicModelStatus)
 

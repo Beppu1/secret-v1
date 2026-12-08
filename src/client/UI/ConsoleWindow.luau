@@ -32,7 +32,6 @@ local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 export type ConsoleCallbacks = {
 	onRespondRequest: (requesterUserId: number, accept: boolean) -> (),
 	onRemoveFriend: (friendUserId: number) -> (),
-	onFollowFriend: (friendUserId: number) -> (),
 	onSendPM: (targetUserId: number, text: string) -> (),
 	onSearchUsers: ((query: string) -> ())?,
 	onAddFriend: ((targetUserId: number, targetName: string) -> ())?,
@@ -764,14 +763,6 @@ local function renderFriends(self: ConsoleWindowState)
 			locLbl:SetAttribute("ZOffset", 8)
 			locLbl.Parent = scroll
 
-			-- Inline Follow pill when online in a room
-			if f.online and f.roomId ~= nil then
-				local goBtn = createLcdPillButton(scroll, "Go_" .. tostring(fid), "Go", 32, 16, UDim2.fromOffset(154, y + 4), true, 8)
-				goBtn.MouseButton1Click:Connect(function()
-					self._callbacks.onFollowFriend(fid)
-				end)
-			end
-
 			y += 30
 			if idx < #self._friends then
 				createLcdDivider(scroll, "Div_" .. tostring(idx), 186, 2, y + 1, 8)
@@ -1128,8 +1119,7 @@ local function renderHelp(self: ConsoleWindowState)
 		.. "Requests and Notifications.\n\n"
 		.. "FRIENDS:\n"
 		.. "Tick friends to Compose A\n"
-		.. "Message, Follow them into\n"
-		.. "rooms, or Remove them.\n\n"
+		.. "Message, or Remove them.\n\n"
 		.. "FIND:\n"
 		.. "Search for Habbos by name and\n"
 		.. "Ask To Become A Friend."

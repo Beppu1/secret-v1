@@ -10,14 +10,14 @@
 	  2. "Rooms" (`nav_ico_act_gr` / `nav_ico_gr`, 38x41)
 	  Active tab #D4DDE1 + 2px #9BBCC7 bottom bevel; Inactive tab #88ADBD + 2px #6695A7 bottom bevel
 	- Public Spaces View:
-	  - Flush #EFEFEF list card with bold "Public Rooms" + underlined "Hide Full Rooms"
+	  - Flush #EFEFEF list card with bold "Public Rooms" header
 	  - 16px-tall (18px pitch) rounded category pills with crisp pixel `+`/`-` & `Open >>>` sprites
 	  - Split two-pill expanded room rows: #DADADA name pill (250x16) + 2px gap + occupancy-colored `Go >` pill (58x16)
 	  - Optional 18px #D4DDE1 `<< Hotel view` strip when inside a room
 	- Rooms View:
 	  - 3 Flush Sub-Tabs (`Search`, `Own Room(s)`, `Favourites`) seamlessly merging into active sub-band
 	  - Default Categories Home: #EFEFEF card with bold "Guest Rooms" + 10 collapsible/drilldown categories
-	  - Category Drill-Down: 18px #D4DDE1 `<< Guest Rooms` + `Hide Full Rooms` strip over #EFEFEF split-pill room rows
+	  - Category Drill-Down: 18px #D4DDE1 `<< Guest Rooms` strip over #EFEFEF split-pill room rows
 	  - Own Room(s): seamless #D4DDE1 banner ("Here you can create your own room!" + beveled "Create Own Room" + `nav_ico_roomomatic`)
 	    over #EFEFEF "Your Rooms." split-pill rows + Room-o-Matic builder
 	- Bottom #D4DDE1 Info / Selected Room Card (flush at y=316..412, height 97px, 2px #9BBCC7 top bevel):
@@ -95,7 +95,6 @@ type NavigatorState = {
 	_roomsSubTab: NavigatorRoomsSubTab,
 	_selectedGuestCatId: string?,
 	_creatingRoom: boolean,
-	_hideFullRooms: boolean,
 	_searchQuery: string,
 	_rooms: { any },
 	_currentRoomId: string?,
@@ -197,10 +196,11 @@ local NAV_COL = table.freeze({
 
 -- Exact 6 Classic Public Space Categories matching reference screenshot order
 local PUBLIC_CATEGORIES: { PublicCategoryDef } = {
-	{ id = "entertainment", label = "Entertainment", roomIds = { "pub_theatredrome" } },
+	{ id = "entertainment", label = "Entertainment", roomIds = { "pub_theatredrome", "pub_cinema" } },
 	{ id = "cafes", label = "Restaurants & Cafes", roomIds = { "pub_cafe_ole" } },
 	{ id = "lounges", label = "Lounges & Clubs", roomIds = { "pub_welcome_lounge", "pub_club_massiva" } },
-	{ id = "outside", label = "Outdoors", roomIds = { "pub_sun_terrace" } },
+	{ id = "outside", label = "Outdoors", roomIds = { "pub_sun_terrace", "pub_terrace_md", "pub_park_a", "pub_park_b" } },
+	{ id = "swimming", label = "Swimming", roomIds = { "pub_pool_b", "pub_pool_tower" } },
 	{ id = "hallways", label = "Hotel Corridors", roomIds = {} },
 	{ id = "games", label = "Games", roomIds = {} },
 }
@@ -240,8 +240,8 @@ local GUEST_CATEGORIES: { GuestCategoryDef } = {
 	},
 	{
 		id = "restaurants",
-		label = "Music & Clubs: Trax songs & lounges",
-		keywords = { "trax", "music", "disco", "bar", "club", "pub", "cafe", "restaurant", "diner" },
+		label = "Music & Clubs: Discos & lounges",
+		keywords = { "music", "disco", "bar", "club", "pub", "cafe", "restaurant", "diner" },
 	},
 	{
 		id = "giveaways",
@@ -261,16 +261,16 @@ local PUBLIC_THUMBS: { [string]: string } = {
 	pub_sun_terrace = "thumb_habbo_lido",
 	pub_club_massiva = "thumb_club_massiva",
 	pub_theatredrome = "thumb_theatredrome",
+	pub_pool_b = "thumb_habbo_lido",
+	pub_pool_tower = "thumb_habbo_lido",
+	pub_park_a = "thumb_habbo_lido",
+	pub_park_b = "thumb_habbo_lido",
+	pub_terrace_md = "thumb_habbo_lido",
+	pub_cinema = "thumb_theatredrome",
 }
 
 local NavigatorWindow = {}
 NavigatorWindow.__index = NavigatorWindow
-
-local function addCorner(parent: GuiObject, radius: number)
-	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim.new(0, radius)
-	corner.Parent = parent
-end
 
 local function addStroke(parent: GuiObject, color: Color3?, thickness: number?, cornerRadius: number?)
 	if parent:IsA("TextButton") then
@@ -281,9 +281,6 @@ local function addStroke(parent: GuiObject, color: Color3?, thickness: number?, 
 		borderFrame.BorderSizePixel = 0
 		borderFrame.Active = false
 		borderFrame:SetAttribute("ZOffset", (parent:GetAttribute("ZOffset") or 4) + 1)
-		if cornerRadius ~= nil and cornerRadius > 0 then
-			addCorner(borderFrame, cornerRadius)
-		end
 		local stroke = Instance.new("UIStroke")
 		stroke.Color = color or NAV_COL.BorderDark
 		stroke.Thickness = thickness or 1
@@ -316,14 +313,13 @@ local function createHabboBevelButton(
 	btn.BackgroundColor3 = NAV_COL.ButtonBg
 	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
-	btn.Font = Enum.Font.SourceSansBold
+	btn.Font = ClassicTheme.FontBold
 	btn.TextSize = 11
 	btn.TextColor3 = NAV_COL.TextDark
 	btn.TextXAlignment = Enum.TextXAlignment.Center
 	btn.TextYAlignment = Enum.TextYAlignment.Center
 	btn.Text = text
 	btn:SetAttribute("ZOffset", zOff)
-	addCorner(btn, 3)
 	addStroke(btn, NAV_COL.BorderDark, 1, 3)
 
 	-- Inner bottom bevel line (#C0C0C0) matching authentic Habbo button depth
@@ -367,7 +363,6 @@ local function createHabboPrimaryGoButton(
 	outer.BackgroundColor3 = NAV_COL.ButtonBg
 	outer.BorderSizePixel = 0
 	outer:SetAttribute("ZOffset", zOff)
-	addCorner(outer, 5)
 	addStroke(outer, NAV_COL.BorderDark, 2)
 	outer.Parent = parent
 
@@ -393,7 +388,7 @@ local function createUnderlinedLink(
 	btn.Position = UDim2.fromOffset(rightEdgeX - btnW, posY)
 	btn.BackgroundTransparency = 1
 	btn.BorderSizePixel = 0
-	btn.Font = Enum.Font.SourceSans
+	btn.Font = ClassicTheme.FontMain
 	btn.TextSize = 11
 	btn.TextColor3 = color
 	btn.TextXAlignment = Enum.TextXAlignment.Right
@@ -889,7 +884,6 @@ local function createCategoryPill(
 	catRow.BackgroundColor3 = pillColor
 	catRow.BorderSizePixel = 0
 	catRow:SetAttribute("ZOffset", 7)
-	addCorner(catRow, 8)
 	catRow.Parent = parent
 
 	-- Crisp 8x8 pixel `+` / `−` icon at (6, 4)
@@ -991,7 +985,6 @@ local function createSplitRoomRow(
 	row.BackgroundColor3 = if isSelected then NAV_COL.RowSelected else NAV_COL.RowNeutral
 	row.BorderSizePixel = 0
 	row:SetAttribute("ZOffset", 7)
-	addCorner(row, 8)
 	row.Parent = parent
 
 	local roomLabel = room.name or room.roomId
@@ -1034,7 +1027,6 @@ local function createSplitRoomRow(
 	goPill.BackgroundColor3 = occColor
 	goPill.BorderSizePixel = 0
 	goPill:SetAttribute("ZOffset", 8)
-	addCorner(goPill, 8)
 	goPill.Parent = row
 
 	local goWord = if isFull then "Full" else "Go"
@@ -1102,10 +1094,7 @@ local function rebuildPublicList(self: NavigatorState)
 			local r = publicById[rid]
 			if r ~= nil then
 				consumed[rid] = true
-				local isFull = (r.occupantCount or 0) >= (r.maxUsers or 50)
-				if not (self._hideFullRooms and isFull) then
-					table.insert(catRooms, r)
-				end
+				table.insert(catRooms, r)
 				totalOcc += (r.occupantCount or 0)
 				totalMax += (r.maxUsers or 50)
 			end
@@ -1165,31 +1154,28 @@ local function rebuildPublicList(self: NavigatorState)
 	-- Any additional uncategorized public rooms
 	for _, r in publicOrder do
 		if not consumed[r.roomId] then
-			local isFull = (r.occupantCount or 0) >= (r.maxUsers or 50)
-			if not (self._hideFullRooms and isFull) then
-				y = createSplitRoomRow(
-					self._publicScroll,
-					"PubRoom_" .. r.roomId,
-					r,
-					y,
-					0,
-					self._selectedPublicRoomId == r.roomId,
-					false,
-					50,
-					function()
-						self._selectedPublicRoomId = r.roomId
-						self._showBottomInfo = true
-						refreshBottomInfo(self)
-						rebuildPublicList(self)
-					end,
-					function()
-						self._selectedPublicRoomId = r.roomId
-						self._showBottomInfo = true
-						refreshBottomInfo(self)
-						self._callbacks.onEnterRoom(r.roomId)
-					end
-				)
-			end
+			y = createSplitRoomRow(
+				self._publicScroll,
+				"PubRoom_" .. r.roomId,
+				r,
+				y,
+				0,
+				self._selectedPublicRoomId == r.roomId,
+				false,
+				50,
+				function()
+					self._selectedPublicRoomId = r.roomId
+					self._showBottomInfo = true
+					refreshBottomInfo(self)
+					rebuildPublicList(self)
+				end,
+				function()
+					self._selectedPublicRoomId = r.roomId
+					self._showBottomInfo = true
+					refreshBottomInfo(self)
+					self._callbacks.onEnterRoom(r.roomId)
+				end
+			)
 		end
 	end
 
@@ -1208,11 +1194,8 @@ local function rebuildRoomsList(self: NavigatorState)
 		end
 		for _, r in self._rooms do
 			if r.roomType == "private" then
-				local isFull = (r.occupantCount or 0) >= (r.maxUsers or 25)
-				if not (self._hideFullRooms and isFull) then
-					local cid = classifyGuestCategory(r)
-					table.insert(buckets[cid], r)
-				end
+				local cid = classifyGuestCategory(r)
+				table.insert(buckets[cid], r)
 			end
 		end
 
@@ -1326,16 +1309,13 @@ local function rebuildRoomsList(self: NavigatorState)
 			end
 		else
 			if r.roomType == "private" then
-				local isFull = (r.occupantCount or 0) >= (r.maxUsers or 25)
-				if not (self._hideFullRooms and isFull) then
-					if q == "" then
+				if q == "" then
+					table.insert(filtered, r)
+				else
+					local nMatch = string.find(string.lower(r.name or ""), q, 1, true) ~= nil
+					local oMatch = string.find(string.lower(r.ownerName or ""), q, 1, true) ~= nil
+					if nMatch or oMatch then
 						table.insert(filtered, r)
-					else
-						local nMatch = string.find(string.lower(r.name or ""), q, 1, true) ~= nil
-						local oMatch = string.find(string.lower(r.ownerName or ""), q, 1, true) ~= nil
-						if nMatch or oMatch then
-							table.insert(filtered, r)
-						end
 					end
 				end
 			end
@@ -1425,18 +1405,13 @@ local function refreshPublicLayout(self: NavigatorState)
 	if showStrip then
 		self._pubInnerCard.Position = UDim2.fromOffset(0, 75)
 		self._pubInnerCard.Size = UDim2.fromOffset(342, 242)
-		self._publicHideFullBtn.Visible = false
-		self._publicHideFullLine.Visible = false
 		self._publicScroll.Position = UDim2.fromOffset(4, 22)
 		self._publicScroll.Size = UDim2.fromOffset(312, 215)
 		self._publicScrollbar.bar.Position = UDim2.fromOffset(320, 22)
 		self._publicScrollbar.bar.Size = UDim2.fromOffset(15, 215)
 	else
-		-- Exact 1:1 `image-40.png` geometry: #EFEFEF card flush at y=57..316 (260px tall)!
 		self._pubInnerCard.Position = UDim2.fromOffset(0, 57)
 		self._pubInnerCard.Size = UDim2.fromOffset(342, 260)
-		self._publicHideFullBtn.Visible = true
-		self._publicHideFullLine.Visible = true
 		self._publicScroll.Position = UDim2.fromOffset(4, 23)
 		self._publicScroll.Size = UDim2.fromOffset(312, 232)
 		self._publicScrollbar.bar.Position = UDim2.fromOffset(320, 23)
@@ -1556,12 +1531,6 @@ local function refreshAll(self: NavigatorState)
 	self._roomsTabBevel.BackgroundColor3 = if roomsTopActive then NAV_COL.TabActiveBevel else NAV_COL.TabInactiveBevel
 	RealV7SpriteCache.applySprite(self._roomsTabIcon, "ui_chrome", if roomsTopActive then "nav_ico_act_gr" else "nav_ico_gr")
 
-	local hideLabel = if self._hideFullRooms then "Show Full Rooms" else "Hide Full Rooms"
-	updateUnderlinedLink(self._publicHideFullBtn, self._publicHideFullLine, hideLabel, 335)
-	updateUnderlinedLink(self._pubActionHideBtn, self._pubActionHideLine, hideLabel, 335)
-	updateUnderlinedLink(self._roomsCardHideBtn, self._roomsCardHideLine, hideLabel, 335)
-	updateUnderlinedLink(self._roomsStripHideBtn, self._roomsStripHideLine, hideLabel, 335)
-
 	self._publicView.Visible = isPublic
 	self._roomsView.Visible = not isPublic
 
@@ -1608,7 +1577,6 @@ function NavigatorWindow.new(
 	pubTabBtn.BackgroundColor3 = NAV_COL.TabActive
 	pubTabBtn.BorderSizePixel = 0
 	pubTabBtn:SetAttribute("ZOffset", 4)
-	addCorner(pubTabBtn, 6)
 	addStroke(pubTabBtn, NAV_COL.BorderDark, 1, 6)
 	pubTabBtn.Parent = body
 
@@ -1654,7 +1622,6 @@ function NavigatorWindow.new(
 	roomsTabBtn.BackgroundColor3 = NAV_COL.TabInactive
 	roomsTabBtn.BorderSizePixel = 0
 	roomsTabBtn:SetAttribute("ZOffset", 4)
-	addCorner(roomsTabBtn, 6)
 	addStroke(roomsTabBtn, NAV_COL.BorderDark, 1, 6)
 	roomsTabBtn.Parent = body
 
@@ -1737,7 +1704,7 @@ function NavigatorWindow.new(
 	pubActionLeftBtn.Position = UDim2.fromOffset(38, 2)
 	pubActionLeftBtn.BackgroundTransparency = 1
 	pubActionLeftBtn.BorderSizePixel = 0
-	pubActionLeftBtn.Font = Enum.Font.SourceSansBold
+	pubActionLeftBtn.Font = ClassicTheme.FontBold
 	pubActionLeftBtn.TextSize = 11
 	pubActionLeftBtn.TextColor3 = NAV_COL.ActionLink
 	pubActionLeftBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -1747,7 +1714,9 @@ function NavigatorWindow.new(
 	pubActionLeftBtn.Parent = pubActionStrip
 
 	local pubActionHideBtn, pubActionHideLine =
-		createUnderlinedLink(pubActionStrip, "PubStripHideFullBtn", "Hide Full Rooms", 335, 3, NAV_COL.HideFullLink, 7)
+		createUnderlinedLink(pubActionStrip, "PubStripHideFullBtn", "", 335, 3, NAV_COL.HideFullLink, 7)
+	pubActionHideBtn.Visible = false
+	pubActionHideLine.Visible = false
 
 	-- Main #EFEFEF Public Rooms list card (flush y=57..316 on Hotel View, y=75..316 in room!)
 	local pubInnerCard = Instance.new("Frame")
@@ -1757,7 +1726,6 @@ function NavigatorWindow.new(
 	pubInnerCard.BackgroundColor3 = NAV_COL.ListCardBg
 	pubInnerCard.BorderSizePixel = 0
 	pubInnerCard:SetAttribute("ZOffset", 6)
-	addCorner(pubInnerCard, 6)
 	addStroke(pubInnerCard, NAV_COL.BorderDark, 1)
 	pubInnerCard.Parent = publicView
 
@@ -1774,7 +1742,9 @@ function NavigatorWindow.new(
 	pubHdr:SetAttribute("ZOffset", 7)
 
 	local publicHideFullBtn, publicHideFullLine =
-		createUnderlinedLink(pubInnerCard, "HideFullRoomsBtn", "Hide Full Rooms", 335, 6, NAV_COL.HideFullLink, 7)
+		createUnderlinedLink(pubInnerCard, "HideFullRoomsBtn", "", 335, 6, NAV_COL.HideFullLink, 7)
+	publicHideFullBtn.Visible = false
+	publicHideFullLine.Visible = false
 
 	local publicScroll = Instance.new("ScrollingFrame")
 	publicScroll.Name = "PublicScroll"
@@ -1819,7 +1789,6 @@ function NavigatorWindow.new(
 		btn.BackgroundColor3 = NAV_COL.TabInactive
 		btn.BorderSizePixel = 0
 		btn:SetAttribute("ZOffset", 7)
-		addCorner(btn, 6)
 		addStroke(btn, NAV_COL.BorderDark, 1, 6)
 		btn.Parent = roomsView
 
@@ -1879,7 +1848,6 @@ function NavigatorWindow.new(
 	roomsBreadcrumbStrip.BorderSizePixel = 0
 	roomsBreadcrumbStrip.Visible = false
 	roomsBreadcrumbStrip:SetAttribute("ZOffset", 5)
-	addCorner(roomsBreadcrumbStrip, 6)
 	addStroke(roomsBreadcrumbStrip, NAV_COL.BorderDark, 1)
 	roomsBreadcrumbStrip.Parent = roomsView
 
@@ -1908,7 +1876,7 @@ function NavigatorWindow.new(
 	roomsActionLeftBtn.Position = UDim2.fromOffset(38, 3)
 	roomsActionLeftBtn.BackgroundTransparency = 1
 	roomsActionLeftBtn.BorderSizePixel = 0
-	roomsActionLeftBtn.Font = Enum.Font.SourceSansBold
+	roomsActionLeftBtn.Font = ClassicTheme.FontBold
 	roomsActionLeftBtn.TextSize = 11
 	roomsActionLeftBtn.TextColor3 = NAV_COL.ActionLink
 	roomsActionLeftBtn.TextXAlignment = Enum.TextXAlignment.Left
@@ -1918,7 +1886,9 @@ function NavigatorWindow.new(
 	roomsActionLeftBtn.Parent = roomsBreadcrumbStrip
 
 	local roomsStripHideBtn, roomsStripHideLine =
-		createUnderlinedLink(roomsBreadcrumbStrip, "RoomsHideFullBtn", "Hide Full Rooms", 335, 4, NAV_COL.HideFullLink, 6)
+		createUnderlinedLink(roomsBreadcrumbStrip, "RoomsHideFullBtn", "", 335, 4, NAV_COL.HideFullLink, 6)
+	roomsStripHideBtn.Visible = false
+	roomsStripHideLine.Visible = false
 
 	-- Exact 1:1 `image-42.png` Own Room(s) Top Create Banner (`y=80..125`, height 46px, merges seamlessly with SubTabOwn!)
 	local ownCreateBanner = Instance.new("Frame")
@@ -1929,7 +1899,6 @@ function NavigatorWindow.new(
 	ownCreateBanner.BorderSizePixel = 0
 	ownCreateBanner.Visible = false
 	ownCreateBanner:SetAttribute("ZOffset", 5)
-	addCorner(ownCreateBanner, 6)
 	addStroke(ownCreateBanner, NAV_COL.BorderDark, 1)
 	ownCreateBanner.Parent = roomsView
 
@@ -1967,7 +1936,6 @@ function NavigatorWindow.new(
 	searchBarFrame.BorderSizePixel = 0
 	searchBarFrame.Visible = false
 	searchBarFrame:SetAttribute("ZOffset", 5)
-	addCorner(searchBarFrame, 6)
 	addStroke(searchBarFrame, NAV_COL.BorderDark, 1)
 	searchBarFrame.Parent = roomsView
 
@@ -1990,7 +1958,6 @@ function NavigatorWindow.new(
 	roomsListCard.BackgroundColor3 = NAV_COL.ListCardBg
 	roomsListCard.BorderSizePixel = 0
 	roomsListCard:SetAttribute("ZOffset", 6)
-	addCorner(roomsListCard, 6)
 	addStroke(roomsListCard, NAV_COL.BorderDark, 1)
 	roomsListCard.Parent = roomsView
 
@@ -2008,7 +1975,9 @@ function NavigatorWindow.new(
 	roomsListHeader:SetAttribute("ZOffset", 8)
 
 	local roomsCardHideBtn, roomsCardHideLine =
-		createUnderlinedLink(roomsListCard, "RoomsCardHideFullBtn", "Hide Full Rooms", 335, 6, NAV_COL.HideFullLink, 8)
+		createUnderlinedLink(roomsListCard, "RoomsCardHideFullBtn", "", 335, 6, NAV_COL.HideFullLink, 8)
+	roomsCardHideBtn.Visible = false
+	roomsCardHideLine.Visible = false
 
 	local roomsScroll = Instance.new("ScrollingFrame")
 	roomsScroll.Name = "RoomsScroll"
@@ -2035,7 +2004,6 @@ function NavigatorWindow.new(
 	createPanel.BorderSizePixel = 0
 	createPanel.Visible = false
 	createPanel:SetAttribute("ZOffset", 9)
-	addCorner(createPanel, 6)
 	addStroke(createPanel, NAV_COL.BorderDark, 1)
 	createPanel.Parent = roomsView
 
@@ -2128,7 +2096,6 @@ function NavigatorWindow.new(
 	infoPanel.BackgroundColor3 = NAV_COL.TabActive
 	infoPanel.BorderSizePixel = 0
 	infoPanel:SetAttribute("ZOffset", 5)
-	addCorner(infoPanel, 6)
 	addStroke(infoPanel, NAV_COL.BorderDark, 1)
 	infoPanel.Parent = body
 
@@ -2239,7 +2206,6 @@ function NavigatorWindow.new(
 		_roomsSubTab = "categories",
 		_selectedGuestCatId = nil,
 		_creatingRoom = false,
-		_hideFullRooms = false,
 		_searchQuery = "",
 		_rooms = {},
 		_currentRoomId = nil,
@@ -2342,15 +2308,6 @@ function NavigatorWindow.new(
 			callbacks.onHotelView()
 		end
 	end)
-
-	local function toggleHideFull()
-		self._hideFullRooms = not self._hideFullRooms
-		refreshAll(self)
-	end
-	publicHideFullBtn.MouseButton1Click:Connect(toggleHideFull)
-	pubActionHideBtn.MouseButton1Click:Connect(toggleHideFull)
-	roomsCardHideBtn.MouseButton1Click:Connect(toggleHideFull)
-	roomsStripHideBtn.MouseButton1Click:Connect(toggleHideFull)
 
 	subTabSearchBtn.MouseButton1Click:Connect(function()
 		self._roomsSubTab = "search"

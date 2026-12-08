@@ -188,11 +188,8 @@ function ChatBubbles.pushMessage(
 	label.BackgroundTransparency = 1
 	label.Size = UDim2.fromOffset(bodyAvailW, 19)
 	label.Position = UDim2.fromOffset(bodyX, 0)
-	label.Font = if isShout
-		then ClassicTheme.FontBold
-		elseif isWhisper then Enum.Font.SourceSansItalic
-		else ClassicTheme.FontMain
-	label.TextSize = if isShout then 13 else 12
+	label.Font = if isShout then ClassicTheme.FontBold else ClassicTheme.FontMain
+	label.TextSize = 12
 	label.TextColor3 = textColor
 	label.TextXAlignment = Enum.TextXAlignment.Left
 	label.TextTruncate = Enum.TextTruncate.AtEnd

@@ -112,19 +112,35 @@ local HAIR_COLORS = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14
 local CLOTHING_COLORS = table.freeze({ 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20 })
 
 FigureCodec.PART_CATALOG_M = table.freeze({
-	hr = table.freeze({ label = "Hair", sets = table.freeze({ 100, 105, 110, 115 }), colors = HAIR_COLORS }),
+	hr = table.freeze({ label = "Hair", sets = table.freeze({
+		100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160, 165, 170, 175,
+	}), colors = HAIR_COLORS }),
 	hd = table.freeze({ label = "Skin", sets = table.freeze({ 180 }), colors = SKIN_COLORS }),
-	ch = table.freeze({ label = "Shirt", sets = table.freeze({ 210, 215, 220 }), colors = CLOTHING_COLORS }),
-	lg = table.freeze({ label = "Pants", sets = table.freeze({ 270, 275 }), colors = CLOTHING_COLORS }),
-	sh = table.freeze({ label = "Shoes", sets = table.freeze({ 290, 295 }), colors = CLOTHING_COLORS }),
+	ch = table.freeze({ label = "Shirt", sets = table.freeze({
+		210, 215, 220, 225, 230, 235, 240, 245, 250, 255, 260, 265,
+	}), colors = CLOTHING_COLORS }),
+	lg = table.freeze({ label = "Pants", sets = table.freeze({
+		270, 275, 280, 285,
+	}), colors = CLOTHING_COLORS }),
+	sh = table.freeze({ label = "Shoes", sets = table.freeze({
+		290, 295, 300, 305,
+	}), colors = CLOTHING_COLORS }),
 }) :: { [string]: PartCatalogEntry }
 
 FigureCodec.PART_CATALOG_F = table.freeze({
-	hr = table.freeze({ label = "Hair", sets = table.freeze({ 500, 505, 510, 515 }), colors = HAIR_COLORS }),
+	hr = table.freeze({ label = "Hair", sets = table.freeze({
+		500, 505, 510, 515, 520, 525, 530, 535, 540, 545, 550, 555, 560, 565, 570, 575,
+	}), colors = HAIR_COLORS }),
 	hd = table.freeze({ label = "Skin", sets = table.freeze({ 600 }), colors = SKIN_COLORS }),
-	ch = table.freeze({ label = "Shirt", sets = table.freeze({ 630, 635, 640 }), colors = CLOTHING_COLORS }),
-	lg = table.freeze({ label = "Pants", sets = table.freeze({ 695, 700 }), colors = CLOTHING_COLORS }),
-	sh = table.freeze({ label = "Shoes", sets = table.freeze({ 725, 730 }), colors = CLOTHING_COLORS }),
+	ch = table.freeze({ label = "Shirt", sets = table.freeze({
+		630, 635, 640, 645, 650, 655, 660, 665, 670, 675, 680, 685,
+	}), colors = CLOTHING_COLORS }),
+	lg = table.freeze({ label = "Pants", sets = table.freeze({
+		695, 700, 705, 710, 715, 720,
+	}), colors = CLOTHING_COLORS }),
+	sh = table.freeze({ label = "Shoes", sets = table.freeze({
+		725, 730, 735, 740, 745, 750,
+	}), colors = CLOTHING_COLORS }),
 }) :: { [string]: PartCatalogEntry }
 
 local function pickModel(list: { string }, setId: number): string
