@@ -1,21 +1,20 @@
 --!strict
 --[[
 	WardrobeWindow.luau
-	Authentic 2005 Habbo Hotel "Habbo Details" ("Update My Habbo ID >>") 2-Page Panel
+	Authentic 2005 Habbo Hotel v7 "Habbo details" avatar editor — pixel-accurate figurecreator layout.
 	(Sources: Quackster/Kepler UPDATE.java + UPDATE_ACCOUNT.java, external_texts.txt `win_figurecreator`,
 	`reg_mission`, `reg_boy`, `reg_girl`, `reg_update_text`, `reg_spam`, habborator.org/history/sub/clothes.html):
-	- Page 1 ("Habbo Details"):
-	    * Habbo Name (Roblox username, read-only) + editable "Your Mission:" motto box
-	    * Live 13-layer rotating avatar preview on `info_plate` resolved via canonical
-	      `FigureCodec.resolvePartModels()` (exact 1:1 parity with AvatarView, InfoStand, HotelView!)
-	    * Gender-specific Boy / Girl clothing & hair catalogs with real `radio_on` / `radio_off`
-	    * 5 V7 figure part tabs (Hair, Skin, Shirt, Pants, Shoes), style steppers, and 2005 palette swatches
-	    * Randomize, Cancel (reverts changes), Next >> (Account Settings), and Save Changes
-	- Page 2 ("Account Settings"):
+	- Page 1 ("Habbo details"):
+	    * Row 1: "Habbo name:" input + "Girl / Boy" radios on same line
+	    * Row 2: "Your mission:" motto input
+	    * 3-column editor: left style thumbnails + center avatar on stripes + right color swatches
+	    * 4 visible part rows: Hair, Head/Skin, Shirt, Pants (shoes preserved in state)
+	    * Cancel, Save, Next >>
+	- Page 2 ("Habbo details - Account"):
 	    * Verbatim 2005 Hotel security warning (`reg_update_text` + `reg_update_text2`)
 	    * Hotel news email preference checkbox (`reg_spam`)
-	    * Roblox Account notice (Email / Password / Birthday managed by Roblox — PLATFORM LIMITATION)
-	    * << Back, Cancel, and Save Changes
+	    * Roblox Account notice
+	    * << Back, Cancel, Save Changes
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -65,27 +64,34 @@ type WardrobeState = {
 	_playerName: string,
 	_motto: string,
 	_directMail: boolean,
-	_activePart: PartKey,
 	_previewDir: number,
 	_page: number,
 	_page1: Frame,
 	_page2: Frame,
 	_nameValueLabel: TextLabel,
 	_mottoInput: TextBox,
-	_partButtons: { [PartKey]: TextButton },
 	_boyRadioImg: ImageLabel,
 	_girlRadioImg: ImageLabel,
 	_mailCheckImg: ImageLabel,
-	_styleLabel: TextLabel,
-	_swatchContainer: Frame,
 	_avatarLayers: { AvatarLayerWidget },
+	_thumbImgs: { [PartKey]: ImageLabel },
+	_colorSw1: { [PartKey]: TextButton },
+	_colorSw2: { [PartKey]: TextButton },
 }
 
 local WardrobeWindow = {}
 WardrobeWindow.__index = WardrobeWindow
 
 local PART_KEYS: { PartKey } = { "hr", "hd", "ch", "lg", "sh" }
+local VISIBLE_PARTS: { PartKey } = { "hr", "hd", "ch", "lg" }
 local LAYER_ORDER = { "sd", "lh", "ls", "bd", "sh", "lg", "ch", "hd", "fc", "ey", "hr", "rh", "rs" }
+
+local THUMB_FOOT: { [string]: { x: number, y: number } } = {
+	hr = { x = 18, y = 78 },
+	hd = { x = 18, y = 66 },
+	ch = { x = 18, y = 48 },
+	lg = { x = 18, y = 30 },
+}
 
 local function rgbColor(partKey: string, colorId: number): Color3
 	local t = FigureCodec.resolvePartRGB(partKey, colorId)
@@ -135,8 +141,8 @@ local function updatePreview(self: WardrobeState)
 		zRank[key] = idx
 	end
 
-	local footX = 59
-	local footY = 126
+	local footX = 70
+	local footY = 148
 
 	for _, layer in self._avatarLayers do
 		local part = layer.part
@@ -171,7 +177,7 @@ local function updatePreview(self: WardrobeState)
 			layer.img.Visible = true
 			layer.img.Size = UDim2.fromOffset(rect.w, rect.h)
 			layer.img.Position = UDim2.fromOffset(footX - rect.ax, footY - rect.ay)
-			-- Baked std_sd alpha is 51/255 (~20%); 0.20 ImageTransparency yields exact 16% (Human Class EX.ls pShadowSpr.blend = 16)
+			-- Baked std_sd alpha is 51/255 (~20%); 0.20 ImageTransparency yields exact 16%
 			layer.img.ImageTransparency = if part == "sd" then 0.20 else 0
 			layer.img:SetAttribute("ZOffset", 6 + (zRank[part] or 1))
 		else
@@ -179,7 +185,6 @@ local function updatePreview(self: WardrobeState)
 		end
 	end
 
-	-- Re-apply recursive ZIndex ordering inside window when layer zRanks change across rotation dirs
 	local baseZ = self.window.root.ZIndex
 	for _, layer in self._avatarLayers do
 		local zOff = layer.img:GetAttribute("ZOffset")
@@ -198,57 +203,59 @@ local function updatePreview(self: WardrobeState)
 		"ui_chrome",
 		if self._gender == "F" then "radio_on" else "radio_off"
 	)
+
+	for _, pk in VISIBLE_PARTS do
+		local thumbImg = self._thumbImgs[pk]
+		local model = resolveLayerModel(models, pk)
+		local thumbKey = string.format("std_%s_%s_2_0", pk, model)
+		if RealV7SpriteCache.getRect("avatars", thumbKey) == nil then
+			thumbKey = string.format("std_%s_001_2_0", pk)
+		end
+
+		local tColor: Color3? = nil
+		if pk == "hr" then
+			tColor = hair
+		elseif pk == "ch" then
+			tColor = shirt
+		elseif pk == "lg" then
+			tColor = pants
+		elseif pk == "hd" then
+			tColor = skin
+		end
+
+		local foot = THUMB_FOOT[pk]
+		local thumbRect = RealV7SpriteCache.applySprite(thumbImg, "avatars", thumbKey, tColor)
+		if thumbRect ~= nil then
+			thumbImg.Visible = true
+			thumbImg.Size = UDim2.fromOffset(thumbRect.w, thumbRect.h)
+			thumbImg.Position = UDim2.fromOffset(foot.x - thumbRect.ax, foot.y - thumbRect.ay)
+		else
+			thumbImg.Visible = false
+		end
+	end
 end
 
-local function rebuildSwatches(self: WardrobeState)
-	for _, child in self._swatchContainer:GetChildren() do
-		if child:IsA("TextButton") then
-			child:Destroy()
-		end
-	end
-
+local function updateColors(self: WardrobeState)
 	local catalog = FigureCodec.getGenderCatalog(self._gender)
-	local cat = catalog[self._activePart]
-	local current = self._parts[self._activePart]
-
-	local styleIdx = 1
-	for i, s in cat.sets do
-		if s == current.setId then
-			styleIdx = i
-			break
+	for _, pk in VISIBLE_PARTS do
+		local cat = catalog[pk]
+		local currentColorId = self._parts[pk].colorId
+		local colorIdx = 1
+		for i, cid in cat.colors do
+			if cid == currentColorId then
+				colorIdx = i
+				break
+			end
 		end
-	end
-	self._styleLabel.Text = string.format("%s %d/%d (#%03d)", cat.label, styleIdx, #cat.sets, current.setId)
 
-	for pk, btn in self._partButtons do
-		local active = (pk == self._activePart)
-		btn.BackgroundColor3 = if active then ClassicTheme.Colors.ButtonPrimary else ClassicTheme.Colors.ButtonBg
-		btn.TextColor3 = if active then ClassicTheme.Colors.TitleText else ClassicTheme.Colors.TextDark
-	end
+		self._colorSw1[pk].BackgroundColor3 = rgbColor(pk, currentColorId)
+		self._colorSw1[pk].BorderColor3 = Color3.fromRGB(255, 214, 0)
+		self._colorSw1[pk].BorderSizePixel = 2
 
-	local colsPerRow = 5
-	for i, colorId in cat.colors do
-		local col = (i - 1) % colsPerRow
-		local row = math.floor((i - 1) / colsPerRow)
-		local sw = Instance.new("TextButton")
-		sw.Name = "C_" .. tostring(colorId)
-		sw.Text = ""
-		sw.Size = UDim2.fromOffset(32, 22)
-		sw.Position = UDim2.fromOffset(8 + col * 36, 8 + row * 26)
-		sw.BackgroundColor3 = rgbColor(self._activePart, colorId)
-		sw.BorderSizePixel = if colorId == current.colorId then 2 else 1
-		sw.BorderColor3 = if colorId == current.colorId
-			then Color3.fromRGB(255, 214, 0)
-			else Color3.fromRGB(0, 0, 0)
-		sw:SetAttribute("ZOffset", 7)
-		sw.ZIndex = self.window.root.ZIndex + 7
-		sw.Parent = self._swatchContainer
-
-		sw.MouseButton1Click:Connect(function()
-			self._parts[self._activePart].colorId = colorId
-			updatePreview(self)
-			rebuildSwatches(self)
-		end)
+		local nextIdx = (colorIdx % #cat.colors) + 1
+		self._colorSw2[pk].BackgroundColor3 = rgbColor(pk, cat.colors[nextIdx])
+		self._colorSw2[pk].BorderColor3 = Color3.fromRGB(0, 0, 0)
+		self._colorSw2[pk].BorderSizePixel = 1
 	end
 end
 
@@ -273,14 +280,14 @@ local function switchGender(self: WardrobeState, nextGender: "M" | "F")
 	end
 	self._gender = nextGender
 	updatePreview(self)
-	rebuildSwatches(self)
+	updateColors(self)
 end
 
 local function setActivePage(self: WardrobeState, pageNum: number)
 	self._page = if pageNum == 2 then 2 else 1
 	self._page1.Visible = (self._page == 1)
 	self._page2.Visible = (self._page == 2)
-	self.window:setTitle(if self._page == 1 then "Habbo Details" else "Habbo Details - Account")
+	self.window:setTitle(if self._page == 1 then "Habbo details" else "Habbo details - Account")
 end
 
 local function makeArrowBtn(parent: Instance, name: string, key: string, pos: UDim2, zOff: number): TextButton
@@ -304,11 +311,11 @@ local function makeArrowBtn(parent: Instance, name: string, key: string, pos: UD
 end
 
 function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: WardrobeCallbacks): WardrobeInstance
-	local win = wm:createWindow("wardrobe", "Habbo Details", 362, 356, 360, 44, nil)
+	local win = wm:createWindow("wardrobe", "Habbo details", 362, 356, 360, 44, nil)
 	local body = win.body
 
 	-- =========================================================================
-	-- PAGE 1: HABBO DETAILS (Name, Your Mission, Boy/Girl, Avatar Editor)
+	-- PAGE 1: HABBO DETAILS — Authentic v7 figurecreator 3-column layout
 	-- =========================================================================
 	local page1 = Instance.new("Frame")
 	page1.Name = "HabboDetailsPage1"
@@ -318,22 +325,23 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	page1:SetAttribute("ZOffset", 3)
 	page1.Parent = body
 
-	-- Top identity strip: Habbo name + editable "Your Mission:" (verbatim 2005 external_texts)
+	-- Top identity strip: name + Girl/Boy + mission (verbatim 2005 external_texts layout)
 	local idBox = ClassicTheme.createContentBox(
 		page1,
 		"IdentityBox",
-		UDim2.new(1, 0, 0, 44),
+		UDim2.new(1, 0, 0, 52),
 		UDim2.fromOffset(0, 0),
 		Color3.fromRGB(244, 246, 248),
 		4
 	)
 
+	-- Row 1: "Habbo name:" + name value + Girl/Boy radios on same line
 	local nameLbl = ClassicTheme.createLabel(
 		idBox,
 		"NameHdr",
 		"Habbo name:",
-		UDim2.fromOffset(74, 16),
-		UDim2.fromOffset(6, 3),
+		UDim2.fromOffset(70, 16),
+		UDim2.fromOffset(8, 6),
 		10,
 		true,
 		ClassicTheme.Colors.TextDark
@@ -344,20 +352,63 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 		idBox,
 		"NameVal",
 		"Habbo",
-		UDim2.new(1, -86, 0, 16),
-		UDim2.fromOffset(80, 3),
+		UDim2.fromOffset(126, 14),
+		UDim2.fromOffset(80, 7),
 		10,
 		false,
 		ClassicTheme.Colors.TextDark
 	)
+	nameValueLabel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	nameValueLabel.BackgroundTransparency = 0
+	nameValueLabel.BorderSizePixel = 1
+	nameValueLabel.BorderColor3 = Color3.fromRGB(92, 92, 92)
+	nameValueLabel.TextXAlignment = Enum.TextXAlignment.Left
 	nameValueLabel:SetAttribute("ZOffset", 5)
 
+	-- Girl / Boy radios on same line as name (authentic v7 positioning)
+	local function makeGenderRadio(name: string, label: string, x: number): (TextButton, ImageLabel)
+		local btn = Instance.new("TextButton")
+		btn.Name = name
+		btn.Text = ""
+		btn.Size = UDim2.fromOffset(44, 16)
+		btn.Position = UDim2.fromOffset(x, 6)
+		btn.BackgroundTransparency = 1
+		btn.BorderSizePixel = 0
+		btn:SetAttribute("ZOffset", 5)
+		btn.Parent = idBox
+
+		local lbl = ClassicTheme.createLabel(
+			btn,
+			"Lbl",
+			label,
+			UDim2.fromOffset(24, 14),
+			UDim2.fromOffset(0, 1),
+			10,
+			true,
+			Color3.fromRGB(0, 0, 0)
+		)
+		lbl:SetAttribute("ZOffset", 6)
+
+		local rImg = Instance.new("ImageLabel")
+		rImg.Size = UDim2.fromOffset(12, 12)
+		rImg.Position = UDim2.fromOffset(26, 2)
+		rImg.BackgroundTransparency = 1
+		rImg:SetAttribute("ZOffset", 6)
+		RealV7SpriteCache.applySprite(rImg, "ui_chrome", "radio_off")
+		rImg.Parent = btn
+		return btn, rImg
+	end
+
+	local girlBtn, girlRadioImg = makeGenderRadio("GirlBtn", "Girl", 220)
+	local boyBtn, boyRadioImg = makeGenderRadio("BoyBtn", "Boy", 272)
+
+	-- Row 2: "Your mission:" + motto input
 	local missionLbl = ClassicTheme.createLabel(
 		idBox,
 		"MissionHdr",
-		"Your Mission:",
-		UDim2.fromOffset(74, 18),
-		UDim2.fromOffset(6, 21),
+		"Your mission:",
+		UDim2.fromOffset(78, 16),
+		UDim2.fromOffset(8, 28),
 		10,
 		true,
 		ClassicTheme.Colors.TextDark
@@ -366,8 +417,8 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 
 	local mottoInput = Instance.new("TextBox")
 	mottoInput.Name = "MissionInput"
-	mottoInput.Size = UDim2.new(1, -88, 0, 18)
-	mottoInput.Position = UDim2.fromOffset(80, 21)
+	mottoInput.Size = UDim2.new(1, -96, 0, 14)
+	mottoInput.Position = UDim2.fromOffset(88, 29)
 	mottoInput.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	mottoInput.BorderColor3 = Color3.fromRGB(92, 92, 92)
 	mottoInput.BorderSizePixel = 1
@@ -381,26 +432,55 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	mottoInput:SetAttribute("ZOffset", 6)
 	mottoInput.Parent = idBox
 
-	-- Left preview pedestal (recessed blue-grey card + real `info_plate` + 13-layer avatar!)
-	local editorY = 50
-	local previewBox = ClassicTheme.createContentBox(
-		page1,
-		"PreviewBox",
-		UDim2.fromOffset(118, 220),
-		UDim2.fromOffset(0, editorY),
-		Color3.fromRGB(218, 232, 240),
-		4
-	)
+	-- =========================================================================
+	-- EDITOR AREA: Left style thumbnails | Center avatar | Right color swatches
+	-- Authentic v7 figurecreator 3-column layout
+	-- =========================================================================
+	local editorY = 58
+	local editorH = 210
+	local ROW_H = 48
+	local THUMB_SIZE = 36
+	local SWATCH_SIZE = 30
+	local RIGHT_X = 229
 
-	local plateImg = Instance.new("ImageLabel")
-	plateImg.Name = "InfoPlate"
-	plateImg.Size = UDim2.fromOffset(94, 50)
-	plateImg.Position = UDim2.fromOffset(12, 104)
-	plateImg.BackgroundTransparency = 1
-	plateImg:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(plateImg, "ui_chrome", "info_plate")
-	plateImg.Parent = previewBox
+	local editorFrame = Instance.new("Frame")
+	editorFrame.Name = "EditorArea"
+	editorFrame.Size = UDim2.new(1, 0, 0, editorH)
+	editorFrame.Position = UDim2.fromOffset(0, editorY)
+	editorFrame.BackgroundTransparency = 1
+	editorFrame.BorderSizePixel = 0
+	editorFrame:SetAttribute("ZOffset", 3)
+	editorFrame.Parent = page1
 
+	-- Center column: striped background + avatar preview
+	local centerFrame = Instance.new("Frame")
+	centerFrame.Name = "CenterPreview"
+	centerFrame.Size = UDim2.fromOffset(139, editorH - 10)
+	centerFrame.Position = UDim2.fromOffset(83, 0)
+	centerFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	centerFrame.BorderSizePixel = 1
+	centerFrame.BorderColor3 = Color3.fromRGB(180, 190, 198)
+	centerFrame.ClipsDescendants = true
+	centerFrame:SetAttribute("ZOffset", 4)
+	centerFrame.Parent = editorFrame
+
+	-- Horizontal stripes (authentic v7 figurecreator striped background)
+	local stripeH = 7
+	local numStripes = math.ceil((editorH - 10) / stripeH)
+	for i = 0, numStripes - 1 do
+		local stripe = Instance.new("Frame")
+		stripe.Name = "Stripe" .. tostring(i)
+		stripe.Size = UDim2.new(1, 0, 0, stripeH)
+		stripe.Position = UDim2.fromOffset(0, i * stripeH)
+		stripe.BackgroundColor3 = if i % 2 == 0
+			then Color3.fromRGB(255, 255, 255)
+			else Color3.fromRGB(230, 234, 238)
+		stripe.BorderSizePixel = 0
+		stripe:SetAttribute("ZOffset", 4)
+		stripe.Parent = centerFrame
+	end
+
+	-- Avatar layers in center preview
 	local avatarLayers: { AvatarLayerWidget } = {}
 	for idx, part in LAYER_ORDER do
 		local img = Instance.new("ImageLabel")
@@ -408,111 +488,111 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 		img.BackgroundTransparency = 1
 		img.ResampleMode = Enum.ResamplerMode.Pixelated
 		img:SetAttribute("ZOffset", 6 + idx)
-		img.Parent = previewBox
+		img.Parent = centerFrame
 		table.insert(avatarLayers, { part = part, img = img })
 	end
 
-	local rotLeft = makeArrowBtn(previewBox, "RotL", "char_btn_left", UDim2.fromOffset(22, 162), 20)
+	-- Rotation controls below avatar
+	local rotLeft = makeArrowBtn(centerFrame, "RotL", "char_btn_left", UDim2.fromOffset(26, editorH - 32), 20)
 	local rotLbl = ClassicTheme.createLabel(
-		previewBox,
+		centerFrame,
 		"RotLbl",
 		"Turn",
-		UDim2.fromOffset(40, 17),
-		UDim2.fromOffset(39, 162),
+		UDim2.fromOffset(40, 14),
+		UDim2.fromOffset(49, editorH - 30),
 		9,
 		true,
 		ClassicTheme.Colors.TextDark,
 		Enum.TextXAlignment.Center
 	)
 	rotLbl:SetAttribute("ZOffset", 20)
-	local rotRight = makeArrowBtn(previewBox, "RotR", "char_btn_right", UDim2.fromOffset(79, 162), 20)
+	local rotRight = makeArrowBtn(centerFrame, "RotR", "char_btn_right", UDim2.fromOffset(95, editorH - 32), 20)
 
-	local function makeRadio(name: string, label: string, x: number): (TextButton, ImageLabel)
-		local btn = Instance.new("TextButton")
-		btn.Name = name
-		btn.Text = ""
-		btn.Size = UDim2.fromOffset(52, 20)
-		btn.Position = UDim2.fromOffset(x, 190)
-		btn.BackgroundTransparency = 1
-		btn.BorderSizePixel = 0
-		btn:SetAttribute("ZOffset", 20)
-		btn.Parent = previewBox
+	-- Left column: 4 part thumbnail rows with style step arrows
+	local thumbImgs: { [PartKey]: ImageLabel } = {}
+	local leftStylePrev: { [PartKey]: TextButton } = {}
+	local leftStyleNext: { [PartKey]: TextButton } = {}
 
-		local rImg = Instance.new("ImageLabel")
-		rImg.Size = UDim2.fromOffset(16, 16)
-		rImg.Position = UDim2.fromOffset(2, 2)
-		rImg.BackgroundTransparency = 1
-		rImg:SetAttribute("ZOffset", 21)
-		RealV7SpriteCache.applySprite(rImg, "ui_chrome", "radio_off")
-		rImg.Parent = btn
+	for rowIdx, pk in VISIBLE_PARTS do
+		local rowY = (rowIdx - 1) * ROW_H + 6
 
-		local lbl = ClassicTheme.createLabel(
-			btn,
-			"Lbl",
-			label,
-			UDim2.fromOffset(32, 16),
-			UDim2.fromOffset(20, 2),
-			10,
-			true,
-			Color3.fromRGB(0, 0, 0)
-		)
-		lbl:SetAttribute("ZOffset", 21)
-		return btn, rImg
+		local prevBtn = makeArrowBtn(editorFrame, "StylePrev_" .. pk, "char_btn_left", UDim2.fromOffset(0, rowY + 10), 6)
+		leftStylePrev[pk] = prevBtn
+
+		-- Thumbnail container: gray square with clipped body-part sprite
+		local thumbContainer = Instance.new("Frame")
+		thumbContainer.Name = "Thumb_" .. pk
+		thumbContainer.Size = UDim2.fromOffset(THUMB_SIZE, THUMB_SIZE)
+		thumbContainer.Position = UDim2.fromOffset(20, rowY)
+		thumbContainer.BackgroundColor3 = Color3.fromRGB(200, 204, 210)
+		thumbContainer.BorderSizePixel = 1
+		thumbContainer.BorderColor3 = Color3.fromRGB(140, 148, 158)
+		thumbContainer.ClipsDescendants = true
+		thumbContainer:SetAttribute("ZOffset", 5)
+		thumbContainer.Parent = editorFrame
+
+		local thumbImg = Instance.new("ImageLabel")
+		thumbImg.Name = "ThumbImg_" .. pk
+		thumbImg.BackgroundTransparency = 1
+		thumbImg.ResampleMode = Enum.ResamplerMode.Pixelated
+		thumbImg:SetAttribute("ZOffset", 6)
+		thumbImg.Parent = thumbContainer
+		thumbImgs[pk] = thumbImg
+
+		local nextBtn = makeArrowBtn(editorFrame, "StyleNext_" .. pk, "char_btn_right", UDim2.fromOffset(59, rowY + 10), 6)
+		leftStyleNext[pk] = nextBtn
 	end
 
-	local boyBtn, boyRadioImg = makeRadio("BoyBtn", "Boy", 6)
-	local girlBtn, girlRadioImg = makeRadio("GirlBtn", "Girl", 60)
+	-- Right column: 4 color selector rows (2 swatches + arrows per row)
+	local colorSw1: { [PartKey]: TextButton } = {}
+	local colorSw2: { [PartKey]: TextButton } = {}
+	local rightColorPrev: { [PartKey]: TextButton } = {}
+	local rightColorNext: { [PartKey]: TextButton } = {}
 
-	-- Right editor tabs & swatches
-	local rightX = 124
-	local partButtons: { [PartKey]: TextButton } = {}
-	local defaultCat = FigureCodec.PART_CATALOG_M
-	for i, pk in PART_KEYS do
-		local tb = ClassicTheme.createButton(
-			page1,
-			"Part_" .. pk,
-			defaultCat[pk].label,
-			UDim2.fromOffset(42, 22),
-			UDim2.fromOffset(rightX + (i - 1) * 44, editorY)
-		)
-		tb.TextSize = 9
-		tb:SetAttribute("ZOffset", 5)
-		partButtons[pk] = tb
+	for rowIdx, pk in VISIBLE_PARTS do
+		local rowY = (rowIdx - 1) * ROW_H + 6
+
+		local prevBtn = makeArrowBtn(editorFrame, "ColorPrev_" .. pk, "char_btn_left", UDim2.fromOffset(RIGHT_X, rowY + 10), 6)
+		rightColorPrev[pk] = prevBtn
+
+		local sw1 = Instance.new("TextButton")
+		sw1.Name = "ColorSw1_" .. pk
+		sw1.Text = ""
+		sw1.AutoButtonColor = false
+		sw1.Size = UDim2.fromOffset(SWATCH_SIZE, SWATCH_SIZE)
+		sw1.Position = UDim2.fromOffset(RIGHT_X + 19, rowY + 3)
+		sw1.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+		sw1.BorderSizePixel = 2
+		sw1.BorderColor3 = Color3.fromRGB(255, 214, 0)
+		sw1:SetAttribute("ZOffset", 5)
+		sw1.Parent = editorFrame
+		colorSw1[pk] = sw1
+
+		local sw2 = Instance.new("TextButton")
+		sw2.Name = "ColorSw2_" .. pk
+		sw2.Text = ""
+		sw2.AutoButtonColor = false
+		sw2.Size = UDim2.fromOffset(SWATCH_SIZE, SWATCH_SIZE)
+		sw2.Position = UDim2.fromOffset(RIGHT_X + 51, rowY + 3)
+		sw2.BackgroundColor3 = Color3.fromRGB(200, 200, 200)
+		sw2.BorderSizePixel = 1
+		sw2.BorderColor3 = Color3.fromRGB(0, 0, 0)
+		sw2:SetAttribute("ZOffset", 5)
+		sw2.Parent = editorFrame
+		colorSw2[pk] = sw2
+
+		local nextBtn = makeArrowBtn(editorFrame, "ColorNext_" .. pk, "char_btn_right", UDim2.fromOffset(RIGHT_X + 83, rowY + 10), 6)
+		rightColorNext[pk] = nextBtn
 	end
 
-	local prevStyle = makeArrowBtn(page1, "PrevStyle", "char_btn_left", UDim2.fromOffset(rightX + 2, editorY + 28), 6)
-	local styleLabel = ClassicTheme.createLabel(
-		page1,
-		"StyleLbl",
-		"Hair 1/4 (#100)",
-		UDim2.fromOffset(176, 18),
-		UDim2.fromOffset(rightX + 22, editorY + 28),
-		10,
-		true,
-		ClassicTheme.Colors.TextDark,
-		Enum.TextXAlignment.Center
-	)
-	styleLabel:SetAttribute("ZOffset", 6)
-	local nextStyle = makeArrowBtn(page1, "NextStyle", "char_btn_right", UDim2.fromOffset(rightX + 201, editorY + 28), 6)
-
-	local swatchContainer = ClassicTheme.createContentBox(
-		page1,
-		"Swatches",
-		UDim2.fromOffset(220, 168),
-		UDim2.fromOffset(rightX, editorY + 52),
-		Color3.fromRGB(255, 255, 255),
-		5
-	)
-
-	-- Bottom Page 1 bar: [Randomize] [Cancel] [Next >>] [Save]
+	-- Bottom Page 1 bar: [Cancel] [Save] [Next >>]
 	local bottomY = 278
-	local randomBtn = ClassicTheme.createRealButton(page1, "RandomBtn", "Randomize", 84, UDim2.fromOffset(0, bottomY), 6)
-	local cancelBtn = ClassicTheme.createRealButton(page1, "CancelBtn", "Cancel", 68, UDim2.fromOffset(90, bottomY), 6)
-	local nextPageBtn = ClassicTheme.createRealButton(page1, "NextPageBtn", "Next >>", 76, UDim2.fromOffset(166, bottomY), 6)
-	local saveBtn = ClassicTheme.createRealButton(page1, "SaveBtn", "Save Changes", 96, UDim2.fromOffset(248, bottomY), 6)
+	local cancelBtn = ClassicTheme.createRealButton(page1, "CancelBtn", "Cancel", 90, UDim2.fromOffset(0, bottomY), 6)
+	local saveBtn = ClassicTheme.createRealButton(page1, "SaveBtn", "Save", 90, UDim2.fromOffset(118, bottomY), 6)
+	local nextPageBtn = ClassicTheme.createRealButton(page1, "NextPageBtn", "Next >>", 90, UDim2.fromOffset(236, bottomY), 6)
 
 	-- =========================================================================
-	-- PAGE 2: ACCOUNT SETTINGS (2005 security notice + mail pref + Roblox auth)
+	-- PAGE 2: ACCOUNT SETTINGS (verbatim 2005 security warning + preferences)
 	-- =========================================================================
 	local page2 = Instance.new("Frame")
 	page2.Name = "HabboDetailsPage2"
@@ -629,6 +709,9 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	local cancelBtn2 = ClassicTheme.createRealButton(page2, "CancelBtn2", "Cancel", 74, UDim2.fromOffset(164, bottomY), 6)
 	local saveBtn2 = ClassicTheme.createRealButton(page2, "SaveBtn2", "Save Changes", 98, UDim2.fromOffset(246, bottomY), 6)
 
+	-- =========================================================================
+	-- STATE INITIALIZATION
+	-- =========================================================================
 	local initial = FigureCodec.decode(FigureCodec.DEFAULT_FIGURE_M)
 	assert(initial ~= nil, "default figure valid")
 	local self: WardrobeState = {
@@ -645,33 +728,29 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 		_playerName = "Habbo",
 		_motto = "",
 		_directMail = true,
-		_activePart = "hr",
 		_previewDir = 2,
 		_page = 1,
 		_page1 = page1,
 		_page2 = page2,
 		_nameValueLabel = nameValueLabel,
 		_mottoInput = mottoInput,
-		_partButtons = partButtons,
 		_boyRadioImg = boyRadioImg,
 		_girlRadioImg = girlRadioImg,
 		_mailCheckImg = mailCheckImg,
-		_styleLabel = styleLabel,
-		_swatchContainer = swatchContainer,
 		_avatarLayers = avatarLayers,
+		_thumbImgs = thumbImgs,
+		_colorSw1 = colorSw1,
+		_colorSw2 = colorSw2,
 	}
 
-	for pk, btn in partButtons do
-		btn.MouseButton1Click:Connect(function()
-			self._activePart = pk
-			rebuildSwatches(self)
-		end)
-	end
+	-- =========================================================================
+	-- EVENT HANDLERS
+	-- =========================================================================
 
-	local function stepStyle(delta: number)
+	local function stepStyle(pk: PartKey, delta: number)
 		local catalog = FigureCodec.getGenderCatalog(self._gender)
-		local sets = catalog[self._activePart].sets
-		local currentSet = self._parts[self._activePart].setId
+		local sets = catalog[pk].sets
+		local currentSet = self._parts[pk].setId
 		local found = 1
 		for i, s in sets do
 			if s == currentSet then
@@ -680,17 +759,45 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 			end
 		end
 		local nextIdx = ((found - 1 + delta) % #sets) + 1
-		self._parts[self._activePart].setId = sets[nextIdx]
+		self._parts[pk].setId = sets[nextIdx]
 		updatePreview(self)
-		rebuildSwatches(self)
+		updateColors(self)
 	end
 
-	prevStyle.MouseButton1Click:Connect(function()
-		stepStyle(-1)
-	end)
-	nextStyle.MouseButton1Click:Connect(function()
-		stepStyle(1)
-	end)
+	local function stepColor(pk: PartKey, delta: number)
+		local catalog = FigureCodec.getGenderCatalog(self._gender)
+		local colors = catalog[pk].colors
+		local currentColor = self._parts[pk].colorId
+		local found = 1
+		for i, c in colors do
+			if c == currentColor then
+				found = i
+				break
+			end
+		end
+		local nextIdx = ((found - 1 + delta) % #colors) + 1
+		self._parts[pk].colorId = colors[nextIdx]
+		updatePreview(self)
+		updateColors(self)
+	end
+
+	for _, pk in VISIBLE_PARTS do
+		leftStylePrev[pk].MouseButton1Click:Connect(function()
+			stepStyle(pk, -1)
+		end)
+		leftStyleNext[pk].MouseButton1Click:Connect(function()
+			stepStyle(pk, 1)
+		end)
+		rightColorPrev[pk].MouseButton1Click:Connect(function()
+			stepColor(pk, -1)
+		end)
+		rightColorNext[pk].MouseButton1Click:Connect(function()
+			stepColor(pk, 1)
+		end)
+		colorSw2[pk].MouseButton1Click:Connect(function()
+			stepColor(pk, 1)
+		end)
+	end
 
 	rotLeft.MouseButton1Click:Connect(function()
 		self._previewDir = (self._previewDir + 7) % 8
@@ -706,17 +813,6 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	end)
 	girlBtn.MouseButton1Click:Connect(function()
 		switchGender(self, "F")
-	end)
-
-	randomBtn.MouseButton1Click:Connect(function()
-		local catalog = FigureCodec.getGenderCatalog(self._gender)
-		for _, pk in PART_KEYS do
-			local cat = catalog[pk]
-			self._parts[pk].setId = cat.sets[math.random(1, #cat.sets)]
-			self._parts[pk].colorId = cat.colors[math.random(1, #cat.colors)]
-		end
-		updatePreview(self)
-		rebuildSwatches(self)
 	end)
 
 	local function commitAll()
@@ -753,7 +849,7 @@ function WardrobeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: 
 	end)
 
 	updatePreview(self)
-	rebuildSwatches(self)
+	updateColors(self)
 
 	setmetatable(self :: any, WardrobeWindow)
 	return (self :: any) :: WardrobeInstance
@@ -785,7 +881,7 @@ function WardrobeWindow.openWithLook(
 	end
 	setActivePage(self, 1)
 	updatePreview(self)
-	rebuildSwatches(self)
+	updateColors(self)
 	self.window:show()
 end
 
