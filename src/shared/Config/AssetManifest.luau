@@ -21,7 +21,8 @@ AssetManifest.Atlases = table.freeze({
 	furni_small = "", -- official Habbo V9 hh_furni_small.cst Hand icons     (1024x272)
 	cat_pages = "",   -- official Habbo V9 Catalogue banners/teasers & icons (1024x480)
 	room_o_matic = "", -- authentic Habbo Room-o-Matic kiosk & 20 model wireframes (768x512, lazy)
-	avatars = "",     -- workspace_processed/v7_atlases/atlas_avatars.png    (1024x620)
+	avatars = "",     -- Release 7 hh_people_1/2 parts, page 1 (tools/build_v7_avatar_pack.py)
+	avatars_2 = "",   -- Release 7 hh_people_1/2 parts, page 2
 }) :: { [string]: string }
 
 -- Legacy single-sprite hooks preserved for compatibility

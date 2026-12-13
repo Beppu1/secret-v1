@@ -174,19 +174,14 @@ local function populateHeadPortrait(box: Frame, figure: string, gender: "M" | "F
 		ch:Destroy()
 	end
 
-	local decoded = FigureCodec.decode(figure)
-		or FigureCodec.decode(if gender == "F" then FigureCodec.DEFAULT_FIGURE_F else FigureCodec.DEFAULT_FIGURE_M)
-	if decoded == nil then
-		return
-	end
-
-	local skin = rgbColor(FigureCodec.resolvePartRGB("hd", decoded.hd.colorId))
-	local hair = rgbColor(FigureCodec.resolvePartRGB("hr", decoded.hr.colorId))
+	local colors = FigureCodec.resolveColors(figure, gender)
+	local skin = rgbColor(colors.hd)
+	local hair = rgbColor(colors.hr)
 	local models = FigureCodec.resolvePartModels(figure, gender)
 
 	local parts: { { key: string, tint: Color3?, zOff: number } } = {
 		{ key = "std_hd_" .. models.hd .. "_3_0", tint = skin, zOff = 1 },
-		{ key = "std_fc_001_3_0", tint = skin, zOff = 2 },
+		{ key = "std_fc_" .. models.fc .. "_3_0", tint = skin, zOff = 2 },
 		{ key = "std_ey_" .. models.ey .. "_3_0", tint = nil, zOff = 3 },
 		{ key = "std_hr_" .. models.hr .. "_3_0", tint = hair, zOff = 4 },
 	}
