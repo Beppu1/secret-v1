@@ -780,18 +780,18 @@ do
 	hvBoot:FindFirstChild("HotelProfileZone", true).MouseButton1Click:_fire()
 	local wBoot = vp:FindFirstChild("Win_wardrobe", true)
 	assert(wBoot ~= nil and wBoot.Visible and wBoot.ZIndex > hvBoot.ZIndex, "HotelView Update My Habbo ID did not open Habbo Details above HotelView!")
-	-- Verify M1-B01/B02/B03: real multi-model hair preview updates on NextStyle + GirlBtn, and Page 2 Account Settings works!
+	-- Verify the 1:1 figurecreator: style arrows change Part_hr, Boy/Girl swap models, X saves and closes.
 	do
+		assert(wBoot:FindFirstChild("FigureCreatorBg", true) ~= nil, "Habbo Details figure_creator window art missing!")
 		local hrLayer = wBoot:FindFirstChild("Part_hr", true)
 		assert(hrLayer ~= nil, "Habbo Details Part_hr preview layer missing!")
 		local origRectX = hrLayer.ImageRectOffset.X
 		local origRectY = hrLayer.ImageRectOffset.Y
-		wBoot:FindFirstChild("NextStyle", true).MouseButton1Click:_fire()
+		wBoot:FindFirstChild("StyleNext_hr", true).MouseButton1Click:_fire()
 		assert(
 			hrLayer.ImageRectOffset.X ~= origRectX or hrLayer.ImageRectOffset.Y ~= origRectY,
-			"M1-B01 regression: clicking NextStyle in Habbo Details did NOT change Part_hr avatar sprite!"
+			"M1-B01 regression: clicking StyleNext_hr in Habbo Details did NOT change Part_hr avatar sprite!"
 		)
-		-- Ensure switching between Boy and Girl updates Part_hr between male (001..004) and female (501..504) models!
 		wBoot:FindFirstChild("BoyBtn", true).MouseButton1Click:_fire()
 		local boyX = hrLayer.ImageRectOffset.X
 		local boyY = hrLayer.ImageRectOffset.Y
@@ -800,17 +800,10 @@ do
 			hrLayer.ImageRectOffset.X ~= boyX or hrLayer.ImageRectOffset.Y ~= boyY,
 			"M1-B02 regression: switching Boy -> Girl in Habbo Details did NOT update Part_hr to female hair model!"
 		)
-		local p1 = wBoot:FindFirstChild("HabboDetailsPage1", true)
-		local p2 = wBoot:FindFirstChild("HabboDetailsPage2", true)
-		assert(p1 ~= nil and p2 ~= nil and p1.Visible and not p2.Visible, "Habbo Details Page 1/2 frames missing!")
-		wBoot:FindFirstChild("NextPageBtn", true).MouseButton1Click:_fire()
-		assert(p2.Visible and not p1.Visible, "Next >> did not advance to Habbo Details Page 2 (Account Settings)!")
-		wBoot:FindFirstChild("BackPageBtn", true).MouseButton1Click:_fire()
-		assert(p1.Visible and not p2.Visible, "<< Back did not return to Habbo Details Page 1!")
-		local missionInput = wBoot:FindFirstChild("MissionInput", true)
-		assert(missionInput ~= nil, "Habbo Details MissionInput missing!")
-		wBoot:FindFirstChild("CancelBtn", true).MouseButton1Click:_fire()
-		assert(not wBoot.Visible, "CancelBtn did not close Habbo Details!")
+		assert(wBoot:FindFirstChild("GirlRadioDot", true).Visible, "Girl radio dot not shown after selecting Girl!")
+		assert(wBoot:FindFirstChild("MissionInput", true) ~= nil, "Habbo Details MissionInput missing!")
+		wBoot:FindFirstChild("CloseBtn", true).MouseButton1Click:_fire()
+		assert(not wBoot.Visible, "CloseBtn did not close Habbo Details!")
 	end
 
 	hvBoot:FindFirstChild("HotelConsoleZone", true).MouseButton1Click:_fire()
@@ -1191,7 +1184,7 @@ do
 	local badgeWin = vp:FindFirstChild("Win_badges", true)
 	assert(badgeWin ~= nil and badgeWin:FindFirstChild("EmblemViewer", true) ~= nil, "1:1 Badge char_part_viewer missing!")
 	local wardWin = vp:FindFirstChild("Win_wardrobe", true)
-	assert(wardWin ~= nil and wardWin:FindFirstChild("InfoPlate", true) ~= nil, "1:1 Wardrobe real V7 avatar + info_plate missing!")
+	assert(wardWin ~= nil and wardWin:FindFirstChild("FigureCreatorBg", true) ~= nil, "1:1 Wardrobe figure_creator window art missing!")
 	local handWin = vp:FindFirstChild("Win_hand", true)
 	assert(handWin ~= nil and handWin:FindFirstChild("GiantHandSprite", true) ~= nil, "1:1 Giant Hand sprite missing!")
 	assert(handWin.ClipsDescendants == true and handWin.AnchorPoint.X == 1 and handWin.AnchorPoint.Y == 0, "1:1 Giant Hand must be clipped and anchored flush top-right!")
