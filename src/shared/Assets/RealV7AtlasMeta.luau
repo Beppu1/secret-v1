@@ -1814,6 +1814,10 @@ local Atlases: { [string]: { [string]: SpriteRect } } = {
 		["cat_sp_wall_plain_r"] = r(249, 626, 64, 91, 0, 0),
 		["cat_sp_wall_plain_pat"] = r(315, 626, 34, 34, 0, 0),
 	}),
+	figure_creator = freezeAtlas({
+		["fc_window"] = r(0, 0, 305, 375, 0, 0),
+		["fc_radio_dot"] = r(306, 0, 6, 6, 0, 0),
+	}),
 	room_o_matic = freezeAtlas({
 		["rom_shell"] = r(0, 0, 324, 478, 0, 0),
 		["rom_guy"] = r(328, 0, 16, 42, 0, 0),

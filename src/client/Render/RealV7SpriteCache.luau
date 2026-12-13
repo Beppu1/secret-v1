@@ -36,6 +36,7 @@ local PackCatPages = require(Shared.Assets.RealV7Pack_CatPages)
 local PackRoomOMatic = require(Shared.Assets.RealV7Pack_RoomOMatic)
 local PackAvatars = require(Shared.Assets.RealV7Pack_Avatars)
 local PackVolterFont = require(Shared.Assets.RealV7Pack_VolterFont)
+local PackFigureCreator = require(Shared.Assets.FigureCreatorPack)
 local PackPublicRoomPreviews = require(Shared.Assets.PublicRoomPreviewPack)
 local PublicRoomPreviewMeta = require(Shared.Assets.PublicRoomPreviewMeta)
 
@@ -58,6 +59,7 @@ local PACK_DATA: { [string]: AtlasPack } = {
 	room_o_matic = PackRoomOMatic,
 	avatars = PackAvatars,
 	volter_font = PackVolterFont,
+	figure_creator = PackFigureCreator,
 	public_room_previews = PackPublicRoomPreviews,
 }
 
