@@ -1517,6 +1517,10 @@ function RoomManager.handleUpdateLookRequest(
 	if not ok or cleanFig == nil or cleanGender == nil then
 		return false
 	end
+	-- Figure System Class validateFigure: only sets from the gender's part list, colours in range.
+	if not self._deps.FigureCodec.isValidForGender(cleanFig, cleanGender) then
+		return false
+	end
 	session.figure = cleanFig
 	session.gender = cleanGender
 

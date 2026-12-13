@@ -108,16 +108,13 @@ end
 
 local function decodeAppearance(figure: string, gender: ("M" | "F")?)
 	local g: "M" | "F" = if gender == "F" then "F" else "M"
-	local parsed = FigureCodec.decode(figure)
-		or FigureCodec.decode(if g == "F" then FigureCodec.DEFAULT_FIGURE_F else FigureCodec.DEFAULT_FIGURE_M)
-	assert(parsed ~= nil, "default figure valid")
-
+	local colors = FigureCodec.resolveColors(figure, g)
 	local palette = {
-		hair = rgbColor(FigureCodec.resolvePartRGB("hr", parsed.hr.colorId)),
-		skin = rgbColor(FigureCodec.resolvePartRGB("hd", parsed.hd.colorId)),
-		shirt = rgbColor(FigureCodec.resolvePartRGB("ch", parsed.ch.colorId)),
-		pants = rgbColor(FigureCodec.resolvePartRGB("lg", parsed.lg.colorId)),
-		shoes = rgbColor(FigureCodec.resolvePartRGB("sh", parsed.sh.colorId)),
+		hair = rgbColor(colors.hr),
+		skin = rgbColor(colors.hd),
+		shirt = rgbColor(colors.ch),
+		pants = rgbColor(colors.lg),
+		shoes = rgbColor(colors.sh),
 	}
 	local models: AvatarModels = FigureCodec.resolvePartModels(figure, g)
 	return palette, models

@@ -35,6 +35,7 @@ local PackFurniSmall = require(Shared.Assets.RealV7Pack_FurniSmall)
 local PackCatPages = require(Shared.Assets.RealV7Pack_CatPages)
 local PackRoomOMatic = require(Shared.Assets.RealV7Pack_RoomOMatic)
 local PackAvatars = require(Shared.Assets.RealV7Pack_Avatars)
+local PackAvatars2 = require(Shared.Assets.RealV7Pack_Avatars2)
 local PackVolterFont = require(Shared.Assets.RealV7Pack_VolterFont)
 local PackFigureCreator = require(Shared.Assets.FigureCreatorPack)
 local PackPublicRoomPreviews = require(Shared.Assets.PublicRoomPreviewPack)
@@ -58,6 +59,7 @@ local PACK_DATA: { [string]: AtlasPack } = {
 	cat_pages = PackCatPages,
 	room_o_matic = PackRoomOMatic,
 	avatars = PackAvatars,
+	avatars_2 = PackAvatars2,
 	volter_font = PackVolterFont,
 	figure_creator = PackFigureCreator,
 	public_room_previews = PackPublicRoomPreviews,
@@ -82,14 +84,19 @@ local EVICTABLE_ORDER: { string } = {
 }
 
 local FALLTHROUGH_ATLASES: { [string]: { string } } = {
+	avatars = { "avatars", "avatars_2" },
 	furni = { "furni", "furni_2", "furni_3" },
 	ui_chrome = { "ui_chrome", "cat_pages" },
 }
 
-local FURNI_PACK_SET: { [string]: boolean } = {
+-- Packs that never get an EditableImage of their own: their sprites are decoded on the CPU and
+-- blitted into the shared dynamic page on first use. avatars_2 holds the second page of v7 figure
+-- sprites (tools/build_v7_avatar_pack.py), so the full v7 wardrobe costs no extra atlas image.
+local DYNAMIC_PACK_SET: { [string]: boolean } = {
 	furni = true,
 	furni_2 = true,
 	furni_3 = true,
+	avatars_2 = true,
 }
 
 type CachedAtlas = {
@@ -214,7 +221,8 @@ local function createDynamicPage(pageSize: number): DynamicPage?
 end
 
 local function ensureDynamicFurniSlot(srcAtlasName: string, spriteKey: string, srcRect: RealV7AtlasMeta.SpriteRect): DynamicSlot?
-	local existing = _dynSlots[spriteKey]
+	local slotKey = srcAtlasName .. "/" .. spriteKey
+	local existing = _dynSlots[slotKey]
 	if existing ~= nil then
 		return existing
 	end
@@ -296,7 +304,7 @@ local function ensureDynamicFurniSlot(srcAtlasName: string, spriteKey: string, s
 		ax = srcRect.ax,
 		ay = srcRect.ay,
 	}
-	_dynSlots[spriteKey] = slot
+	_dynSlots[slotKey] = slot
 	return slot
 end
 
@@ -398,52 +406,76 @@ function RealV7SpriteCache.getRect(atlasName: string, spriteKey: string): RealV7
 	return rect
 end
 
-function RealV7SpriteCache.applySprite(
+local function applySpriteImpl(
 	imgLabel: ImageLabel,
 	atlasName: string,
 	spriteKey: string,
-	tint: Color3?
+	tint: Color3?,
+	mirrored: boolean
 ): RealV7AtlasMeta.SpriteRect?
 	local resolvedAtlas, rect = resolveSprite(atlasName, spriteKey)
 	if rect == nil then
 		return nil
 	end
 
-	-- Route ALL room furni sprites (`furni`, `furni_2`, `furni_3`) through the unified dynamic EditableImage!
-	if FURNI_PACK_SET[resolvedAtlas] and not AssetManifest.hasAsset(AssetManifest.Atlases[resolvedAtlas]) then
+	local content: Content? = nil
+	local assetId: string? = nil
+	local x, y = rect.x, rect.y
+	-- Route furni and second-page avatar sprites through the unified dynamic EditableImage!
+	if DYNAMIC_PACK_SET[resolvedAtlas] and not AssetManifest.hasAsset(AssetManifest.Atlases[resolvedAtlas]) then
 		local slot = ensureDynamicFurniSlot(resolvedAtlas, spriteKey, rect)
 		if slot == nil then
 			return nil
 		end
-		imgLabel.BackgroundTransparency = 1
-		imgLabel.BorderSizePixel = 0
-		imgLabel.ResampleMode = Enum.ResamplerMode.Pixelated
-		imgLabel.ScaleType = Enum.ScaleType.Stretch
-		imgLabel.ImageContent = slot.page.content
-		imgLabel.ImageRectOffset = Vector2.new(slot.x, slot.y)
-		imgLabel.ImageRectSize = Vector2.new(slot.w, slot.h)
-		imgLabel.ImageColor3 = tint or Color3.fromRGB(255, 255, 255)
-		return rect
-	end
-
-	local atlas = loadAtlas(resolvedAtlas)
-	if atlas == nil then
-		return nil
+		content = slot.page.content
+		x, y = slot.x, slot.y
+	else
+		local atlas = loadAtlas(resolvedAtlas)
+		if atlas == nil then
+			return nil
+		end
+		content = atlas.content
+		assetId = atlas.assetId
 	end
 
 	imgLabel.BackgroundTransparency = 1
 	imgLabel.BorderSizePixel = 0
 	imgLabel.ResampleMode = Enum.ResamplerMode.Pixelated
 	imgLabel.ScaleType = Enum.ScaleType.Stretch
-	if atlas.content ~= nil then
-		imgLabel.ImageContent = atlas.content
-	elseif atlas.assetId ~= nil then
-		imgLabel.Image = atlas.assetId
+	if content ~= nil then
+		imgLabel.ImageContent = content
+	elseif assetId ~= nil then
+		imgLabel.Image = assetId
 	end
-	imgLabel.ImageRectOffset = Vector2.new(rect.x, rect.y)
-	imgLabel.ImageRectSize = Vector2.new(rect.w, rect.h)
+	-- A negative rect width draws the sprite mirrored horizontally.
+	if mirrored then
+		imgLabel.ImageRectOffset = Vector2.new(x + rect.w, y)
+		imgLabel.ImageRectSize = Vector2.new(-rect.w, rect.h)
+	else
+		imgLabel.ImageRectOffset = Vector2.new(x, y)
+		imgLabel.ImageRectSize = Vector2.new(rect.w, rect.h)
+	end
 	imgLabel.ImageColor3 = tint or Color3.fromRGB(255, 255, 255)
 	return rect
+end
+
+function RealV7SpriteCache.applySprite(
+	imgLabel: ImageLabel,
+	atlasName: string,
+	spriteKey: string,
+	tint: Color3?
+): RealV7AtlasMeta.SpriteRect?
+	return applySpriteImpl(imgLabel, atlasName, spriteKey, tint, false)
+end
+
+-- Same as applySprite, drawn mirrored left-right (the returned rect is the unmirrored one).
+function RealV7SpriteCache.applySpriteMirrored(
+	imgLabel: ImageLabel,
+	atlasName: string,
+	spriteKey: string,
+	tint: Color3?
+): RealV7AtlasMeta.SpriteRect?
+	return applySpriteImpl(imgLabel, atlasName, spriteKey, tint, true)
 end
 
 function RealV7SpriteCache.applyAtlasRect(

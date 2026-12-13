@@ -176,18 +176,14 @@ local function colorFromRgb(rgb: { number }): Color3
 end
 
 local function decodeAppearance(figure: string, gender: "M" | "F")
-	local parsed = FigureCodec.decode(figure) or FigureCodec.decode(
-		if gender == "F" then FigureCodec.DEFAULT_FIGURE_F else FigureCodec.DEFAULT_FIGURE_M
-	)
-	assert(parsed ~= nil, "default figure valid")
-
-	local shirtRgb = FigureCodec.resolvePartRGB("ch", parsed.ch.colorId)
+	local colors = FigureCodec.resolveColors(figure, gender)
+	local shirtRgb = colors.ch
 	local palette = {
-		hair = colorFromRgb(FigureCodec.resolvePartRGB("hr", parsed.hr.colorId)),
-		skin = colorFromRgb(FigureCodec.resolvePartRGB("hd", parsed.hd.colorId)),
+		hair = colorFromRgb(colors.hr),
+		skin = colorFromRgb(colors.hd),
 		shirt = colorFromRgb(shirtRgb),
-		pants = colorFromRgb(FigureCodec.resolvePartRGB("lg", parsed.lg.colorId)),
-		shoes = colorFromRgb(FigureCodec.resolvePartRGB("sh", parsed.sh.colorId)),
+		pants = colorFromRgb(colors.lg),
+		shoes = colorFromRgb(colors.sh),
 		shirtRgb = shirtRgb,
 	}
 	local models: AvatarModels = FigureCodec.resolvePartModels(figure, gender)
@@ -482,20 +478,9 @@ local function partTint(self: AvatarViewState, part: string): Color3?
 end
 
 local function partModel(self: AvatarViewState, part: string): string
-	if part == "hd" then
-		return self._models.hd
-	elseif part == "ey" then
-		return self._models.ey
-	elseif part == "hr" then
-		return self._models.hr
-	elseif part == "ch" then
-		return self._models.ch
-	elseif part == "lg" then
-		return self._models.lg
-	elseif part == "sh" then
-		return self._models.sh
-	end
-	return "001"
+	-- Every body part takes the model its set assigns (hd sets: ey/fc/bd/lh/rh, ch sets: ls/rs).
+	local model = (self._models :: any)[part]
+	return if type(model) == "string" then model else "001"
 end
 
 local function resolveAvatarSpriteKey(
@@ -688,7 +673,7 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 				local extraY = if part == "ey" then frame.eyeYFix else 0
 				local mirrorPart = flipLay or (part == "sd" and flipSitSd)
 				if mirrorPart then
-					RealV7SpriteCache.applyAtlasRect(img, "avatars", rect.x + rect.w, rect.y, -rect.w, rect.h, tint)
+					RealV7SpriteCache.applySpriteMirrored(img, "avatars", spriteKey, tint)
 					local mirroredAx = rect.w - rect.ax
 					img.Position = UDim2.fromOffset(
 						math.round(-mirroredAx * zoom),

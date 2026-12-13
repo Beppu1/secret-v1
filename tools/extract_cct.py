@@ -496,6 +496,9 @@ def write_png(path, pixels, w, h, bpp, row_bytes, palette=None):
     return True
 
 
+MEMBER_RESOURCE_TAGS = ("BITD", "CLUT", "STXT", "THUM", "ALFA")
+
+
 def extract_cct(filepath, outdir):
     """Extract all members from a CCT file."""
     with open(filepath, 'rb') as f:
@@ -510,7 +513,9 @@ def extract_cct(filepath, outdir):
     # Build cast_id -> mmap-based resources
     cast_res = {}
     for ci, mid, tag in key_entries:
-        if mid >= 1024:
+        # mmap indices >= 1024 are ordinary member ids in large casts (hh_people_1 has
+        # 1673 members); only cast-level resources (CAS*, Lctx, ...) must be skipped.
+        if mid >= 1024 and tag not in MEMBER_RESOURCE_TAGS:
             continue
         if ci in mmap_entries:
             cast_res.setdefault(mid, {})[tag] = mmap_entries[ci]

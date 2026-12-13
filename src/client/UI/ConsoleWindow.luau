@@ -437,22 +437,16 @@ local function renderAvatarHeadPortrait(
 	box:SetAttribute("ZOffset", z)
 	box.Parent = parent
 
-	local decoded = FigureCodec.decode(figure)
-	local skin = rgbColor(FigureCodec.resolvePartRGB("hd", decoded.hd.colorId))
-	local hair = rgbColor(FigureCodec.resolvePartRGB("hr", decoded.hr.colorId))
-
-	local hdMod = if gender == "F" then "002" else "001"
-	local eyMod = if gender == "F" then "002" else "001"
-	local maleHairs = { "001", "002", "003", "004" }
-	local femaleHairs = { "501", "502", "503", "504" }
-	local hairList = if gender == "F" then femaleHairs else maleHairs
-	local hrMod = hairList[((math.max(0, decoded.hr.setId)) % #hairList) + 1]
+	local colors = FigureCodec.resolveColors(figure, gender)
+	local skin = rgbColor(colors.hd)
+	local hair = rgbColor(colors.hr)
+	local models = FigureCodec.resolvePartModels(figure, gender)
 
 	local parts: { { key: string, tint: Color3?, zOff: number } } = {
-		{ key = "std_hd_" .. hdMod .. "_3_0", tint = skin, zOff = 1 },
-		{ key = "std_fc_001_3_0", tint = skin, zOff = 2 },
-		{ key = "std_ey_" .. eyMod .. "_3_0", tint = nil, zOff = 3 },
-		{ key = "std_hr_" .. hrMod .. "_3_0", tint = hair, zOff = 4 },
+		{ key = "std_hd_" .. models.hd .. "_3_0", tint = skin, zOff = 1 },
+		{ key = "std_fc_" .. models.fc .. "_3_0", tint = skin, zOff = 2 },
+		{ key = "std_ey_" .. models.ey .. "_3_0", tint = nil, zOff = 3 },
+		{ key = "std_hr_" .. models.hr .. "_3_0", tint = hair, zOff = 4 },
 	}
 
 	-- Anchor head cleanly inside 48x48 portrait box (head sprites have ay around 64-67)

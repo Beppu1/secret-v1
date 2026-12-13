@@ -780,7 +780,8 @@ do
 	hvBoot:FindFirstChild("HotelProfileZone", true).MouseButton1Click:_fire()
 	local wBoot = vp:FindFirstChild("Win_wardrobe", true)
 	assert(wBoot ~= nil and wBoot.Visible and wBoot.ZIndex > hvBoot.ZIndex, "HotelView Update My Habbo ID did not open Habbo Details above HotelView!")
-	-- Verify the 1:1 figurecreator: style arrows change Part_hr, Boy/Girl swap models, X saves and closes.
+	-- Verify the 1:1 figurecreator: style arrows change Part_hr, Boy/Girl swap models, Next/Back page,
+	-- X closes without saving.
 	do
 		assert(wBoot:FindFirstChild("FigureCreatorBg", true) ~= nil, "Habbo Details figure_creator window art missing!")
 		local hrLayer = wBoot:FindFirstChild("Part_hr", true)
@@ -802,6 +803,16 @@ do
 		)
 		assert(wBoot:FindFirstChild("GirlRadioDot", true).Visible, "Girl radio dot not shown after selecting Girl!")
 		assert(wBoot:FindFirstChild("MissionInput", true) ~= nil, "Habbo Details MissionInput missing!")
+		local nextBtn = wBoot:FindFirstChild("NextBtn", true)
+		assert(nextBtn ~= nil and nextBtn.Visible, "Habbo Details Next button missing on page 1!")
+		assert(wBoot:FindFirstChild("CancelBtn", true).Visible, "Habbo Details Cancel button missing on page 1!")
+		assert(wBoot:FindFirstChild("DoneBtn", true).Visible, "Habbo Details Done button missing on page 1!")
+		assert(not wBoot:FindFirstChild("BackBtn", true).Visible, "Habbo Details Back button shown on page 1!")
+		nextBtn.MouseButton1Click:_fire()
+		assert(wBoot:FindFirstChild("InfoUpdatePage", true).Visible, "Next did not open Habbo Details page 2!")
+		assert(wBoot:FindFirstChild("BackBtn", true).Visible and not nextBtn.Visible, "Page 2 buttons wrong!")
+		wBoot:FindFirstChild("BackBtn", true).MouseButton1Click:_fire()
+		assert(wBoot:FindFirstChild("FigurePage", true).Visible, "Back did not return to Habbo Details page 1!")
 		wBoot:FindFirstChild("CloseBtn", true).MouseButton1Click:_fire()
 		assert(not wBoot.Visible, "CloseBtn did not close Habbo Details!")
 	end
