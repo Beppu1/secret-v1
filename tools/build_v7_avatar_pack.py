@@ -22,6 +22,18 @@ Drawing matches the previous atlas so the renderers keep working unchanged:
 
 Usage: build_v7_avatar_pack.py <hh_people_1.cct> <hh_people_2.cct>
 Writes src/shared/Assets/RealV7Pack_Avatars*.luau and src/shared/Assets/AvatarAtlasMeta.luau.
+
+       build_v7_avatar_pack.py --small <hh_people_small_1.cct> <hh_people_small_2.cct>
+Builds the `avatars_small` atlas (members `sh_*`) that Human Class EX uses when the room's
+factorx is 32 (`human.size.32`). Small mode also resolves the cast's `memberalias.index`, and its
+anchors are exact to the client for the root point (screenLoc + (factorx/2 - 1, -8)):
+  - Bodypart Class EX draws a part at canvas (-regX, H - regY - 10) + pLocFix(-1, 2), and the canvas
+    regpoint is (0, H + offset). `human.canvas.sh` is not in any acquired source; its offset is taken
+    as -10 (same as `h`), the only value that puts the small shoes on the bottom row of the small
+    shadow exactly as -10 does for the large figure.
+  - a flipped canvas mirrors around its regpoint (W, ...); W = factorx because the shadow is moved
+    by pXFactor when flipped (Human Class EX), so mirrored anchors use W = 32.
+Writes src/shared/Assets/RealV7Pack_AvatarsSmall*.luau and src/shared/Assets/AvatarSmallAtlasMeta.luau.
 """
 import base64
 import os
@@ -57,7 +69,8 @@ GRAYSCALE = [(255 - i,) * 3 for i in range(256)]
 SYSTEM_MAC = system_mac()
 
 
-def load_cast(path):
+def load_cast(path, member_re=None):
+    member_re = member_re or MEMBER_RE
     data = open(path, "rb").read()
     chunks, _, _ = X.parse_xfir(data)
     mmap = X.parse_mmap(data, chunks)
@@ -85,7 +98,7 @@ def load_cast(path):
         if mtype == 4 and "CLUT" in res.get(cid, {}):
             e = res[cid]["CLUT"]
             palettes.append(X.parse_clut(data, e["data_offset"], e["size"]))
-        elif mtype == 1 and MEMBER_RE.match(name) and "BITD" in res.get(cid, {}):
+        elif mtype == 1 and member_re.match(name) and "BITD" in res.get(cid, {}):
             bitmaps[name] = (info_bytes, res[cid]["BITD"])
     return data, bitmaps, palettes
 
@@ -168,7 +181,7 @@ def edge_matte(w, h, pixels, indices):
     return out
 
 
-def render(decoded, part, flip):
+def render(decoded, part, flip, half=32, exact_flip=False):
     """Draw one member the way the client does; returns trimmed (w, h, rgba bytes, ax, ay) or None."""
     w, h, reg_x, reg_y, pixels, indices = decoded
     ink = 36 if part == "ey" else (8 if part == "sd" else 41)
@@ -196,11 +209,13 @@ def render(decoded, part, flip):
                 continue
             dx = (tw - 1 - tx) if flip else tx
             rgba[(ty * tw + dx) * 4:(ty * tw + dx) * 4 + 4] = bytes(p)
-    if flip:
+    if flip and exact_flip:
+        ax = x1 - reg_x - half - 1
+    elif flip:
         # Mirrored sprite: turned around its regpoint and moved one 64 px tile right (Human Class EX).
         ax = (w - reg_x - 32) - (w - 1 - x1)
     else:
-        ax = (reg_x + 32) - x0
+        ax = (reg_x + half) - x0
     ay = (reg_y - 10) - y0
     return tw, th, bytes(rgba), ax, ay
 
@@ -274,18 +289,56 @@ def encode_rle(w, h, rgba):
     return out, len(pal)
 
 
+def load_aliases(path):
+    """`memberalias.index` field text: one `alias=member` per line (resolved by getmemnum)."""
+    data = open(path, "rb").read()
+    chunks, _, _ = X.parse_xfir(data)
+    mmap = X.parse_mmap(data, chunks)
+    keys = X.parse_key_star(data, chunks)
+    offset_to_idx = {e["data_offset"]: i for i, e in mmap.items()}
+    out = {}
+    for c in chunks:
+        if c["tag"] != "CASt":
+            continue
+        m = data[c["offset"]:c["offset"] + c["size"]]
+        if struct.unpack(">I", m[:4])[0] != 3:
+            continue
+        cid = offset_to_idx.get(c["offset"])
+        for ci, mid, tag in keys:
+            if mid == cid and tag == "STXT" and ci in mmap:
+                e = mmap[ci]
+                raw = data[e["data_offset"]:e["data_offset"] + e["size"]]
+                head, length = struct.unpack(">II", raw[:8])
+                for line in raw[head:head + length].decode("latin-1").replace("\n", "\r").split("\r"):
+                    if "=" in line:
+                        a, b = line.split("=", 1)
+                        out[a.strip()] = b.strip()
+    return out
+
+
 def main():
-    if len(sys.argv) != 3:
+    small = len(sys.argv) == 4 and sys.argv[1] == "--small"
+    if not small and len(sys.argv) != 3:
         sys.exit(__doc__)
-    casts = [load_cast(p) for p in sys.argv[1:3]]
+    paths = sys.argv[2:4] if small else sys.argv[1:3]
+    member_re = re.compile(r"^sh_([a-z]{3})_([a-z]{2})_(\d{3})_(\d)_(\d+)$") if small else MEMBER_RE
+    half = 16 if small else 32
+    casts = [load_cast(p, member_re) for p in paths]
     members = {}  # hh_people_2 overrides hh_people_1 (castlib search order)
     for data, bitmaps, palettes in casts:
         for name, (info, bitd) in bitmaps.items():
             members[name] = (data, info, bitd, palettes)
+    if small:
+        aliases = {}
+        for p in paths:
+            aliases.update(load_aliases(p))
+        for alias, target in aliases.items():
+            if member_re.match(alias) and alias not in members and target in members:
+                members[alias] = members[target]
 
     wanted = {}
     for name in members:
-        act, part, model, d, f = MEMBER_RE.match(name).groups()
+        act, part, model, d, f = member_re.match(name).groups()
         if act not in ACTIONS:
             continue
         d = int(d)
@@ -304,7 +357,7 @@ def main():
             data, info, bitd, palettes = members[name]
             decoded_cache[name] = decode(data, info, bitd, palettes)
         dec = decoded_cache[name]
-        r = render(dec, part, flip) if dec else None
+        r = render(dec, part, flip, half, exact_flip=small) if dec else None
         if r is None:
             empty.append(key)
             continue
@@ -318,16 +371,20 @@ def main():
             if not pages[-1].add(key, w, h, rgba, ax, ay):
                 sys.exit(f"sprite too large: {key}")
 
-    names = ["avatars" if i == 0 else f"avatars_{i + 1}" for i in range(len(pages))]
+    base = "avatars_small" if small else "avatars"
+    module_base = "RealV7Pack_AvatarsSmall" if small else "RealV7Pack_Avatars"
+    source = ("Release 7 hh_people_small_1.cct + hh_people_small_2.cct" if small
+              else "Release 7 hh_people_1.cct + hh_people_2.cct (release7_20050726)")
+    names = [base if i == 0 else f"{base}_{i + 1}" for i in range(len(pages))]
     for i, page in enumerate(pages):
         height = min(PAGE, page.max_y)
         enc, ncol = encode_rle(PAGE, height, page.rgba[:PAGE * height * 4])
         b64 = base64.b64encode(bytes(enc)).decode()
-        module = "RealV7Pack_Avatars" if i == 0 else f"RealV7Pack_Avatars{i + 1}"
+        module = module_base if i == 0 else f"{module_base}{i + 1}"
         lines = [
             "--!strict",
             f"-- Auto-generated by tools/build_v7_avatar_pack.py: {names[i]} ({PAGE}x{height}, {ncol} colors, {len(enc)} raw RLE bytes)",
-            "-- Source: Release 7 hh_people_1.cct + hh_people_2.cct (release7_20050726)",
+            f"-- Source: {source}",
             "",
             "local CHUNKS: { string } = {",
         ]
@@ -356,7 +413,8 @@ def main():
             meta.append(f"\t\t{key} = r({', '.join(str(v) for v in page.rects[key])}),")
         meta.append("\t}),")
     meta += ["})", ""]
-    open(os.path.join(ASSETS, "AvatarAtlasMeta.luau"), "w").write("\n".join(meta))
+    meta_name = "AvatarSmallAtlasMeta.luau" if small else "AvatarAtlasMeta.luau"
+    open(os.path.join(ASSETS, meta_name), "w").write("\n".join(meta))
     print(f"total {len(sprites)} sprites on {len(pages)} page(s); {len(empty)} members drew nothing: {empty[:12]}")
 
 

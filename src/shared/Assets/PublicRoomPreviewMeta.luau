@@ -57,25 +57,10 @@ end
 table.freeze(spriteRects)
 
 local prototypeSelections: { [string]: PreviewSelection } = {
-	pub_welcome_lounge = makePreviewSelection(
-		"welcome_lounge",
-		"room_welcome_th.gif",
-		"Warm reception and lounge furniture; appearance cue only."
-	),
-	pub_cafe_ole = makePreviewSelection(
-		"cafe_ole",
-		"room_ole_old_th.gif",
-		"Red seating and cafe tables; appearance cue only."
-	),
 	pub_sun_terrace = makePreviewSelection(
 		"habbo_lido",
 		"room_lido_1_th.gif",
 		"Outdoor garden and pool edge; appearance cue only."
-	),
-	pub_club_massiva = makePreviewSelection(
-		"club_lounge",
-		"room_club_th.gif",
-		"Dark lounge, bright screens, red columns and open floor; appearance cue only."
 	),
 	pub_theatredrome = makePreviewSelection(
 		"auditorium",

@@ -2,8 +2,14 @@
 --[[
 	PublicRoomSourceEvidence.luau
 	Small, source-backed index of room templates found in the byte-verified fallback
-	Director casts. These are template facts only: they do NOT map templates to the
-	current runtime public-room IDs, define walkable tile maps, or validate runtime art.
+	Director casts. A template's roomdata places sprites; it is not a walkable map.
+
+	Runtime public models (runtimePublicModelStatus):
+	  SPRITES_AND_MODEL:<template>  sprites come from the v7 `.room` template, and the heightmap and
+	                                door come from the original server model with the same name
+	                                (Kepler tools/kepler.sql `rooms_models`, MD5 91ff9f1e58108bff07077e650451fa89).
+	                                Each map was projected through the template's roomdata onto the v7 art.
+	The pool_tower template has no server model (no runtime room); it stays listed as cast evidence only.
 ]]
 
 export type RoomTemplateEvidence = {
@@ -97,24 +103,20 @@ end
 table.freeze(templates)
 
 local runtimePublicModelStatus: { [string]: string } = {
-	public_welcome_lounge = "NO_SOURCE_CAST",
-	public_cafe = "NO_SOURCE_CAST",
-	public_terrace = "SPRITES_MAPPED:pool_a",
-	public_club_massiva = "NO_SOURCE_CAST",
-	public_theatredrome = "SPRITES_MAPPED:theater",
-	public_pool_b = "SPRITES_MAPPED:pool_b",
-	public_pool_tower = "SPRITES_MAPPED:pool_tower",
-	public_park_a = "SPRITES_MAPPED:park_a",
-	public_park_b = "SPRITES_MAPPED:park_b",
-	public_sun_terrace = "SPRITES_MAPPED:md_a",
-	public_cinema = "SPRITES_MAPPED:cinema_a",
+	public_terrace = "SPRITES_AND_MODEL:pool_a",
+	public_theatredrome = "SPRITES_AND_MODEL:theater",
+	public_pool_b = "SPRITES_AND_MODEL:pool_b",
+	public_park_a = "SPRITES_AND_MODEL:park_a",
+	public_park_b = "SPRITES_AND_MODEL:park_b",
+	public_sun_terrace = "SPRITES_AND_MODEL:md_a",
+	public_cinema = "SPRITES_AND_MODEL:cinema_a",
 }
 table.freeze(runtimePublicModelStatus)
 
 local PublicRoomSourceEvidence = table.freeze({
 	targetBuild = "UNKNOWN",
 	locale = "UNKNOWN",
-	geometryMapping = "UNKNOWN",
+	geometryMapping = "KEPLER_ROOMS_MODELS",
 	pixelComparisonAgainstRuntimeAssets = "NOT_PERFORMED",
 	directorRuntimeComparison = "NOT_PERFORMED",
 	templates = templates,

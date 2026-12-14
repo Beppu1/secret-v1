@@ -710,10 +710,9 @@ furniStand = FurniStand.new(viewport, {
 
 toolbar = Toolbar.new(viewport, {
 	onHotelView = function()
+		-- Already in the Hotel View: nothing to leave.
 		if currentRoomId ~= nil then
 			net:sendLeaveRoom()
-		else
-			requestSwitchRoom("pub_welcome_lounge")
 		end
 	end,
 	onToggleNavigator = function()
