@@ -175,6 +175,7 @@ function RoomRenderer.clearRoom(self: RendererState)
 	end
 	self._isPublicRoom = false
 	self._publicProjection = nil
+	self._stage.ClipsDescendants = false
 
 	RoomRenderer.clearPlacementGhost(self)
 	for _, av in self._avatars do
@@ -204,7 +205,7 @@ function RoomRenderer.clearRoom(self: RendererState)
 	self._selectedFurniId = nil
 end
 
--- Public rooms are one fixed-size template stage, centred in the viewport. The camera origin is
+-- Public rooms are the fixed 720x540 v7 stage, centred in the viewport. The camera origin is
 -- kept equal to the stage position so screenToStage / stageToScreen (tile picking, avatar
 -- clicks, chat bubbles) use the same transform the sprites are drawn with.
 local function centerPublicStage(self: RendererState, vpSize: Vector2)
@@ -233,6 +234,8 @@ function RoomRenderer.loadRoom(self: RendererState, snapshot: any)
 			self._publicRenderer = pubRenderer
 			self._isPublicRoom = true
 			self._publicProjection = pubRenderer:getProjection()
+			-- The v7 room is drawn on the 720x540 Shockwave stage; anything past its edge is not shown.
+			self._stage.ClipsDescendants = true
 			pubRenderer:load(self._stage, self._camera.zoom)
 			local vpSize = self._viewport.AbsoluteSize
 			if vpSize.X <= 0 or vpSize.Y <= 0 then
@@ -802,6 +805,7 @@ local function renderPublicRoom(self: RendererState, nowSec: number, dt: number)
 	local hm = self._heightmap
 
 	if pub ~= nil then
+		pub:update(dt)
 		local hx, hy = self._hoverX, self._hoverY
 		local h: number? = nil
 		if hx ~= nil and hy ~= nil and hm ~= nil then
