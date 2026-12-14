@@ -1,10 +1,13 @@
 --!strict
 --[[
 	PublicRoomRenderer.luau
-	Template-based 2D sprite renderer for 2005-era Habbo public rooms.
-	Loads sprite pack modules, decodes RLE bitmaps via SpriteCodec, and places
-	each element as an ImageLabel on the stage frame using the template's
-	locH/locV/locZ coordinates for pixel-exact positioning and depth sorting.
+	Draws a v7 public room from a pack built by tools/build_public_room_v7.py.
+
+	Every pack position is a v7 stage pixel (the 720x540 Shockwave stage): the builder already applied
+	Visualizer Instance Class (element loc + layout #rect origin - regpoint), the Director ink / blend /
+	stretch / flip of each sprite, the room class set-up (curtains, hidden splashes, water fill, FUSE logo)
+	and the public furniture (Passive Object Class). This module only places the baked images, keeps
+	the per-frame animations of the room classes running at the movie tempo, and moves the hiliter.
 ]]
 
 local AssetService = game:GetService("AssetService")
@@ -15,25 +18,34 @@ local Assets = Shared:WaitForChild("Assets")
 local SpriteCodec = require(Shared.Assets.SpriteCodec)
 local PublicRoomProjection = require(Shared.Isometric.PublicRoomProjection)
 
-type SpriteEntry = { w: number, h: number, regX: number, regY: number, data: string }
+type ImageEntry = { w: number, h: number, data: string }
+type AnimFrame = { img: string, x: number, y: number, w: number, h: number }
+type CloudFrame = { img: string, regX: number, regY: number, w: number, h: number }
 type ElementEntry = {
-	member: string,
-	locH: number,
-	locV: number,
-	locZ: number,
-	ink: number,
-	blend: number,
 	id: string,
-	active: number,
-	width: number?,
-	height: number?,
+	member: string,
+	img: string,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	locZ: number,
+	order: number,
+	visible: boolean,
+	anim: { everyFrames: number, noRepeat: boolean, frames: { AnimFrame } }?,
+	cloud: { startX: number, frames: { CloudFrame } }?,
 }
 type RoomPack = {
 	name: string,
-	sprites: { [string]: SpriteEntry },
-	elements: { ElementEntry },
+	format: number,
+	stageWidth: number,
+	stageHeight: number,
+	tempo: number,
+	rect: { number },
 	roomdata: { [string]: number },
-	rect: { number }?,
+	hiliter: { img: string, regX: number, regY: number, locZ: number, order: number }?,
+	images: { [string]: ImageEntry },
+	elements: { ElementEntry },
 }
 
 -- One drawn template sprite, kept for the per-frame locZ sort that interleaves avatars.
@@ -46,48 +58,64 @@ export type DepthItem = {
 export type PublicRoomRendererInstance = {
 	load: (self: PublicRoomRendererInstance, stage: Frame, zoom: number) -> (),
 	clear: (self: PublicRoomRendererInstance) -> (),
+	update: (self: PublicRoomRendererInstance, dt: number) -> (),
 	getStageSize: (self: PublicRoomRendererInstance) -> (number, number),
 	getProjection: (self: PublicRoomRendererInstance) -> PublicRoomProjection.Projection?,
 	getDepthItems: (self: PublicRoomRendererInstance) -> { DepthItem },
 	setHiliterTile: (self: PublicRoomRendererInstance, x: number?, y: number?, h: number?) -> (),
 }
 
-type DecodedSprite = {
+type DecodedImage = {
 	content: Content,
 	editableImage: EditableImage,
-	width: number,
-	height: number,
-	regX: number,
-	regY: number,
+}
+
+type FrameAnim = {
+	label: ImageLabel,
+	spec: { everyFrames: number, noRepeat: boolean, frames: { AnimFrame } },
+	current: number,
+	counter: number,
+}
+
+type CloudAnim = {
+	label: ImageLabel,
+	startX: number,
+	frames: { CloudFrame },
+	frame: number?, -- nil = no member (Single Cloud.prepare asks for "pilvi"..n, which hh_room_terrace lacks)
+	locH: number,
+	locV: number,
+	speed: number,
+	animFrame: number,
 }
 
 type RendererState = {
-	_packs: { RoomPack },
-	_sprites: { [string]: DecodedSprite },
+	_pack: RoomPack,
+	_images: { [string]: DecodedImage },
 	_imageLabels: { ImageLabel },
 	_depthItems: { DepthItem },
+	_frameAnims: { FrameAnim },
+	_clouds: { CloudAnim },
 	_hiliter: ImageLabel?,
-	_hiliterSprite: DecodedSprite?,
 	_zoom: number,
 	_projection: PublicRoomProjection.Projection?,
-	_stageW: number,
-	_stageH: number,
+	_frameClock: number,
+	_rng: Random,
 }
 
-local MODEL_TO_PACKS: { [string]: { string } } = {
-	public_terrace = { "PublicRoom_pool_a" },
-	public_pool_b = { "PublicRoom_pool_b" },
-	public_park_a = { "PublicRoom_park_a" },
-	public_park_b = { "PublicRoom_park_b" },
-	public_sun_terrace = { "PublicRoom_terrace" },
-	public_cinema = { "PublicRoom_cinema" },
-	public_theatredrome = { "PublicRoom_theater" },
+local MODEL_TO_PACK: { [string]: string } = {
+	public_terrace = "PublicRoom_pool_a",
+	public_pool_b = "PublicRoom_pool_b",
+	public_park_a = "PublicRoom_park_a",
+	public_park_b = "PublicRoom_park_b",
+	public_sun_terrace = "PublicRoom_terrace",
+	public_cinema = "PublicRoom_cinema",
+	public_theatredrome = "PublicRoom_theater",
 }
 
 local PublicRoomRenderer = {}
 PublicRoomRenderer.__index = PublicRoomRenderer
 
-local function decodeSprite(entry: SpriteEntry): DecodedSprite?
+local function decodeImage(entry: ImageEntry): DecodedImage?
 	local ok, decoded = pcall(SpriteCodec.decodeAtlas, entry.data)
 	if not ok or decoded == nil then
 		return nil
@@ -106,166 +134,237 @@ local function decodeSprite(entry: SpriteEntry): DecodedSprite?
 		editImg:Destroy()
 		return nil
 	end
-	return {
-		content = Content.fromObject(editImg),
-		editableImage = editImg,
-		width = decoded.width,
-		height = decoded.height,
-		regX = entry.regX,
-		regY = entry.regY,
-	}
+	return { content = Content.fromObject(editImg), editableImage = editImg }
 end
 
 function PublicRoomRenderer.new(modelId: string): PublicRoomRendererInstance?
-	local packNames = MODEL_TO_PACKS[modelId]
-	if packNames == nil then
+	local packName = MODEL_TO_PACK[modelId]
+	if packName == nil then
 		return nil
 	end
-
-	local packs: { RoomPack } = {}
-	for _, packName in ipairs(packNames) do
-		local moduleInstance = Assets:FindFirstChild(packName)
-		if moduleInstance == nil then
-			warn("[PublicRoomRenderer] Missing sprite pack: " .. packName)
-			continue
-		end
-		local packOk, packData = pcall(require, moduleInstance)
-		if not packOk then
-			warn("[PublicRoomRenderer] Failed to load pack: " .. packName .. " — " .. tostring(packData))
-			continue
-		end
-		table.insert(packs, packData :: RoomPack)
-	end
-
-	if #packs == 0 then
+	local moduleInstance = Assets:FindFirstChild(packName)
+	if moduleInstance == nil then
+		warn("[PublicRoomRenderer] Missing sprite pack: " .. packName)
 		return nil
 	end
-
-	-- Room Geometry Class is defined from the first template's roomdata; the rect offset moves
-	-- template coordinates onto the stage frame the same way load() places the sprites.
-	local first = packs[1]
-	local firstRect = first.rect
-	local projection = PublicRoomProjection.new(
-		first.roomdata,
-		if firstRect then -firstRect[1] else 0,
-		if firstRect then -firstRect[2] else 0
-	)
+	local packOk, packData = pcall(require, moduleInstance)
+	if not packOk or type(packData) ~= "table" or (packData :: any).format ~= 2 then
+		warn("[PublicRoomRenderer] Failed to load pack: " .. packName .. " - " .. tostring(packData))
+		return nil
+	end
+	local pack = packData :: RoomPack
 
 	local self: RendererState = {
-		_packs = packs,
-		_sprites = {},
+		_pack = pack,
+		_images = {},
 		_imageLabels = {},
 		_depthItems = {},
+		_frameAnims = {},
+		_clouds = {},
 		_hiliter = nil,
-		_hiliterSprite = nil,
 		_zoom = 1,
-		_projection = projection,
-		_stageW = 0,
-		_stageH = 0,
+		_projection = PublicRoomProjection.new(pack.roomdata),
+		_frameClock = 0,
+		_rng = Random.new(),
 	}
 	setmetatable(self :: any, PublicRoomRenderer)
 	return (self :: any) :: PublicRoomRendererInstance
 end
 
-function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number)
-	PublicRoomRenderer.clear(self)
-	self._zoom = zoom
-	local order = 0
+local function getImage(self: RendererState, key: string): DecodedImage?
+	local cached = self._images[key]
+	if cached ~= nil then
+		return cached
+	end
+	local entry = self._pack.images[key]
+	if entry == nil then
+		return nil
+	end
+	local decoded = decodeImage(entry)
+	if decoded ~= nil then
+		self._images[key] = decoded
+	end
+	return decoded
+end
 
-	for _, pack in ipairs(self._packs) do
-		for spriteName, spriteEntry in pack.sprites do
-			if self._sprites[spriteName] == nil then
-				local decoded = decodeSprite(spriteEntry)
-				if decoded ~= nil then
-					self._sprites[spriteName] = decoded
+local function place(self: RendererState, label: ImageLabel, img: string, x: number, y: number, w: number, h: number)
+	local decoded = getImage(self, img)
+	if decoded == nil then
+		label.Visible = false
+		return
+	end
+	local zoom = self._zoom
+	label.ImageContent = decoded.content
+	label.Position = UDim2.fromOffset(x * zoom, y * zoom)
+	label.Size = UDim2.fromOffset(w * zoom, h * zoom)
+end
+
+local function newLabel(name: string, stage: Frame): ImageLabel
+	local img = Instance.new("ImageLabel")
+	img.Name = name
+	img.BorderSizePixel = 0
+	img.BackgroundTransparency = 1
+	img.ResampleMode = Enum.ResamplerMode.Pixelated
+	img.ScaleType = Enum.ScaleType.Stretch
+	img.Parent = stage
+	return img
+end
+
+-- Lingo random(n): 1..n
+local function lingoRandom(self: RendererState, n: number): number
+	return self._rng:NextInteger(1, n)
+end
+
+-- Single Cloud Class.prepare
+local function cloudPrepare(self: RendererState, c: CloudAnim)
+	c.animFrame = 0
+	local rand = lingoRandom(self, 50) - 25
+	c.locH = c.startX + rand
+	-- Lingo integer division truncates toward zero.
+	local q = (c.startX - rand) / 2
+	c.locV = if q >= 0 then math.floor(q) else -math.floor(-q)
+	c.speed = lingoRandom(self, 3) - 1
+	c.frame = nil
+end
+
+-- Single Cloud Class.reset
+local function cloudReset(self: RendererState, c: CloudAnim)
+	c.speed = lingoRandom(self, 3) - 1
+	c.frame = lingoRandom(self, #c.frames)
+	c.locH = c.startX
+	c.locV = -40
+end
+
+local function drawCloud(self: RendererState, c: CloudAnim)
+	local frame = if c.frame ~= nil then c.frames[c.frame] else nil
+	if frame == nil then
+		c.label.Visible = false
+		return
+	end
+	c.label.Visible = true
+	place(self, c.label, frame.img, c.locH - frame.regX, c.locV - frame.regY, frame.w, frame.h)
+end
+
+-- One movie frame of the room class scripts (prepareFrame / enterFrame both run once per frame).
+local function stepFrame(self: RendererState)
+	for _, a in self._frameAnims do
+		a.counter += 1
+		if a.counter >= a.spec.everyFrames then
+			a.counter = 0
+			local n = #a.spec.frames
+			local nextFrame: number
+			if a.spec.noRepeat and n > 1 then
+				-- park_a / cinema_a Class: pick from the list that excludes the frame on show
+				nextFrame = lingoRandom(self, n - 1)
+				if nextFrame >= a.current then
+					nextFrame += 1
 				end
-			end
-		end
-
-		local rect = pack.rect
-		local stageW = if rect then rect[3] - rect[1] else 760
-		local stageH = if rect then rect[4] - rect[2] else 540
-		local offsetX = if rect then -rect[1] else 0
-		local offsetY = if rect then -rect[2] else 0
-
-		if stageW > self._stageW then
-			self._stageW = stageW
-		end
-		if stageH > self._stageH then
-			self._stageH = stageH
-		end
-
-		for _, el in ipairs(pack.elements) do
-			local sprite = self._sprites[el.member]
-			if sprite == nil then
-				continue
-			end
-
-			-- Room Hiliter Class moves the template's `hiliter` sprite to the hovered tile
-			-- (getScreenCoordinate of getWorldCoordinate(mouse)). `active` only decides whether a sprite
-			-- takes mouse events (the hiliter forwards them in redirectEvent), so md_a's active=0 hiliter
-			-- is still the room's hover tile.
-			local isHiliter = el.id == "hiliter"
-			if el.active == 0 and el.ink ~= 7 and not isHiliter then
-				continue
-			end
-			if el.ink == 7 then
-				continue
-			end
-			-- Ink 33 (AddPin): additive blending — white sprites render as
-			-- opaque boxes without native additive blend.  Skip.
-			-- Ink 9  (Not Copy): XOR blend — wrong colours without XOR.  Skip.
-			-- Ink 32 (Darkest): min-blend — wrong appearance without it.  Skip.
-			if el.ink == 33 or el.ink == 9 or el.ink == 32 then
-				continue
-			end
-			-- Skip mask sprites: Director depth-clipping composites that render
-			-- as opaque rectangles without real masking support.
-			if string.find(string.lower(el.member), "mask", 1, true) then
-				continue
-			end
-
-			local posX = (el.locH - sprite.regX + offsetX) * zoom
-			local posY = (el.locV - sprite.regY + offsetY) * zoom
-
-			local img = Instance.new("ImageLabel")
-			img.Name = el.id ~= "" and el.id or el.member
-			img.BorderSizePixel = 0
-			img.ResampleMode = Enum.ResamplerMode.Pixelated
-			img.ScaleType = Enum.ScaleType.Stretch
-			img.ImageContent = sprite.content
-			img.Size = UDim2.fromOffset(sprite.width * zoom, sprite.height * zoom)
-			img.Position = UDim2.fromOffset(posX, posY)
-			img.ZIndex = el.locZ + 1
-
-			if el.ink == 0 then
-				-- Copy ink: entire sprite rect is opaque, bg color fills transparent areas
-				img.BackgroundTransparency = 0
-				img.BackgroundColor3 = Color3.new(1, 1, 1)
 			else
-				img.BackgroundTransparency = 1
+				nextFrame = lingoRandom(self, n)
 			end
-
-			if el.blend < 100 then
-				img.ImageTransparency = 1 - (el.blend / 100)
+			a.current = nextFrame
+			local f = a.spec.frames[nextFrame]
+			place(self, a.label, f.img, f.x, f.y, f.w, f.h)
+		end
+	end
+	for _, c in self._clouds do
+		c.animFrame += 1
+		-- Single Cloud.update moves when (pAnimFrame mod pSpeed) = 0. pSpeed can be 0 (random(3) - 1);
+		-- that case is treated as moving every frame.
+		local moves = c.speed == 0 or c.animFrame % c.speed == 0
+		if moves then
+			c.locH += 1
+			if c.locH % 2 == 0 then
+				c.locV += 1
 			end
-
-			img.Parent = stage
-			table.insert(self._imageLabels, img)
-			order += 1
-			table.insert(self._depthItems, { label = img, locZ = el.locZ, order = order })
-			if isHiliter and self._hiliter == nil then
-				-- Hidden until a tile is hovered (Room Hiliter Class parks it at -10000 when no tile is hit).
-				img.Visible = false
-				self._hiliter = img
-				self._hiliterSprite = sprite
+			if c.locH > self._pack.stageWidth + 45 then
+				cloudReset(self, c)
 			end
+			drawCloud(self, c)
 		end
 	end
 end
 
+function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number)
+	PublicRoomRenderer.clear(self)
+	self._zoom = zoom
+	local pack = self._pack
+
+	for _, el in ipairs(pack.elements) do
+		local label = newLabel(if el.id ~= "" then el.id else el.member, stage)
+		table.insert(self._imageLabels, label)
+		table.insert(self._depthItems, { label = label, locZ = el.locZ, order = el.order })
+		local cloud = el.cloud
+		if cloud ~= nil then
+			local c: CloudAnim = {
+				label = label,
+				startX = cloud.startX,
+				frames = cloud.frames,
+				frame = nil,
+				locH = 0,
+				locV = 0,
+				speed = 1,
+				animFrame = 0,
+			}
+			cloudPrepare(self, c)
+			drawCloud(self, c)
+			table.insert(self._clouds, c)
+			continue
+		end
+		place(self, label, el.img, el.x, el.y, el.w, el.h)
+		label.Visible = el.visible
+		local anim = el.anim
+		if anim ~= nil then
+			local current = 1
+			for i, f in ipairs(anim.frames) do
+				if f.img == el.img then
+					current = i
+					break
+				end
+			end
+			-- The first change happens on the first frame for md_a (pTimer starts at 1) and after
+			-- three frames for the fountains (pAnimCounter > 2).
+			table.insert(self._frameAnims, {
+				label = label,
+				spec = anim,
+				current = current,
+				counter = if anim.everyFrames == 2 then 1 else 0,
+			})
+		end
+	end
+
+	local hil = pack.hiliter
+	if hil ~= nil then
+		local label = newLabel("hiliter", stage)
+		local entry = pack.images[hil.img]
+		if entry ~= nil then
+			place(self, label, hil.img, 0, 0, entry.w, entry.h)
+		end
+		-- Hidden until a tile is hovered (Room Hiliter Class parks it at -10000 when no tile is hit).
+		-- It keeps the template sprite's locZ, so furniture and avatars draw over it.
+		label.Visible = false
+		table.insert(self._imageLabels, label)
+		table.insert(self._depthItems, { label = label, locZ = hil.locZ, order = hil.order })
+		self._hiliter = label
+	end
+end
+
+function PublicRoomRenderer.update(self: RendererState, dt: number)
+	local frameTime = 1 / math.max(self._pack.tempo, 1)
+	self._frameClock += dt
+	local steps = 0
+	while self._frameClock >= frameTime and steps < 8 do
+		self._frameClock -= frameTime
+		stepFrame(self)
+		steps += 1
+	end
+	if self._frameClock > frameTime then
+		self._frameClock = 0
+	end
+end
+
 function PublicRoomRenderer.getStageSize(self: RendererState): (number, number)
-	return self._stageW, self._stageH
+	return self._pack.stageWidth, self._pack.stageHeight
 end
 
 function PublicRoomRenderer.getProjection(self: RendererState): PublicRoomProjection.Projection?
@@ -280,9 +379,9 @@ end
 -- regpoint then places the diamond.
 function PublicRoomRenderer.setHiliterTile(self: RendererState, x: number?, y: number?, h: number?)
 	local img = self._hiliter
-	local sprite = self._hiliterSprite
+	local hil = self._pack.hiliter
 	local proj = self._projection
-	if img == nil or sprite == nil then
+	if img == nil or hil == nil then
 		return
 	end
 	if x == nil or y == nil or h == nil or proj == nil then
@@ -292,7 +391,7 @@ function PublicRoomRenderer.setHiliterTile(self: RendererState, x: number?, y: n
 	local int = PublicRoomProjection.lingoInteger
 	local locH, locV = PublicRoomProjection.screen(proj, x, y, h)
 	local zoom = self._zoom
-	img.Position = UDim2.fromOffset((int(locH) - sprite.regX) * zoom, (int(locV) - sprite.regY) * zoom)
+	img.Position = UDim2.fromOffset((int(locH) - hil.regX) * zoom, (int(locV) - hil.regY) * zoom)
 	img.Visible = true
 end
 
@@ -302,17 +401,14 @@ function PublicRoomRenderer.clear(self: RendererState)
 	end
 	table.clear(self._imageLabels)
 	table.clear(self._depthItems)
+	table.clear(self._frameAnims)
+	table.clear(self._clouds)
 	self._hiliter = nil
-	self._hiliterSprite = nil
-
-	for _, sprite in self._sprites do
-		if sprite.editableImage ~= nil then
-			sprite.editableImage:Destroy()
-		end
+	for _, decoded in self._images do
+		decoded.editableImage:Destroy()
 	end
-	table.clear(self._sprites)
-	self._stageW = 0
-	self._stageH = 0
+	table.clear(self._images)
+	self._frameClock = 0
 end
 
 return table.freeze(PublicRoomRenderer)

@@ -213,7 +213,7 @@ t:suite("PublicRoomProjection", function()
 
 	local function projectionFor(modelId: string): PublicRoomProjection.Projection
 		local pack = packs[modelId]
-		local proj = PublicRoomProjection.new(pack.roomdata, -pack.rect[1], -pack.rect[2])
+		local proj = PublicRoomProjection.new(pack.roomdata)
 		assert(proj ~= nil, modelId .. " template has roomdata factors")
 		return proj
 	end
@@ -226,12 +226,12 @@ t:suite("PublicRoomProjection", function()
 	end)
 
 	t:test("screen() is getScreenCoordinate on the template roomdata", function()
-		-- pool_a: offsetx 440, offsety 6, rect (-1, -1) -> stage offsets 441, 7. Door (2, 25, z7):
-		-- locH = (2 - 25) * 16 + 441 = 73; locV = 27 * 8 + 7 - 7 * 8 = 167; locZ = 1000 * 28.
+		-- pool_a: offsetx 440, offsety 6 are used as is (Room Interface Class.showRoom), in v7 stage pixels.
+		-- Door (2, 25, z7): locH = (2 - 25) * 16 + 440 = 72; locV = 27 * 8 + 6 - 7 * 8 = 166; locZ = 1000 * 28.
 		local proj = projectionFor("public_terrace")
 		local h, v, z = PublicRoomProjection.screen(proj, 2, 25, 7)
-		t:assertEqual(h, 73, "pool_a door locH")
-		t:assertEqual(v, 167, "pool_a door locV")
+		t:assertEqual(h, 72, "pool_a door locH")
+		t:assertEqual(v, 166, "pool_a door locV")
 		t:assertEqual(z, 28000, "pool_a door locZ")
 		t:assertEqual(projectionFor("public_park_b").peopleSize, "h", "park_b (factorx 64) uses big people")
 		for _, modelId in { "public_terrace", "public_pool_b", "public_park_a", "public_sun_terrace", "public_cinema", "public_theatredrome" } do
@@ -244,8 +244,8 @@ t:suite("PublicRoomProjection", function()
 			local model = RoomModels.get(modelId)
 			assert(model ~= nil, modelId)
 			local proj = projectionFor(modelId)
-			local stageW = pack.rect[3] - pack.rect[1]
-			local stageH = pack.rect[4] - pack.rect[2]
+			local stageW = pack.stageWidth
+			local stageH = pack.stageHeight
 			local hm = HeightmapParser.parse(model.heightmap)
 			local offStage = 0
 			for y = 0, hm.height - 1 do
@@ -258,8 +258,7 @@ t:suite("PublicRoomProjection", function()
 						local onStage = lh < stageW and lh + proj.factorX > 0 and lv - proj.factorY / 2 < stageH and lv + proj.factorY / 2 > 0
 						if not onStage then
 							offStage += 1
-							-- Only pool_a water (z1..2) runs past the bottom of the Lido window.
-							t:assertTrue(modelId == "public_terrace" and h <= 3, string.format("%s tile (%d,%d) at (%d,%d) is off the %dx%d stage", modelId, x, y, lh, lv, stageW, stageH))
+							t:assertTrue(false, string.format("%s tile (%d,%d) at (%d,%d) is off the %dx%d stage", modelId, x, y, lh, lv, stageW, stageH))
 						end
 						if x == model.doorX and y == model.doorY then
 							local cx = lh + proj.factorX / 2
@@ -268,7 +267,7 @@ t:suite("PublicRoomProjection", function()
 					end
 				end
 			end
-			t:assertEqual(offStage, if modelId == "public_terrace" then 34 else 0, modelId .. " tiles fully off stage")
+			t:assertEqual(offStage, 0, modelId .. " tiles fully off the 720x540 stage")
 		end
 	end)
 

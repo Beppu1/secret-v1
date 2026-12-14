@@ -2,8 +2,10 @@
 --[[
 	PublicRoomProjection.luau
 	Public-room screen math from hh_room `Room Geometry Class.ls`, driven by a `.room` template's
-	`roomdata` (offsetx/offsety/offsetz/factorx/factory/factorh) plus the template rect offset that
-	moves template coordinates onto the stage frame.
+	`roomdata` (offsetx/offsety/factorx/factory/factorh). Room Interface Class.showRoom passes the roomdata
+	offsets to the geometry unchanged, so tiles are in v7 stage pixels (720x540) - the same frame the
+	template sprites are drawn in after the Visualizer adds the layout #rect origin to each element.
+	offsetz is the visualizer's locZ base, which every template sprite shares, so it is 0 here.
 ]]
 
 export type Projection = {
@@ -28,7 +30,7 @@ function PublicRoomProjection.lingoInteger(v: number): number
 	return -math.floor(-v + 0.5)
 end
 
-function PublicRoomProjection.new(roomdata: { [string]: number }, rectOffsetX: number, rectOffsetY: number): Projection?
+function PublicRoomProjection.new(roomdata: { [string]: number }): Projection?
 	local fx = roomdata.factorx
 	local fy = roomdata.factory
 	local fh = roomdata.factorh
@@ -40,9 +42,9 @@ function PublicRoomProjection.new(roomdata: { [string]: number }, rectOffsetX: n
 		factorX = fx,
 		factorY = fy,
 		factorH = fh,
-		offsetX = (roomdata.offsetx or 0) + rectOffsetX,
-		offsetY = (roomdata.offsety or 0) + rectOffsetY,
-		offsetZ = roomdata.offsetz or 0,
+		offsetX = roomdata.offsetx or 0,
+		offsetY = roomdata.offsety or 0,
+		offsetZ = 0,
 		-- Human Class EX: pPeopleSize = getVariable("human.size." & integer(pXFactor)); the casts ship `sh_` (32) and `h_` (64).
 		peopleSize = peopleSize,
 	}
