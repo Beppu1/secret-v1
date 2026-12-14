@@ -78,10 +78,10 @@ type RoomManagerState = {
 	_trade: TradeService.TradeServiceInstance,
 	_friends: FriendService.FriendServiceInstance,
 	_rateLimiter: RateLimiter.RateLimiterInstance,
+	_defaultRoomId: string,
 	_rooms: { [string]: RoomState.RoomStateInstance },
 	_roomOrder: { string },
 	_players: { [number]: PlayerSession },
-	_defaultRoomId: string,
 	_nextPrivateRoomSeq: number,
 	_nextItemSeq: number,
 	_lastHeartbeatAt: number,
@@ -325,112 +325,25 @@ local function notifyRoomPermissions(self: RoomManagerState, room: RoomState.Roo
 end
 
 local PUBLIC_BOT_MAP: { [string]: { userId: number, name: string, greeting: string, servesDrinks: boolean } } = {
-	pub_welcome_lounge = {
-		userId = -1001,
-		name = "Frank",
-		greeting = "Welcome to Hablox Hotel! Grab a Habbo Cola or check the Navigator!",
-		servesDrinks = true,
-	},
-	pub_cafe_ole = {
-		userId = -1002,
-		name = "Barista Chloe",
-		greeting = "Welcome to Cafe Ole! Ask me for coffee, tea, cola, or ice cream!",
-		servesDrinks = true,
-	},
 	pub_sun_terrace = {
 		userId = -1003,
 		name = "Lido Guide",
-		greeting = "Welcome to Habbo Lido! Try the Ice Cream Machine on the terrace!",
-		servesDrinks = true,
-	},
-	pub_club_massiva = {
-		userId = -1004,
-		name = "DJ Max",
-		greeting = "Welcome to Club Massiva! Type :dance 1-4 to groove on the floor!",
+		greeting = "Welcome to Habbo Lido!",
 		servesDrinks = true,
 	},
 	pub_theatredrome = {
 		userId = -1005,
 		name = "Stage Host",
-		greeting = "Welcome to the Theatredrome! Take a seat or visit the Throne on stage!",
+		greeting = "Welcome to the Theatredrome!",
 		servesDrinks = false,
 	},
 }
 
 local function seedPublicSpaceDecor(self: RoomManagerState)
-	local lounge = self._rooms["pub_welcome_lounge"]
-	if lounge ~= nil then
-		lounge:setRoomStyle(0, "202", "101")
-		-- Prototype reception grouping on the existing candidate map; no thumbnail-derived tiles or coordinates.
-		lounge:placeFurni(nextItemId(self, "pub"), "area_table", 0, "Hotel Staff", 5, 4, 0, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "classic_lamp", 0, "Hotel Staff", 6, 4, 0, true)
-		local fpId = nextItemId(self, "pub")
-		lounge:placeFurni(fpId, "lodge_fireplace", 0, "Hotel Staff", 12, 4, 2, true)
-		lounge:toggleFurniState(0, fpId)
-		lounge:placeFurni(nextItemId(self, "pub"), "cola_machine", 0, "Hotel Staff", 17, 4, 4, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "yucca_plant", 0, "Hotel Staff", 19, 4, 0, true)
-		-- Guest seating area; the reception objects above stay clear of the door and approach.
-		lounge:placeFurni(nextItemId(self, "pub"), "classic_rug_red", 0, "Hotel Staff", 5, 5, 0, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "club_sofa", 0, "Hotel Staff", 5, 5, 2, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "mode_coffee_table", 0, "Hotel Staff", 5, 7, 0, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "plasto_chair_red", 0, "Hotel Staff", 8, 6, 6, true)
-		lounge:placeFurni(nextItemId(self, "pub"), "plasto_chair_blue", 0, "Hotel Staff", 8, 7, 6, true)
-		lounge:spawnNpcBot({
-			userId = -1001,
-			name = "Frank",
-			figure = "1000118001270012900121001",
-			gender = "M",
-			motto = "Bellhop and Welcome Host!",
-			badgeCode = "ADM",
-			x = 8,
-			y = 21,
-			dir = 4,
-			carryItem = "",
-		})
-	end
-
-	local cafe = self._rooms["pub_cafe_ole"]
-	if cafe ~= nil then
-		cafe:setRoomStyle(0, "206", "104")
-		-- Cafe service counter and dispensers on walkable raised floor near the back of the room.
-		cafe:placeFurni(nextItemId(self, "pub"), "yucca_plant", 0, "Hotel Staff", 1, 12, 0, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "samovar", 0, "Hotel Staff", 5, 11, 0, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "cola_machine", 0, "Hotel Staff", 6, 11, 4, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "ice_cream_maker", 0, "Hotel Staff", 7, 11, 4, true)
-		-- Tables and seating are on the main hall and clear of the Samovar approach tile.
-		cafe:placeFurni(nextItemId(self, "pub"), "plasto_round_table", 0, "Hotel Staff", 3, 5, 0, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "plasto_chair_red", 0, "Hotel Staff", 2, 5, 2, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "plasto_chair_blue", 0, "Hotel Staff", 4, 5, 6, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "lodge_table", 0, "Hotel Staff", 8, 5, 0, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "lodge_chair", 0, "Hotel Staff", 7, 5, 2, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "lodge_chair", 0, "Hotel Staff", 10, 5, 6, true)
-		cafe:placeFurni(nextItemId(self, "pub"), "area_sofa", 0, "Hotel Staff", 5, 8, 0, true)
-		cafe:spawnNpcBot({
-			userId = -1002,
-			name = "Barista Chloe",
-			figure = "5000118001270022900221001",
-			gender = "F",
-			motto = "Say 'coffee', 'tea', 'cola' or 'ice cream'!",
-			badgeCode = "SHA",
-			x = 3,
-			y = 6,
-			dir = 4,
-			carryItem = "coffee",
-		})
-	end
-
 	local lido = self._rooms["pub_sun_terrace"]
 	if lido ~= nil then
-		lido:setRoomStyle(0, "204", "112")
-		-- Keep furnishings on the existing connected apron; the separated basin is non-walkable in this prototype.
-		-- The preview does not define water tiles, elevation, or a swimming rule.
-		lido:placeFurni(nextItemId(self, "pub"), "ice_cream_maker", 0, "Hotel Staff", 8, 30, 4, true)
-		lido:placeFurni(nextItemId(self, "pub"), "iced_sofa", 0, "Hotel Staff", 11, 29, 2, true)
-		lido:placeFurni(nextItemId(self, "pub"), "iced_coffee_table", 0, "Hotel Staff", 13, 31, 0, true)
-		lido:placeFurni(nextItemId(self, "pub"), "lodge_bench", 0, "Hotel Staff", 15, 32, 0, true)
-		lido:placeFurni(nextItemId(self, "pub"), "plasto_pod_green", 0, "Hotel Staff", 18, 33, 6, true)
-		lido:placeFurni(nextItemId(self, "pub"), "cola_machine", 0, "Hotel Staff", 20, 34, 4, true)
-		lido:placeFurni(nextItemId(self, "pub"), "yucca_plant", 0, "Hotel Staff", 24, 35, 0, true)
+		-- No seeded furni: the public-room renderer draws only the v7 template, so server-side items were
+		-- invisible obstacles on the original walkable map.
 		lido:spawnNpcBot({
 			userId = -1003,
 			name = "Lido Guide",
@@ -445,57 +358,10 @@ local function seedPublicSpaceDecor(self: RoomManagerState)
 		})
 	end
 
-	local club = self._rooms["pub_club_massiva"]
-	if club ~= nil then
-		club:setRoomStyle(0, "308", "115")
-		local dr1 = nextItemId(self, "pub")
-		local dr2 = nextItemId(self, "pub")
-		local holoId = nextItemId(self, "pub")
-		local tvId = nextItemId(self, "pub")
-		club:placeFurni(dr1, "dragon_lamp", 0, "Hotel Staff", 4, 1, 4, true)
-		club:toggleFurniState(0, dr1)
-		club:placeFurni(dr2, "dragon_lamp", 0, "Hotel Staff", 7, 2, 4, true)
-		club:toggleFurniState(0, dr2)
-		club:placeFurni(holoId, "holo_boy", 0, "Hotel Staff", 5, 3, 0, true)
-		club:toggleFurniState(0, holoId)
-		club:placeFurni(nextItemId(self, "pub"), "holodice", 0, "Hotel Staff", 8, 3, 0, true)
-		club:placeFurni(nextItemId(self, "pub"), "candy_sofa", 0, "Hotel Staff", 10, 5, 2, true)
-		club:placeFurni(nextItemId(self, "pub"), "club_sofa", 0, "Hotel Staff", 12, 8, 0, true)
-		club:placeFurni(nextItemId(self, "pub"), "cola_machine", 0, "Hotel Staff", 16, 6, 4, true)
-		club:placeFurni(tvId, "red_tv", 0, "Hotel Staff", 15, 9, 4, true)
-		club:toggleFurniState(0, tvId)
-		club:spawnNpcBot({
-			userId = -1004,
-			name = "DJ Max",
-			figure = "1000318001270042900321001",
-			gender = "M",
-			motto = "Spinning classic beats at Club Massiva!",
-			badgeCode = "HC2",
-			x = 4,
-			y = 24,
-			dir = 4,
-			carryItem = "",
-		})
-	end
-
 	local theatre = self._rooms["pub_theatredrome"]
 	if theatre ~= nil then
-		theatre:setRoomStyle(0, "208", "107")
-		theatre:placeFurni(nextItemId(self, "pub"), "throne", 0, "Hotel Staff", 10, 8, 4, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "gold_trophy", 0, "Hotel Staff", 12, 9, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "gold_trophy", 0, "Hotel Staff", 14, 9, 0, true)
-		local lc1 = nextItemId(self, "pub")
-		local lc2 = nextItemId(self, "pub")
-		theatre:placeFurni(lc1, "lodge_candle", 0, "Hotel Staff", 3, 13, 0, true)
-		theatre:toggleFurniState(0, lc1)
-		theatre:placeFurni(lc2, "lodge_candle", 0, "Hotel Staff", 6, 13, 0, true)
-		theatre:toggleFurniState(0, lc2)
-		theatre:placeFurni(nextItemId(self, "pub"), "majestic_chair", 0, "Hotel Staff", 5, 15, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "majestic_chair", 0, "Hotel Staff", 7, 15, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "majestic_chair", 0, "Hotel Staff", 9, 15, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "majestic_chair", 0, "Hotel Staff", 11, 15, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "mode_sofa", 0, "Hotel Staff", 11, 7, 0, true)
-		theatre:placeFurni(nextItemId(self, "pub"), "mode_sofa", 0, "Hotel Staff", 8, 7, 0, true)
+		-- No seeded furni: the public-room renderer draws only the v7 template, so server-side items were
+		-- invisible obstacles on the original walkable map.
 		theatre:spawnNpcBot({
 			userId = -1005,
 			name = "Stage Host",
@@ -555,8 +421,10 @@ function RoomManager.new(
 		_rateLimiter = limiter,
 		_rooms = {},
 		_roomOrder = {},
+		-- Only for callers that pass startInHotelView = false/nil (the test suite). The live server
+		-- (Main.server) logs everyone in to the Hotel View, as v7 does.
+		_defaultRoomId = "pub_theatredrome",
 		_players = {},
-		_defaultRoomId = "pub_welcome_lounge",
 		_nextPrivateRoomSeq = 1,
 		_nextItemSeq = 1000,
 		_lastHeartbeatAt = 0,
@@ -674,32 +542,12 @@ function RoomManager.new(
 
 	setmetatable(self :: any, RoomManager)
 
-	-- Current public-room prototypes; names, seed content and historical mappings remain unverified.
-	RoomManager.createRoomFromModel(
-		self,
-		"pub_welcome_lounge",
-		"Welcome Lounge",
-		"Warm reception and lounge prototype; map and historical room identity are unverified.",
-		0,
-		"Hotel Staff",
-		"public_welcome_lounge",
-		50
-	)
-	RoomManager.createRoomFromModel(
-		self,
-		"pub_cafe_ole",
-		"Cafe Ole",
-		"Cafe seating and service-counter prototype; map and historical room identity are unverified.",
-		0,
-		"Hotel Staff",
-		"public_cafe",
-		35
-	)
+	-- Public rooms: the 7 rooms whose v7 room cast and original server model both exist.
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_sun_terrace",
 		"Habbo Lido",
-		"Garden poolside prototype; water movement, map and historical room identity are unverified.",
+		"Lido pool deck with changing booths. Source: pool_a template from hh_room_pool.cct.",
 		0,
 		"Hotel Staff",
 		"public_terrace",
@@ -707,19 +555,9 @@ function RoomManager.new(
 	)
 	RoomManager.createRoomFromModel(
 		self,
-		"pub_club_massiva",
-		"Club Massiva",
-		"Dark dance-lounge prototype; map and historical room identity are unverified.",
-		0,
-		"Hotel Staff",
-		"public_club_massiva",
-		40
-	)
-	RoomManager.createRoomFromModel(
-		self,
 		"pub_theatredrome",
 		"Theatredrome",
-		"Auditorium and stage prototype; map and historical room identity are unverified.",
+		"Auditorium with a stage. Source: theater template from hh_room_theater.cct.",
 		0,
 		"Hotel Staff",
 		"public_theatredrome",
@@ -728,8 +566,8 @@ function RoomManager.new(
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_pool_b",
-		"Rooftop Rumble",
-		"Upper pool level with elevator, diving platforms and FUSE screen. Source: pool_b template from hh_room_pool.cct.",
+		"Lido B",
+		"Lido deep end with the diving tower and FUSE screen. Source: pool_b template from hh_room_pool.cct.",
 		0,
 		"Hotel Staff",
 		"public_pool_b",
@@ -737,18 +575,8 @@ function RoomManager.new(
 	)
 	RoomManager.createRoomFromModel(
 		self,
-		"pub_pool_tower",
-		"Diving Tower",
-		"Diving tower platform. Source: pool_tower template from hh_room_pool.cct.",
-		0,
-		"Hotel Staff",
-		"public_pool_tower",
-		20
-	)
-	RoomManager.createRoomFromModel(
-		self,
 		"pub_park_a",
-		"Park",
+		"The Park",
 		"Main park area with buses and kiosks. Source: park_a template from hh_room_park.cct.",
 		0,
 		"Hotel Staff",
@@ -758,8 +586,8 @@ function RoomManager.new(
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_park_b",
-		"Duck Pond",
-		"Secondary park area. Source: park_b template from hh_room_park.cct.",
+		"The Infobus",
+		"Inside the park bus. Source: park_b template from hh_room_park.cct.",
 		0,
 		"Hotel Staff",
 		"public_park_b",
@@ -768,8 +596,8 @@ function RoomManager.new(
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_terrace_md",
-		"Sun Terrace",
-		"Terrace with waterfalls, curtains, and clouds. Source: md_a template from hh_room_terrace.cct.",
+		"Rooftop Rumble",
+		"Rooftop pool with the Wobble Squabble bridge and waterfalls. Source: md_a template from hh_room_terrace.cct.",
 		0,
 		"Hotel Staff",
 		"public_sun_terrace",
@@ -778,7 +606,7 @@ function RoomManager.new(
 	RoomManager.createRoomFromModel(
 		self,
 		"pub_cinema",
-		"Habbo Cinema",
+		"Cinema",
 		"Cinema with screen and fountain. Source: cinema_a template from hh_room_cinema.cct.",
 		0,
 		"Hotel Staff",

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Assets = Shared:WaitForChild("Assets")
 
 local SpriteCodec = require(Shared.Assets.SpriteCodec)
+local PublicRoomProjection = require(Shared.Isometric.PublicRoomProjection)
 
 type SpriteEntry = { w: number, h: number, regX: number, regY: number, data: string }
 type ElementEntry = {
@@ -35,11 +36,20 @@ type RoomPack = {
 	rect: { number }?,
 }
 
+-- One drawn template sprite, kept for the per-frame locZ sort that interleaves avatars.
+export type DepthItem = {
+	label: ImageLabel,
+	locZ: number,
+	order: number,
+}
+
 export type PublicRoomRendererInstance = {
 	load: (self: PublicRoomRendererInstance, stage: Frame, zoom: number) -> (),
 	clear: (self: PublicRoomRendererInstance) -> (),
 	getStageSize: (self: PublicRoomRendererInstance) -> (number, number),
-	getAvatarOffset: (self: PublicRoomRendererInstance) -> (number, number),
+	getProjection: (self: PublicRoomRendererInstance) -> PublicRoomProjection.Projection?,
+	getDepthItems: (self: PublicRoomRendererInstance) -> { DepthItem },
+	setHiliterTile: (self: PublicRoomRendererInstance, x: number?, y: number?, h: number?) -> (),
 }
 
 type DecodedSprite = {
@@ -55,6 +65,11 @@ type RendererState = {
 	_packs: { RoomPack },
 	_sprites: { [string]: DecodedSprite },
 	_imageLabels: { ImageLabel },
+	_depthItems: { DepthItem },
+	_hiliter: ImageLabel?,
+	_hiliterSprite: DecodedSprite?,
+	_zoom: number,
+	_projection: PublicRoomProjection.Projection?,
 	_stageW: number,
 	_stageH: number,
 }
@@ -62,7 +77,6 @@ type RendererState = {
 local MODEL_TO_PACKS: { [string]: { string } } = {
 	public_terrace = { "PublicRoom_pool_a" },
 	public_pool_b = { "PublicRoom_pool_b" },
-	public_pool_tower = { "PublicRoom_pool_tower" },
 	public_park_a = { "PublicRoom_park_a" },
 	public_park_b = { "PublicRoom_park_b" },
 	public_sun_terrace = { "PublicRoom_terrace" },
@@ -127,10 +141,25 @@ function PublicRoomRenderer.new(modelId: string): PublicRoomRendererInstance?
 		return nil
 	end
 
+	-- Room Geometry Class is defined from the first template's roomdata; the rect offset moves
+	-- template coordinates onto the stage frame the same way load() places the sprites.
+	local first = packs[1]
+	local firstRect = first.rect
+	local projection = PublicRoomProjection.new(
+		first.roomdata,
+		if firstRect then -firstRect[1] else 0,
+		if firstRect then -firstRect[2] else 0
+	)
+
 	local self: RendererState = {
 		_packs = packs,
 		_sprites = {},
 		_imageLabels = {},
+		_depthItems = {},
+		_hiliter = nil,
+		_hiliterSprite = nil,
+		_zoom = 1,
+		_projection = projection,
 		_stageW = 0,
 		_stageH = 0,
 	}
@@ -140,6 +169,8 @@ end
 
 function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number)
 	PublicRoomRenderer.clear(self)
+	self._zoom = zoom
+	local order = 0
 
 	for _, pack in ipairs(self._packs) do
 		for spriteName, spriteEntry in pack.sprites do
@@ -170,7 +201,12 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 				continue
 			end
 
-			if el.active == 0 and el.ink ~= 7 then
+			-- Room Hiliter Class moves the template's `hiliter` sprite to the hovered tile
+			-- (getScreenCoordinate of getWorldCoordinate(mouse)). `active` only decides whether a sprite
+			-- takes mouse events (the hiliter forwards them in redirectEvent), so md_a's active=0 hiliter
+			-- is still the room's hover tile.
+			local isHiliter = el.id == "hiliter"
+			if el.active == 0 and el.ink ~= 7 and not isHiliter then
 				continue
 			end
 			if el.ink == 7 then
@@ -216,6 +252,14 @@ function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number
 
 			img.Parent = stage
 			table.insert(self._imageLabels, img)
+			order += 1
+			table.insert(self._depthItems, { label = img, locZ = el.locZ, order = order })
+			if isHiliter and self._hiliter == nil then
+				-- Hidden until a tile is hovered (Room Hiliter Class parks it at -10000 when no tile is hit).
+				img.Visible = false
+				self._hiliter = img
+				self._hiliterSprite = sprite
+			end
 		end
 	end
 end
@@ -224,16 +268,32 @@ function PublicRoomRenderer.getStageSize(self: RendererState): (number, number)
 	return self._stageW, self._stageH
 end
 
-function PublicRoomRenderer.getAvatarOffset(self: RendererState): (number, number)
-	local pack = self._packs[1]
-	if pack == nil then
-		return 0, 0
+function PublicRoomRenderer.getProjection(self: RendererState): PublicRoomProjection.Projection?
+	return self._projection
+end
+
+function PublicRoomRenderer.getDepthItems(self: RendererState): { DepthItem }
+	return self._depthItems
+end
+
+-- Room Hiliter Class.update: sprite loc = integer(getScreenCoordinate(x, y, h)); the member's
+-- regpoint then places the diamond.
+function PublicRoomRenderer.setHiliterTile(self: RendererState, x: number?, y: number?, h: number?)
+	local img = self._hiliter
+	local sprite = self._hiliterSprite
+	local proj = self._projection
+	if img == nil or sprite == nil then
+		return
 	end
-	local rd = pack.roomdata
-	local rect = pack.rect
-	local offsetX = (rd.offsetx or 0) + (if rect then -rect[1] else 0)
-	local offsetY = (rd.offsety or 0) + (if rect then -rect[2] else 0)
-	return offsetX, offsetY
+	if x == nil or y == nil or h == nil or proj == nil then
+		img.Visible = false
+		return
+	end
+	local int = PublicRoomProjection.lingoInteger
+	local locH, locV = PublicRoomProjection.screen(proj, x, y, h)
+	local zoom = self._zoom
+	img.Position = UDim2.fromOffset((int(locH) - sprite.regX) * zoom, (int(locV) - sprite.regY) * zoom)
+	img.Visible = true
 end
 
 function PublicRoomRenderer.clear(self: RendererState)
@@ -241,6 +301,9 @@ function PublicRoomRenderer.clear(self: RendererState)
 		img:Destroy()
 	end
 	table.clear(self._imageLabels)
+	table.clear(self._depthItems)
+	self._hiliter = nil
+	self._hiliterSprite = nil
 
 	for _, sprite in self._sprites do
 		if sprite.editableImage ~= nil then

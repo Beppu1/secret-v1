@@ -16,6 +16,7 @@ local FigureCodec = require(Shared.Avatar.FigureCodec)
 local AvatarAnimator = require(Shared.Avatar.AvatarAnimator)
 local IsoCoord = require(Shared.Isometric.IsoCoord)
 local DepthSortEngine = require(Shared.Isometric.DepthSortEngine)
+local PublicRoomProjection = require(Shared.Isometric.PublicRoomProjection)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 
 export type AvatarStateData = {
@@ -99,8 +100,10 @@ type AvatarViewState = {
 	},
 	_lastStageX: number,
 	_lastStageY: number,
-	_stageOffX: number,
-	_stageOffY: number,
+	-- Public rooms: the template's Room Geometry Class projection and the people atlas it selects
+	-- (`avatars_small` for `sh`, `avatars` for `h`). nil in private rooms.
+	_proj: PublicRoomProjection.Projection?,
+	_atlas: string,
 }
 
 export type AvatarViewInstance = {
@@ -147,11 +150,12 @@ export type AvatarViewInstance = {
 	applyUpdate: (self: AvatarViewInstance, packet: any) -> (),
 	setSelected: (self: AvatarViewInstance, isSelected: boolean) -> (),
 	update: (self: AvatarViewInstance, nowSec: number, dt: number) -> (),
-	render: (self: AvatarViewInstance, zoom: number, baseZIndex: number) -> (),
+	render: (self: AvatarViewInstance, zoom: number, baseZIndex: number, shadowZIndex: number?) -> (),
 	hitTestStage: (self: AvatarViewInstance, stageX: number, stageY: number) -> boolean,
 	getShirtRgb: (self: AvatarViewInstance) -> { number },
 	getStageHeadPosition: (self: AvatarViewInstance) -> (number, number),
-	setStageOffset: (self: AvatarViewInstance, offX: number, offY: number) -> (),
+	setPublicProjection: (self: AvatarViewInstance, proj: PublicRoomProjection.Projection?) -> (),
+	getPublicLocZ: (self: AvatarViewInstance) -> number?,
 	destroy: (self: AvatarViewInstance) -> (),
 }
 
@@ -279,17 +283,26 @@ function AvatarView.new(stage: Frame, data: AvatarStateData): AvatarViewInstance
 		_palette = palette,
 		_lastStageX = 0,
 		_lastStageY = 0,
-		_stageOffX = 0,
-		_stageOffY = 0,
+		_proj = nil,
+		_atlas = "avatars",
 	}
 
 	setmetatable(self :: any, AvatarView)
 	return (self :: any) :: AvatarViewInstance
 end
 
-function AvatarView.setStageOffset(self: AvatarViewState, offX: number, offY: number)
-	self._stageOffX = offX
-	self._stageOffY = offY
+function AvatarView.setPublicProjection(self: AvatarViewState, proj: PublicRoomProjection.Projection?)
+	self._proj = proj
+	self._atlas = if proj ~= nil and proj.peopleSize == "sh" then "avatars_small" else "avatars"
+end
+
+-- Human Class EX.render: pSprite.locZ = pScreenLoc[3] + tOffZ (screen locZ interpolates while walking).
+function AvatarView.getPublicLocZ(self: AvatarViewState): number?
+	local proj = self._proj
+	if proj == nil then
+		return nil
+	end
+	return PublicRoomProjection.avatarLocZ(proj, self.renderX, self.renderY, self.renderZ)
 end
 
 function AvatarView.startStep(
@@ -478,6 +491,10 @@ local function partTint(self: AvatarViewState, part: string): Color3?
 end
 
 local function partModel(self: AvatarViewState, part: string): string
+	-- Human Class EX: small figures (pXFactor < 33) always draw face model 001.
+	if part == "fc" and self._atlas == "avatars_small" then
+		return "001"
+	end
 	-- Every body part takes the model its set assigns (hd sets: ey/fc/bd/lh/rh, ch sets: ls/rs).
 	local model = (self._models :: any)[part]
 	return if type(model) == "string" then model else "001"
@@ -488,6 +505,7 @@ local function resolveAvatarSpriteKey(
 	part: string,
 	frame: AvatarAnimator.AnimatorFrameOutput
 ): string?
+	local atlas = self._atlas
 	local model = partModel(self, part)
 	local bodyDir = frame.bodyDir % 8
 	local headDir = frame.headDir % 8
@@ -500,7 +518,12 @@ local function resolveAvatarSpriteKey(
 		if frame.posture == "sit" then
 			local sitDir = (math.floor(bodyDir / 2) * 2) % 8
 			local sdFlipDir = Constants.FLIP_DIRECTION_MAP[sitDir] or 0
-			return string.format("sit_sd_001_%d_0", sdFlipDir)
+			local sitKey = string.format("sit_sd_001_%d_0", sdFlipDir)
+			-- hh_people_small has no sh_sit_sd member, so small sitters have no shadow (castNum 0).
+			if RealV7SpriteCache.getRect(atlas, sitKey) == nil then
+				return nil
+			end
+			return sitKey
 		end
 		return "std_sd_001_0_0"
 	end
@@ -512,11 +535,11 @@ local function resolveAvatarSpriteKey(
 		local riModel = CARRY_MODEL_BY_ITEM[string.lower(self.carryItem)] or "006"
 		local riAct = if self._drinkTimer > 0 then "drk" else "crr"
 		local riKey = string.format("%s_ri_%s_%d_0", riAct, riModel, bodyDir)
-		if RealV7SpriteCache.getRect("avatars", riKey) ~= nil then
+		if RealV7SpriteCache.getRect(atlas, riKey) ~= nil then
 			return riKey
 		end
 		local fbKey = string.format("%s_ri_006_%d_0", riAct, bodyDir)
-		if RealV7SpriteCache.getRect("avatars", fbKey) ~= nil then
+		if RealV7SpriteCache.getRect(atlas, fbKey) ~= nil then
 			return fbKey
 		end
 		return nil
@@ -593,18 +616,27 @@ local function resolveAvatarSpriteKey(
 	end
 
 	local exact = string.format("%s_%s_%s_%d_%d", act, part, model, dir, frm)
-	if RealV7SpriteCache.getRect("avatars", exact) ~= nil then
+	if RealV7SpriteCache.getRect(atlas, exact) ~= nil then
 		return exact
 	end
 	local fb0 = string.format("%s_%s_%s_%d_0", act, part, model, dir)
-	if RealV7SpriteCache.getRect("avatars", fb0) ~= nil then
+	if RealV7SpriteCache.getRect(atlas, fb0) ~= nil then
 		return fb0
 	end
 	local stdKey = string.format("std_%s_%s_%d_0", part, model, dir)
-	if RealV7SpriteCache.getRect("avatars", stdKey) ~= nil then
+	if RealV7SpriteCache.getRect(atlas, stdKey) ~= nil then
 		return stdKey
 	end
 	return nil
+end
+
+-- 1 for `h` figures, 0.5 for `sh` (public rooms with factorx 32).
+local function figureScale(self: AvatarViewState): number
+	local proj = self._proj
+	if proj ~= nil then
+		return proj.factorX / 64
+	end
+	return 1
 end
 
 local function computeDanceOffset(frame: AvatarAnimator.AnimatorFrameOutput): (number, number)
@@ -627,19 +659,41 @@ local function computeDanceOffset(frame: AvatarAnimator.AnimatorFrameOutput): (n
 	return if f == 1 then -1 elseif f == 3 then 1 else 0, if f % 2 == 1 then -2 else 0
 end
 
-function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: number)
-	local sx, sy = IsoCoord.gridToStage(self.renderX, self.renderY, self.renderZ)
-	sx = sx + self._stageOffX
-	sy = sy + self._stageOffY
-	self._lastStageX = sx
-	self._lastStageY = sy
+-- Key direction of an atlas sprite (`act_part_model_dir_frame`).
+local function keyDir(spriteKey: string): number?
+	local d = string.match(spriteKey, "_(%d)_%d+$")
+	return if d ~= nil then tonumber(d) else nil
+end
 
+function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: number, shadowZIndex: number?)
 	local frame = self._animator:getSnapshot()
 	local danceOffX, danceOffY = computeDanceOffset(frame)
-	local footX = sx + danceOffX
-	-- Canonical V7 Human Class EX reg-Y offset (-10 std/sit, -8 lay): Human Class EX.ls:172
-	local regYOff = if frame.posture == "lay" then Constants.AVATAR_LAY_REG_Y_OFFSET else Constants.AVATAR_STD_REG_Y_OFFSET
-	local footY = sy + regYOff + danceOffY
+	local proj = self._proj
+	local atlas = self._atlas
+	local footX: number
+	local footY: number
+	if proj ~= nil then
+		-- Public rooms (Human Class EX): sprite loc = getScreenCoordinate(x, y, h) of the template's
+		-- Room Geometry; parts land at the foot point avatarRoot() derives from the canvas regpoint,
+		-- pLocFix (-1, 2) and the -10 part offset.
+		local int = PublicRoomProjection.lingoInteger
+		local locH, locV = PublicRoomProjection.screen(proj, self.renderX, self.renderY, self.renderZ)
+		local rootX, rootY = PublicRoomProjection.avatarRoot(proj, int(locH), int(locV))
+		self._lastStageX = rootX
+		self._lastStageY = rootY
+		footX = rootX + danceOffX
+		footY = rootY + danceOffY
+	else
+		local sx, sy = IsoCoord.gridToStage(self.renderX, self.renderY, self.renderZ)
+		self._lastStageX = sx
+		self._lastStageY = sy
+		footX = sx + danceOffX
+		-- Canonical V7 Human Class EX reg-Y offset (-10 std/sit, -8 lay): Human Class EX.ls:172
+		local regYOff = if frame.posture == "lay" then Constants.AVATAR_LAY_REG_Y_OFFSET else Constants.AVATAR_STD_REG_Y_OFFSET
+		footY = sy + regYOff + danceOffY
+	end
+	-- Human Class EX flips the whole figure (and its shadow sprite) for dirs 4..6.
+	local bodyFlipped = (frame.bodyDir % 8) >= 4 and (frame.bodyDir % 8) <= 6
 
 	self._root.Position = UDim2.fromOffset(math.round(footX * zoom), math.round(footY * zoom))
 
@@ -668,21 +722,45 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 			img.Visible = false
 		else
 			local tint = partTint(self, part)
-			local rect = RealV7SpriteCache.getRect("avatars", spriteKey)
-			if rect ~= nil then
+			local rect = RealV7SpriteCache.getRect(atlas, spriteKey)
+			if rect ~= nil and proj ~= nil and part == "sd" then
+				-- The shadow is its own sprite at the figure's loc (+ pShadowFix = factorx when flipped),
+				-- outside the canvas, so pLocFix does not move it. Relative to the foot point:
+				-- unflipped left = -ax + 1, flipped left = ax - w + 1, top = -ay - 2.
+				local mirrorShadow = if frame.posture == "sit" then flipSitSd else bodyFlipped
+				if mirrorShadow then
+					RealV7SpriteCache.applySpriteMirrored(img, atlas, spriteKey, tint)
+				else
+					RealV7SpriteCache.applySprite(img, atlas, spriteKey, tint)
+				end
+				local left = if mirrorShadow then rect.ax - rect.w + 1 else -rect.ax + 1
+				img.Position = UDim2.fromOffset(math.round((left - danceOffX) * zoom), math.round((-rect.ay - 2 - danceOffY) * zoom))
+				img.Size = UDim2.fromOffset(math.round(rect.w * zoom), math.round(rect.h * zoom))
+				img.ZIndex = shadowZIndex or baseZIndex
+				img.Visible = true
+			elseif rect ~= nil then
 				local extraY = if part == "ey" then frame.eyeYFix else 0
+				-- Large atlas mirrored keys (dirs 4..6) were anchored 2px right of Human Class EX's
+				-- mirrored canvas (x1 - regX - 31 vs - 33); the small atlas is built exact.
+				local flipFixX = 0
+				if proj ~= nil and atlas == "avatars" then
+					local d = keyDir(spriteKey)
+					if d ~= nil and d >= 4 and d <= 6 then
+						flipFixX = 2
+					end
+				end
 				local mirrorPart = flipLay or (part == "sd" and flipSitSd)
 				if mirrorPart then
-					RealV7SpriteCache.applySpriteMirrored(img, "avatars", spriteKey, tint)
+					RealV7SpriteCache.applySpriteMirrored(img, atlas, spriteKey, tint)
 					local mirroredAx = rect.w - rect.ax
 					img.Position = UDim2.fromOffset(
 						math.round(-mirroredAx * zoom),
 						math.round((-rect.ay + extraY) * zoom)
 					)
 				else
-					RealV7SpriteCache.applySprite(img, "avatars", spriteKey, tint)
+					RealV7SpriteCache.applySprite(img, atlas, spriteKey, tint)
 					img.Position = UDim2.fromOffset(
-						math.round(-rect.ax * zoom),
+						math.round((-rect.ax + flipFixX) * zoom),
 						math.round((-rect.ay + extraY) * zoom)
 					)
 				end
@@ -695,7 +773,9 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 		end
 	end
 
-	local headTopY = if frame.posture == "sit" then -74 else if frame.posture == "lay" then -44 else -92
+	-- Small figures (factorx 32) are half height; the head-top offsets below scale with them (approximate).
+	local figScale = figureScale(self)
+	local headTopY = (if frame.posture == "sit" then -74 else if frame.posture == "lay" then -44 else -92) * figScale
 
 	-- 2005 Human Class EX.ls sleeps via closed `eyb` eyes (no modern floating GothamBold Zzz text)
 	self._zzzLabel.Visible = false
@@ -736,21 +816,15 @@ end
 function AvatarView.hitTestStage(self: AvatarViewState, stageX: number, stageY: number): boolean
 	-- Posture-aware silhouette hitbox so laying/seated avatars match their exact visual bounds
 	-- without blocking clicks on adjacent floor tiles or avatars behind them!
+	local k = figureScale(self)
+	local dx = stageX - self._lastStageX
+	local dy = stageY - self._lastStageY
 	if self.action == "lay" then
-		return stageX >= (self._lastStageX - 32)
-			and stageX <= (self._lastStageX + 32)
-			and stageY >= (self._lastStageY - 48)
-			and stageY <= (self._lastStageY + 8)
+		return dx >= -32 * k and dx <= 32 * k and dy >= -48 * k and dy <= 8 * k
 	elseif self.action == "sit" then
-		return stageX >= (self._lastStageX - 16)
-			and stageX <= (self._lastStageX + 16)
-			and stageY >= (self._lastStageY - 74)
-			and stageY <= (self._lastStageY + 4)
+		return dx >= -16 * k and dx <= 16 * k and dy >= -74 * k and dy <= 4 * k
 	end
-	return stageX >= (self._lastStageX - 14)
-		and stageX <= (self._lastStageX + 14)
-		and stageY >= (self._lastStageY - 88)
-		and stageY <= (self._lastStageY + 4)
+	return dx >= -14 * k and dx <= 14 * k and dy >= -88 * k and dy <= 4 * k
 end
 
 function AvatarView.getShirtRgb(self: AvatarViewState): { number }
@@ -758,7 +832,7 @@ function AvatarView.getShirtRgb(self: AvatarViewState): { number }
 end
 
 function AvatarView.getStageHeadPosition(self: AvatarViewState): (number, number)
-	local headOffY = if self.action == "lay" then -48 elseif self.action == "sit" then -76 else -94
+	local headOffY = (if self.action == "lay" then -48 elseif self.action == "sit" then -76 else -94) * figureScale(self)
 	return self._lastStageX, self._lastStageY + headOffY
 end
 

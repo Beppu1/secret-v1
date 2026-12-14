@@ -23,6 +23,7 @@ local FloorWallView = require(script.Parent.FloorWallView)
 local FurniView = require(script.Parent.FurniView)
 local AvatarView = require(script.Parent.Parent.Avatar.AvatarView)
 local PublicRoomRenderer = require(script.Parent.PublicRoomRenderer)
+local PublicRoomProjection = require(Shared.Isometric.PublicRoomProjection)
 
 export type PlacementGhostState = {
 	mode: "place" | "move",
@@ -101,8 +102,7 @@ type RendererState = {
 	_ghostView: FurniView.FurniViewInstance?,
 	_publicRenderer: PublicRoomRenderer.PublicRoomRendererInstance?,
 	_isPublicRoom: boolean,
-	_publicAvatarOffX: number,
-	_publicAvatarOffY: number,
+	_publicProjection: PublicRoomProjection.Projection?,
 }
 
 local RoomRenderer = {}
@@ -147,8 +147,7 @@ function RoomRenderer.new(viewport: Frame, camera: any): RoomRendererInstance
 		_ghostView = nil,
 		_publicRenderer = nil,
 		_isPublicRoom = false,
-		_publicAvatarOffX = 0,
-		_publicAvatarOffY = 0,
+		_publicProjection = nil,
 	}
 
 	setmetatable(self :: any, RoomRenderer)
@@ -175,6 +174,7 @@ function RoomRenderer.clearRoom(self: RendererState)
 		self._publicRenderer = nil
 	end
 	self._isPublicRoom = false
+	self._publicProjection = nil
 
 	RoomRenderer.clearPlacementGhost(self)
 	for _, av in self._avatars do
@@ -204,6 +204,22 @@ function RoomRenderer.clearRoom(self: RendererState)
 	self._selectedFurniId = nil
 end
 
+-- Public rooms are one fixed-size template stage, centred in the viewport. The camera origin is
+-- kept equal to the stage position so screenToStage / stageToScreen (tile picking, avatar
+-- clicks, chat bubbles) use the same transform the sprites are drawn with.
+local function centerPublicStage(self: RendererState, vpSize: Vector2)
+	local pub = self._publicRenderer
+	if pub == nil then
+		return
+	end
+	local zoom = self._camera.zoom
+	local stageW, stageH = pub:getStageSize()
+	self._stage.Size = UDim2.fromOffset(stageW * zoom, stageH * zoom)
+	self._camera.originX = math.floor((vpSize.X - stageW * zoom) / 2)
+	self._camera.originY = math.floor((vpSize.Y - stageH * zoom) / 2)
+	self._camera:applyToStage(self._stage)
+end
+
 function RoomRenderer.setVisible(self: RendererState, visible: boolean)
 	self._stage.Visible = visible
 end
@@ -216,18 +232,13 @@ function RoomRenderer.loadRoom(self: RendererState, snapshot: any)
 		if pubRenderer ~= nil then
 			self._publicRenderer = pubRenderer
 			self._isPublicRoom = true
-			local zoom = self._camera.zoom
-			pubRenderer:load(self._stage, zoom)
-			local stageW, stageH = pubRenderer:getStageSize()
-			self._stage.Size = UDim2.fromOffset(stageW * zoom, stageH * zoom)
+			self._publicProjection = pubRenderer:getProjection()
+			pubRenderer:load(self._stage, self._camera.zoom)
 			local vpSize = self._viewport.AbsoluteSize
 			if vpSize.X <= 0 or vpSize.Y <= 0 then
 				vpSize = Vector2.new(1280, 720)
 			end
-			self._stage.Position = UDim2.fromOffset(
-				math.floor((vpSize.X - stageW * zoom) / 2),
-				math.floor((vpSize.Y - stageH * zoom) / 2)
-			)
+			centerPublicStage(self, vpSize)
 
 			-- Parse heightmap for public rooms so avatars can walk and depth-sort
 			if type(snapshot.heightmap) == "string" and snapshot.heightmap ~= "" then
@@ -251,10 +262,6 @@ function RoomRenderer.loadRoom(self: RendererState, snapshot: any)
 					end
 				end
 			end
-
-			local offX, offY = pubRenderer:getAvatarOffset()
-			self._publicAvatarOffX = offX
-			self._publicAvatarOffY = offY
 
 			if type(snapshot.avatars) == "table" then
 				for _, avData in snapshot.avatars do
@@ -325,12 +332,7 @@ function RoomRenderer.toggleZoom(self: RendererState): number
 	self._camera:applyToStage(self._stage)
 	if self._isPublicRoom and self._publicRenderer ~= nil then
 		self._publicRenderer:load(self._stage, nextZoom)
-		local stageW, stageH = self._publicRenderer:getStageSize()
-		self._stage.Size = UDim2.fromOffset(stageW * nextZoom, stageH * nextZoom)
-		self._stage.Position = UDim2.fromOffset(
-			math.floor((vpSize.X - stageW * nextZoom) / 2),
-			math.floor((vpSize.Y - stageH * nextZoom) / 2)
-		)
+		centerPublicStage(self, vpSize)
 	elseif self._geometry ~= nil then
 		self._floorWallView:build(self._geometry, self._camera.zoom, self._wallId, self._floorId)
 	end
@@ -343,12 +345,7 @@ function RoomRenderer.onViewportResized(self: RendererState)
 		return
 	end
 	if self._isPublicRoom and self._publicRenderer ~= nil then
-		local zoom = self._camera.zoom
-		local stageW, stageH = self._publicRenderer:getStageSize()
-		self._stage.Position = UDim2.fromOffset(
-			math.floor((vpSize.X - stageW * zoom) / 2),
-			math.floor((vpSize.Y - stageH * zoom) / 2)
-		)
+		centerPublicStage(self, vpSize)
 		return
 	end
 	if self._geometry == nil then
@@ -366,8 +363,8 @@ function RoomRenderer.addAvatar(self: RendererState, avatarData: any)
 		self._avatarCount = math.max(0, self._avatarCount - 1)
 	end
 	local view = AvatarView.new(self._stage, avatarData)
-	if self._isPublicRoom then
-		view:setStageOffset(self._publicAvatarOffX, self._publicAvatarOffY)
+	if self._isPublicRoom and self._publicProjection ~= nil then
+		view:setPublicProjection(self._publicProjection)
 	end
 	self._avatars[avatarData.userId] = view
 	self._avatarCount += 1
@@ -679,6 +676,14 @@ function RoomRenderer.pickTileAtScreen(self: RendererState, screenX: number, scr
 		return nil, nil
 	end
 	local stageX, stageY = RoomRenderer.screenToStage(self, screenX, screenY)
+	local proj = self._publicProjection
+	if self._isPublicRoom and proj ~= nil then
+		-- Room Geometry Class.getWorldCoordinate on the template's projection.
+		local tx, ty = PublicRoomProjection.world(proj, function(x: number, y: number): number?
+			return hm:getHeight(x, y)
+		end, stageX, stageY)
+		return tx, ty
+	end
 	local stairTiles = self._stairTiles
 
 	-- Top-to-bottom elevation pick: higher elevations always win over lower stairs/floors,
@@ -765,13 +770,97 @@ function RoomRenderer.getAvatarCount(self: RendererState): number
 	return self._avatarCount
 end
 
+type PublicDepthEntry = {
+	locZ: number,
+	kind: number, -- 0 = template sprite, 1 = avatar sprite (avatars take later sprite channels)
+	order: number,
+	label: ImageLabel?,
+	avatar: AvatarView.AvatarViewInstance?,
+	isShadow: boolean,
+}
+
+local function publicDepthLess(a: PublicDepthEntry, b: PublicDepthEntry): boolean
+	if a.locZ ~= b.locZ then
+		return a.locZ < b.locZ
+	end
+	if a.kind ~= b.kind then
+		return a.kind < b.kind
+	end
+	if a.order ~= b.order then
+		return a.order < b.order
+	end
+	-- An avatar's shadow (locZ - 3) never ties its own figure; this only keeps the sort strict.
+	return a.isShadow and not b.isShadow
+end
+
+-- Public rooms draw like Director's score: every template sprite and every avatar sprite is
+-- ordered by locZ (template locZ; Human Class EX figure = screen locZ + tOffZ, shadow = figure - 3).
+-- The order becomes dense ZIndex values from the backdrop band up, so the template's high locZ
+-- values (up to 1,000,000) never reach the overlay / UI bands.
+local function renderPublicRoom(self: RendererState, nowSec: number, dt: number)
+	local pub = self._publicRenderer
+	local hm = self._heightmap
+
+	if pub ~= nil then
+		local hx, hy = self._hoverX, self._hoverY
+		local h: number? = nil
+		if hx ~= nil and hy ~= nil and hm ~= nil then
+			h = hm:getHeight(hx, hy)
+		end
+		pub:setHiliterTile(hx, hy, h)
+	end
+
+	local entries: { PublicDepthEntry } = {}
+	if pub ~= nil then
+		for _, item in pub:getDepthItems() do
+			table.insert(entries, { locZ = item.locZ, kind = 0, order = item.order, label = item.label, avatar = nil, isShadow = false })
+		end
+	end
+	for userId, av in self._avatars do
+		av:update(nowSec, dt)
+		local locZ = av:getPublicLocZ() or 0
+		table.insert(entries, { locZ = locZ, kind = 1, order = userId, label = nil, avatar = av, isShadow = false })
+		table.insert(entries, { locZ = locZ - 3, kind = 1, order = userId, label = nil, avatar = av, isShadow = true })
+	end
+	table.sort(entries, publicDepthLess)
+
+	local bodyZ: { [any]: number } = {}
+	local shadowZ: { [any]: number } = {}
+	local z = Constants.Z_BANDS.BACKDROP_MIN
+	for _, e in entries do
+		local label = e.label
+		local av = e.avatar
+		if label ~= nil then
+			if label.ZIndex ~= z then
+				label.ZIndex = z
+			end
+			z += 1
+		elseif av ~= nil and e.isShadow then
+			shadowZ[av] = z
+			z += 1
+		elseif av ~= nil then
+			bodyZ[av] = z
+			z += Constants.Z_BANDS.ENTITY_STRIDE
+		end
+	end
+
+	local zoom = self._camera.zoom
+	for _, av in self._avatars do
+		av:render(zoom, bodyZ[av] or Constants.Z_BANDS.BACKDROP_MIN, shadowZ[av])
+	end
+end
+
 function RoomRenderer.updateAndRender(self: RendererState, nowSec: number, dt: number)
 	local hm = self._heightmap
-	if hm == nil and not self._isPublicRoom then
+	if self._isPublicRoom then
+		renderPublicRoom(self, nowSec, dt)
+		return
+	end
+	if hm == nil then
 		return
 	end
 
-	if not self._isPublicRoom then
+	do
 		self._camera:applyToStage(self._stage)
 
 		-- Classic 2:1 diamond hover hiliter (lifts +0.25 z = -8px on stairs so it sits flush on stair treads)

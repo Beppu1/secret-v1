@@ -13,6 +13,7 @@ local PublicRoomSourceEvidence = require("../src/shared/Config/PublicRoomSourceE
 local RoomStyles = require("../src/shared/Config/RoomStyles")
 local AchievementsAndGroups = require("../src/shared/Config/AchievementsAndGroups")
 local IsoCoord = require("../src/shared/Isometric/IsoCoord")
+local PublicRoomProjection = require("../src/shared/Isometric/PublicRoomProjection")
 local DepthSortEngine = require("../src/shared/Isometric/DepthSortEngine")
 local HeightmapParser = require("../src/shared/Room/HeightmapParser")
 local RoomGeometry = require("../src/shared/Room/RoomGeometry")
@@ -130,8 +131,9 @@ t:suite("HeightmapParser & RoomModels", function()
 		t:assertEqual(parsed:getHeight(2, 2), 2, "C height 2")
 	end)
 
-	t:test("all 25 runtime-candidate maps have internally valid doorways (not source verification)", function()
-		t:assertEqual(#RoomModels.OrderedIds, 25, "20 guest + 5 public models")
+	t:test("all 27 room models have internally valid doorways", function()
+		t:assertEqual(#RoomModels.OrderedIds, 27, "20 guest + 7 public models")
+		t:assertEqual(#RoomModels.PublicModelIds, 7, "7 public models, each with a v7 room cast and an original server model")
 		for _, modelId in RoomModels.OrderedIds do
 			local model = RoomModels.get(modelId)
 			assert(model ~= nil, "model " .. modelId)
@@ -153,10 +155,10 @@ end)
 -- Public-room source evidence gate — template metadata is not runtime geometry.
 -- =========================================================================
 t:suite("PublicRoomSourceEvidence", function()
-	t:test("fallback templates retain provenance while build, locale, geometry & model mapping stay unknown", function()
+	t:test("fallback templates retain provenance; geometry comes from the original server models", function()
 		t:assertEqual(PublicRoomSourceEvidence.targetBuild, "UNKNOWN", "target build is not inferred from source dates")
 		t:assertEqual(PublicRoomSourceEvidence.locale, "UNKNOWN", "locale is not inferred from folder names")
-		t:assertEqual(PublicRoomSourceEvidence.geometryMapping, "UNKNOWN", "Director roomdata is not a tile-occupancy map")
+		t:assertEqual(PublicRoomSourceEvidence.geometryMapping, "KEPLER_ROOMS_MODELS", "walkable maps come from the original server models")
 		t:assertEqual(PublicRoomSourceEvidence.pixelComparisonAgainstRuntimeAssets, "NOT_PERFORMED", "no runtime atlas pixel match claimed")
 		t:assertEqual(PublicRoomSourceEvidence.directorRuntimeComparison, "NOT_PERFORMED", "renderer output is an inspection aid only")
 
@@ -174,14 +176,138 @@ t:suite("PublicRoomSourceEvidence", function()
 		end
 	end)
 
-	t:test("every existing public model remains explicitly unverified against source templates", function()
+	t:test("every public model maps to a v7 template and its original server model", function()
 		for _, modelId in RoomModels.PublicModelIds do
 			local model = RoomModels.get(modelId)
-			assert(model ~= nil, "public model remains in the runtime candidate catalog: " .. modelId)
-			t:assertEqual(PublicRoomSourceEvidence.runtimePublicModelStatus[modelId], "UNVERIFIED", modelId .. " has no accepted source mapping")
+			assert(model ~= nil, "public model exists: " .. modelId)
+			local status = PublicRoomSourceEvidence.runtimePublicModelStatus[modelId]
+			assert(status ~= nil, modelId .. " has a source status")
+			local templateName = string.match(status, "^SPRITES_AND_MODEL:(.+)$")
+			assert(templateName ~= nil, modelId .. " status names its template")
+			t:assertNotNil(PublicRoomSourceEvidence.templates[templateName], modelId .. " template is a registered v7 cast template")
+		end
+		for modelId in PublicRoomSourceEvidence.runtimePublicModelStatus do
+			t:assertNotNil(RoomModels.get(modelId), "status entry belongs to a live public model: " .. modelId)
+		end
+		for _, removed in { "public_welcome_lounge", "public_cafe", "public_club_massiva", "public_pool_tower" } do
+			t:assertNil(RoomModels.get(removed), removed .. " was removed (no v7 cast or no server model)")
 		end
 		t:assertNil(PublicRoomSourceEvidence.templates["public_terrace"], "runtime ID is not a source template name")
 		t:assertNil(PublicRoomSourceEvidence.templates["public_theatredrome"], "runtime ID is not a source template name")
+	end)
+end)
+
+-- =========================================================================
+-- Public-room projection (hh_room Room Geometry Class + Human Class EX)
+-- =========================================================================
+t:suite("PublicRoomProjection", function()
+	local packs: { [string]: any } = {
+		public_terrace = require("../src/shared/Assets/PublicRoom_pool_a"),
+		public_pool_b = require("../src/shared/Assets/PublicRoom_pool_b"),
+		public_park_a = require("../src/shared/Assets/PublicRoom_park_a"),
+		public_park_b = require("../src/shared/Assets/PublicRoom_park_b"),
+		public_sun_terrace = require("../src/shared/Assets/PublicRoom_terrace"),
+		public_cinema = require("../src/shared/Assets/PublicRoom_cinema"),
+		public_theatredrome = require("../src/shared/Assets/PublicRoom_theater"),
+	}
+
+	local function projectionFor(modelId: string): PublicRoomProjection.Projection
+		local pack = packs[modelId]
+		local proj = PublicRoomProjection.new(pack.roomdata, -pack.rect[1], -pack.rect[2])
+		assert(proj ~= nil, modelId .. " template has roomdata factors")
+		return proj
+	end
+
+	t:test("lingoInteger rounds halves away from zero like Lingo integer()", function()
+		t:assertEqual(PublicRoomProjection.lingoInteger(0.5), 1, "0.5")
+		t:assertEqual(PublicRoomProjection.lingoInteger(-0.5), -1, "-0.5")
+		t:assertEqual(PublicRoomProjection.lingoInteger(1.49), 1, "1.49")
+		t:assertEqual(PublicRoomProjection.lingoInteger(-2.51), -3, "-2.51")
+	end)
+
+	t:test("screen() is getScreenCoordinate on the template roomdata", function()
+		-- pool_a: offsetx 440, offsety 6, rect (-1, -1) -> stage offsets 441, 7. Door (2, 25, z7):
+		-- locH = (2 - 25) * 16 + 441 = 73; locV = 27 * 8 + 7 - 7 * 8 = 167; locZ = 1000 * 28.
+		local proj = projectionFor("public_terrace")
+		local h, v, z = PublicRoomProjection.screen(proj, 2, 25, 7)
+		t:assertEqual(h, 73, "pool_a door locH")
+		t:assertEqual(v, 167, "pool_a door locV")
+		t:assertEqual(z, 28000, "pool_a door locZ")
+		t:assertEqual(projectionFor("public_park_b").peopleSize, "h", "park_b (factorx 64) uses big people")
+		for _, modelId in { "public_terrace", "public_pool_b", "public_park_a", "public_sun_terrace", "public_cinema", "public_theatredrome" } do
+			t:assertEqual(projectionFor(modelId).peopleSize, "sh", modelId .. " (factorx 32) uses small people")
+		end
+	end)
+
+	t:test("every door lands inside the template stage and every walkable tile is at least partly on it", function()
+		for modelId, pack in packs do
+			local model = RoomModels.get(modelId)
+			assert(model ~= nil, modelId)
+			local proj = projectionFor(modelId)
+			local stageW = pack.rect[3] - pack.rect[1]
+			local stageH = pack.rect[4] - pack.rect[2]
+			local hm = HeightmapParser.parse(model.heightmap)
+			local offStage = 0
+			for y = 0, hm.height - 1 do
+				for x = 0, hm.width - 1 do
+					local h = hm:getHeight(x, y)
+					if h ~= nil then
+						-- (lh, lv) is the diamond's left corner; the art runs past the window edge in md_a,
+						-- so edge tiles may be clipped but never fully off stage.
+						local lh, lv = PublicRoomProjection.screen(proj, x, y, h)
+						local onStage = lh < stageW and lh + proj.factorX > 0 and lv - proj.factorY / 2 < stageH and lv + proj.factorY / 2 > 0
+						if not onStage then
+							offStage += 1
+							-- Only pool_a water (z1..2) runs past the bottom of the Lido window.
+							t:assertTrue(modelId == "public_terrace" and h <= 3, string.format("%s tile (%d,%d) at (%d,%d) is off the %dx%d stage", modelId, x, y, lh, lv, stageW, stageH))
+						end
+						if x == model.doorX and y == model.doorY then
+							local cx = lh + proj.factorX / 2
+							t:assertTrue(cx >= 0 and cx <= stageW and lv >= 0 and lv <= stageH, modelId .. " door centre inside stage")
+						end
+					end
+				end
+			end
+			t:assertEqual(offStage, if modelId == "public_terrace" then 34 else 0, modelId .. " tiles fully off stage")
+		end
+	end)
+
+	t:test("world() picks every tile at its centre, except the v7 overlaps", function()
+		-- Room Geometry Class tries height 0 first, then 1..9. Where a raised tile is drawn exactly over a
+		-- lower one the lower tile wins, in v7 as here: md_a's Wobble Squabble bridge (x=21, y=8..18, z=8)
+		-- and theater's front seat row (y=18, z=1, factorh = factory = 16).
+		local expectedOverlaps: { [string]: number } = { public_sun_terrace = 11, public_theatredrome = 16 }
+		for modelId in packs do
+			local model = RoomModels.get(modelId)
+			assert(model ~= nil, modelId)
+			local proj = projectionFor(modelId)
+			local hm = HeightmapParser.parse(model.heightmap)
+			local heightAt = function(x: number, y: number): number?
+				return hm:getHeight(x, y)
+			end
+			local misses = 0
+			for y = 0, hm.height - 1 do
+				for x = 0, hm.width - 1 do
+					local h = hm:getHeight(x, y)
+					if h ~= nil then
+						local lh, lv = PublicRoomProjection.screen(proj, x, y, h)
+						local px, py = PublicRoomProjection.world(proj, heightAt, lh + proj.factorX / 2, lv)
+						if px ~= x or py ~= y then
+							misses += 1
+						end
+					end
+				end
+			end
+			t:assertEqual(misses, expectedOverlaps[modelId] or 0, modelId .. " centre-pick misses")
+		end
+	end)
+
+	t:test("avatarLocZ adds height only for big people (pCorrectLocZ)", function()
+		local small = projectionFor("public_terrace")
+		local big = projectionFor("public_park_b")
+		t:assertEqual(PublicRoomProjection.avatarLocZ(small, 2, 25, 7), 28002, "sh: locZ + 2")
+		t:assertEqual(PublicRoomProjection.avatarLocZ(big, 11, 2, 0), 14002, "h at height 0: locZ + 2")
+		t:assertEqual(PublicRoomProjection.avatarLocZ(big, 11, 2, 1), 15002, "h at height 1: locZ + 1000 + 2")
 	end)
 end)
 
@@ -494,7 +620,7 @@ t:suite("Server ChatService", function()
 	t:test("enforces room scope, whisper privacy, colon commands, and emote bridges", function()
 		local spoken: { any } = {}
 		local actions: { any } = {}
-		local rooms: { [number]: string? } = { [1] = "pub_welcome_lounge", [2] = "pub_welcome_lounge", [3] = "pub_welcome_lounge" }
+		local rooms: { [number]: string? } = { [1] = "pub_theatredrome", [2] = "pub_theatredrome", [3] = "pub_theatredrome" }
 
 		local cs = ChatService.new({ ChatLogic = ChatLogic }, {
 			getPlayerRoomId = function(uid: number): string?
@@ -508,18 +634,18 @@ t:suite("Server ChatService", function()
 			end,
 		})
 
-		local ok1 = cs:evaluateDelivery(1, 2, "pub_welcome_lounge", "m1", "Hi! :)", ChatLogic.encodeMetadata("CHAT"), 1.0)
-		local ok2 = cs:evaluateDelivery(1, 3, "pub_welcome_lounge", "m1", "Hi! :)", ChatLogic.encodeMetadata("CHAT"), 1.0)
+		local ok1 = cs:evaluateDelivery(1, 2, "pub_theatredrome", "m1", "Hi! :)", ChatLogic.encodeMetadata("CHAT"), 1.0)
+		local ok2 = cs:evaluateDelivery(1, 3, "pub_theatredrome", "m1", "Hi! :)", ChatLogic.encodeMetadata("CHAT"), 1.0)
 		t:assertTrue(ok1 and ok2, "normal chat delivered to all room occupants")
 		t:assertEqual(#spoken, 1, "speak emote triggered ONCE per messageId")
 		t:assertEqual(spoken[1].gesture, "sml", "smile detected")
 
 		local wMeta = ChatLogic.encodeMetadata("WHISPER", 2)
-		t:assertTrue(cs:evaluateDelivery(1, 1, "pub_welcome_lounge", "m2", "psst", wMeta, 2.0), "sender sees own whisper")
-		t:assertTrue(cs:evaluateDelivery(1, 2, "pub_welcome_lounge", "m2", "psst", wMeta, 2.0), "target receives whisper")
-		t:assertTrue(not cs:evaluateDelivery(1, 3, "pub_welcome_lounge", "m2", "psst", wMeta, 2.0), "bystander blocked from whisper")
+		t:assertTrue(cs:evaluateDelivery(1, 1, "pub_theatredrome", "m2", "psst", wMeta, 2.0), "sender sees own whisper")
+		t:assertTrue(cs:evaluateDelivery(1, 2, "pub_theatredrome", "m2", "psst", wMeta, 2.0), "target receives whisper")
+		t:assertTrue(not cs:evaluateDelivery(1, 3, "pub_theatredrome", "m2", "psst", wMeta, 2.0), "bystander blocked from whisper")
 
-		local cmdDelivered = cs:evaluateDelivery(1, 2, "pub_welcome_lounge", "m3", ":dance 2", ChatLogic.encodeMetadata("CHAT"), 3.0)
+		local cmdDelivered = cs:evaluateDelivery(1, 2, "pub_theatredrome", "m3", ":dance 2", ChatLogic.encodeMetadata("CHAT"), 3.0)
 		t:assertTrue(not cmdDelivered, "colon command suppressed from chat bubbles")
 		t:assertEqual(#actions, 1, "action executed")
 		t:assertEqual(actions[1].action, "dance", "dance command")
@@ -549,7 +675,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 		}
 	end
 
-	t:test("spawns in Welcome Lounge, walks at 500ms/tile, switches rooms, and leaves to Hotel View", function()
+	t:test("spawns in the default test room, walks at 500ms/tile, switches rooms, and leaves to Hotel View", function()
 		local sent: { { target: number, event: string, payload: any } } = {}
 		local channelMoves: { { uid: number, oldR: string?, newR: string? } } = {}
 		local transport = {
@@ -570,7 +696,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 		})
 
 		mgr:onPlayerAdded(101, "HabboAlice")
-		t:assertEqual(mgr:getPlayerRoomId(101), "pub_welcome_lounge", "default spawn in Welcome Lounge")
+		t:assertEqual(mgr:getPlayerRoomId(101), "pub_theatredrome", "default (test-only) spawn in Theatredrome")
 		t:assertEqual(#channelMoves, 1, "channel hook fired on join")
 
 		t:assertTrue(mgr:handleSwitchRoomRequest(101, "test_model_a", 1.0), "switch to model_a")
@@ -622,7 +748,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 		)
 
 		t:assertTrue(mgr:handleUpdateMottoRequest(202, "Hello badword world!", 1.2), "motto accepted")
-		local lounge = mgr:getRoom("pub_welcome_lounge")
+		local lounge = mgr:getRoom("pub_theatredrome")
 		assert(lounge ~= nil)
 		local bob = lounge:getAvatar(202)
 		assert(bob ~= nil)
@@ -643,7 +769,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 
 		t:assertTrue(mgr:handleLookAtRequest(202, bob.x + 3, bob.y - 2, 1.9), "lookAt ok")
 
-		local badOk, _ = mgr:handleCreateRoomRequest(202, "Fake Public", "desc", "public_cafe", 25, 2.0)
+		local badOk, _ = mgr:handleCreateRoomRequest(202, "Fake Public", "desc", "public_cinema", 25, 2.0)
 		t:assertTrue(not badOk, "cannot create guest room using public space model")
 
 		local okCreate, newRoomId = mgr:handleCreateRoomRequest(202, "Bob badword Den", "Chill spot", "model_c", 35, 3.0)
@@ -1069,14 +1195,13 @@ t:suite("16. Real 1:1 Habbo Shockwave Asset Packs & SpriteCodec", function()
 		t:assertEqual(PublicRoomPreviewMeta.getSpriteCount(), 5, "only the five prototype preview picks are packed")
 		t:assertTrue(PublicRoomPreviewMeta.sourceFilesAreReferenceOnly, "the atlas does not claim source/runtime identity")
 
+		-- Welcome Lounge, Cafe Ole and Club Massiva were removed (no v7 room cast); their atlas slots stay packed.
 		local expected = {
-			{ roomId = "pub_welcome_lounge", key = "welcome_lounge", file = "room_welcome_th.gif" },
-			{ roomId = "pub_cafe_ole", key = "cafe_ole", file = "room_ole_old_th.gif" },
-			{ roomId = "pub_sun_terrace", key = "habbo_lido", file = "room_lido_1_th.gif" },
-			{ roomId = "pub_club_massiva", key = "club_lounge", file = "room_club_th.gif" },
-			{ roomId = "pub_theatredrome", key = "auditorium", file = "room_theater_th.gif" },
+			{ roomId = "pub_sun_terrace", key = "habbo_lido", file = "room_lido_1_th.gif", slot = 3 },
+			{ roomId = "pub_theatredrome", key = "auditorium", file = "room_theater_th.gif", slot = 5 },
 		}
-		for i, entry in expected do
+		for _, entry in expected do
+			local i = entry.slot
 			local selection = PublicRoomPreviewMeta.getPrototypePreview(entry.roomId)
 			assert(selection ~= nil, "prototype reference selected for " .. entry.roomId)
 			t:assertEqual(selection.status, "REFERENCE_ONLY", entry.roomId .. " selection is not a source mapping")
@@ -1337,9 +1462,9 @@ t:suite("19. Safe Trading & Anti-Duplication Fuzz (M4)", function()
 		t:assertEqual(#mgr:getPlayerInventory(201), startCountA, "Alice inventory intact after cancel")
 		t:assertEqual(#mgr:getPlayerInventory(202), startCountB, "Bob inventory intact after cancel")
 
-		-- Rejoin Welcome Lounge & execute full two-phase atomic swap
-		mgr:joinRoom(201, "pub_welcome_lounge")
-		t:assertTrue(mgr:handleTradeStart(201, 202, 110), "restart trade in Welcome Lounge")
+		-- Rejoin the Theatredrome & execute full two-phase atomic swap
+		mgr:joinRoom(201, "pub_theatredrome")
+		t:assertTrue(mgr:handleTradeStart(201, 202, 110), "restart trade in the Theatredrome")
 		t:assertTrue(mgr:handleTradeAddItem(201, itemA, 111), "Alice offers itemA")
 		t:assertTrue(mgr:handleTradeAddItem(202, itemB, 112), "Bob offers itemB")
 		t:assertTrue(mgr:handleTradeAccept(201, 113), "Alice accepts")
@@ -1647,8 +1772,8 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		t:assertTrue(avatarRects["drk_ri_006_2_0"] ~= nil, "real sipping drink sprite exists")
 	end)
 
-	t:test("Existing public-room prototype seeds exercise NPC and dispenser behavior (historical content unverified)", function()
-		-- This legacy suite validates prototype mechanics only; its placements, dialogue, names, and counts are not source evidence.
+	t:test("Public-room NPCs spawn on reachable tiles and dispensers serve drinks", function()
+		-- NPC names and dialogue are repository prototypes, not v7 source data.
 		local botReplies: { any } = {}
 		local mgr = RoomManager.new({
 			Constants = Constants, RoomModels = RoomModels, RoomStyles = RoomStyles,
@@ -1666,21 +1791,18 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		})
 
 		local expectedPublicRooms = {
-			{ roomId = "pub_welcome_lounge", modelId = "public_welcome_lounge", furniCount = 10 },
-			{ roomId = "pub_cafe_ole", modelId = "public_cafe", furniCount = 10 },
-			{ roomId = "pub_sun_terrace", modelId = "public_terrace", furniCount = 7 },
-			{ roomId = "pub_club_massiva", modelId = "public_club_massiva", furniCount = 8 },
-			{ roomId = "pub_theatredrome", modelId = "public_theatredrome", furniCount = 11 },
+			{ roomId = "pub_sun_terrace", modelId = "public_terrace" },
+			{ roomId = "pub_theatredrome", modelId = "public_theatredrome" },
 		}
 		for _, expected in expectedPublicRooms do
 			local rid = expected.roomId
 			local room = mgr:getRoom(rid)
 			assert(room ~= nil, "public space exists: " .. rid)
 			local snap = room:buildRoomSnapshot({})
-			t:assertEqual(#snap.furni, expected.furniCount, rid .. " prototype furnishings place successfully")
+			-- The public renderer draws only the v7 template, so seeded server items would be invisible obstacles.
+			t:assertEqual(#snap.furni, 0, rid .. " has no invisible server-side furni")
 			local lowerDescription = string.lower(snap.description)
-			t:assertTrue(string.find(lowerDescription, "prototype", 1, true) ~= nil, rid .. " is presented as a prototype")
-			t:assertTrue(string.find(lowerDescription, "unverified", 1, true) ~= nil, rid .. " does not claim historical fidelity")
+			t:assertTrue(string.find(lowerDescription, "source:", 1, true) ~= nil, rid .. " names its v7 source template")
 
 			local model = RoomModels.get(expected.modelId)
 			assert(model ~= nil, "public room model exists: " .. expected.modelId)
@@ -1697,12 +1819,13 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 			t:assertTrue(foundBot, rid .. " has its prototype NPC bot spawned")
 		end
 
-		-- Test player entering Cafe Ole, using Samovar dispenser:
+		-- Samovar dispenser in a guest room:
 		-- Must walk up in front of it, turn to face it, receive tea in hand, carry it while walking, and auto-sip every 30s!
 		mgr:onPlayerAdded(501, "VintageHabbo")
-		t:assertTrue(mgr:joinRoom(501, "pub_cafe_ole"), "501 joins Cafe Ole")
-		local cafe = mgr:getRoom("pub_cafe_ole")
-		assert(cafe ~= nil, "cafe exists")
+		t:assertTrue(mgr:joinRoom(501, "test_model_a"), "501 joins a guest room")
+		local cafe = mgr:getRoom("test_model_a")
+		assert(cafe ~= nil, "guest room exists")
+		t:assertTrue(cafe:placeFurni("test_samovar", "samovar", 0, "Hotel Staff", 7, 2, 0, true), "Samovar placed")
 
 		local drinkEvents: { any } = {}
 		local cafeEvents = (cafe :: any)._callbacks
@@ -1724,7 +1847,7 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 				break
 			end
 		end
-		assert(samovarId ~= nil and samovarRec ~= nil, "Cafe Ole has a Russian Samovar dispenser")
+		assert(samovarId ~= nil and samovarRec ~= nil, "guest room has a Russian Samovar dispenser")
 		t:assertTrue(mgr:handleToggleFurniRequest(501, samovarId, 10), "visitor uses Samovar dispenser")
 		local av = cafe:getAvatar(501)
 		assert(av ~= nil, "avatar exists")
@@ -1748,7 +1871,7 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		local receivedAt = simT
 
 		-- Walk away across the room while holding the tea — hand item MUST persist while walking!
-		t:assertTrue(cafe:requestWalk(501, 4, 6, simT + 0.1), "avatar walks around while carrying tea")
+		t:assertTrue(cafe:requestWalk(501, 5, 6, simT + 0.1), "avatar walks around while carrying tea")
 		for _ = 1, 30 do
 			simT += 0.5
 			cafe:stepSimulation(simT)
@@ -1775,10 +1898,15 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 			t:assertTrue(d.dispenseItem ~= nil and d.dispenseItem == string.lower(d.dispenseItem), dispId .. " has lowercase dispenseItem")
 		end
 
-		-- Ask Barista Chloe for coffee in chat!
-		t:assertTrue(mgr:handlePublicBotChat(501, "pub_cafe_ole", "Could I get a coffee please?"), "Barista Chloe responds to coffee order")
-		t:assertEqual(av.carryItem, "coffee", "Barista Chloe serves fresh coffee")
-		t:assertTrue(#botReplies >= 1, "Barista Chloe broadcasts classic bot reply bubble")
+		-- Ask the Lido Guide for coffee in chat!
+		t:assertTrue(mgr:joinRoom(501, "pub_sun_terrace"), "501 joins Habbo Lido")
+		local lido = mgr:getRoom("pub_sun_terrace")
+		assert(lido ~= nil, "Habbo Lido exists")
+		av = lido:getAvatar(501)
+		assert(av ~= nil, "avatar exists in Habbo Lido")
+		t:assertTrue(mgr:handlePublicBotChat(501, "pub_sun_terrace", "Could I get a coffee please?"), "Lido Guide responds to coffee order")
+		t:assertEqual(av.carryItem, "coffee", "Lido Guide serves fresh coffee")
+		t:assertTrue(#botReplies >= 1, "Lido Guide broadcasts classic bot reply bubble")
 
 		-- Drop carried drink via :drop action
 		t:assertTrue(mgr:handleAvatarActionRequest(501, "drop", nil, simT + 5), ":drop action accepted")
@@ -1969,16 +2097,16 @@ t:suite("25. M6 Simultaneous Avatar Animations & Large 220-Item Hand (Areas 10, 
 		local inv = mgr:getPlayerInventory(601)
 		t:assertTrue(#inv >= 215, "Hand holds >215 items cleanly (25+ pages of 9)")
 
-		-- Late-joiner multiplayer sync parity: 10 players join Welcome Lounge, then #11 joins and sees all avatars!
+		-- Late-joiner multiplayer sync parity: 10 players join the Theatredrome, then #11 joins and sees all avatars!
 		for uid = 610, 619 do
 			mgr:onPlayerAdded(uid, "Guest_" .. tostring(uid))
 		end
 		mgr:onPlayerAdded(620, "LateJoiner")
-		local wl = mgr:getRoom("pub_welcome_lounge")
-		assert(wl ~= nil, "Welcome Lounge active")
+		local wl = mgr:getRoom("pub_theatredrome")
+		assert(wl ~= nil, "Theatredrome active")
 		local snap = wl:buildRoomSnapshot({})
-		-- 12 real players (601 + 610..620) + Frank NPC bot = 13 avatars
-		t:assertTrue(#snap.avatars >= 13, "late-joiner snapshot includes all 12 players + Frank NPC bot")
+		-- 12 real players (601 + 610..620) + Stage Host NPC bot = 13 avatars
+		t:assertTrue(#snap.avatars >= 13, "late-joiner snapshot includes all 12 players + Stage Host NPC bot")
 		-- Rapid leave of 5 players leaves exact remaining count
 		for uid = 610, 614 do
 			mgr:onPlayerRemoving(uid)
@@ -2270,8 +2398,8 @@ t:suite("31. Habbo Console Search & Social Overhaul", function()
 
 		mgr:onPlayerAdded(901, "HabboOne")
 		mgr:onPlayerAdded(902, "AliceStar")
-		mgr:joinRoom(901, "pub_welcome_lounge")
-		mgr:joinRoom(902, "pub_cafe_ole")
+		mgr:joinRoom(901, "pub_theatredrome")
+		mgr:joinRoom(902, "pub_cinema")
 
 		local function lastSearchResult(): any
 			for i = #received, 1, -1 do
@@ -2289,7 +2417,7 @@ t:suite("31. Habbo Console Search & Social Overhaul", function()
 		t:assertEqual(#res1.results, 1, "found 1 matching Habbo")
 		t:assertEqual(res1.results[1].userId, 902, "matched AliceStar userId")
 		t:assertEqual(res1.results[1].online, true, "AliceStar reported online")
-		t:assertEqual(res1.results[1].roomName, "Cafe Ole", "AliceStar roomName populated")
+		t:assertEqual(res1.results[1].roomName, "Cinema", "AliceStar roomName populated")
 		t:assertEqual(res1.results[1].isFriend, false, "AliceStar not yet a friend")
 
 		-- Search for self returns 0 matches (self excluded)
@@ -2297,11 +2425,11 @@ t:suite("31. Habbo Console Search & Social Overhaul", function()
 		local resSelf = lastSearchResult()
 		t:assertEqual(#resSelf.results, 0, "self excluded from Console FIND results")
 
-		-- Search for classic Hotel Staff NPC ("Frank") returns Welcome Lounge Frank!
-		mgr:handleConsoleSearch(901, "frank", 12.0)
+		-- Search for the Theatredrome NPC ("Stage Host")
+		mgr:handleConsoleSearch(901, "stage host", 12.0)
 		local resNpc = lastSearchResult()
-		t:assertTrue(#resNpc.results >= 1, "Hotel Staff NPC 'Frank' discoverable via FIND")
-		t:assertEqual(resNpc.results[1].name, "Frank", "matched Frank NPC cleanly")
+		t:assertTrue(#resNpc.results >= 1, "NPC 'Stage Host' discoverable via FIND")
+		t:assertEqual(resNpc.results[1].name, "Stage Host", "matched Stage Host NPC cleanly")
 
 		-- Empty / whitespace query returns empty list safely
 		mgr:handleConsoleSearch(901, "   ", 13.0)
@@ -2414,7 +2542,7 @@ t:suite("32. Hotel View Directions, Room Models, Stairs & Pathfinding", function
 		end
 	end)
 
-	t:test("All 25 room models keep dry routes reachable; Lido water and Model N island stay special", function()
+	t:test("All 27 room models keep dry routes reachable; pool water and the Wobble Squabble bridge stay special", function()
 		for _, modelId in RoomModels.OrderedIds do
 			local m = RoomModels.get(modelId)
 			t:assertNotNil(m, "model exists: " .. modelId)
@@ -2431,7 +2559,11 @@ t:suite("32. Hotel View Directions, Room Models, Stairs & Pathfinding", function
 					local isModelNIsland = (modelId == "model_n" and tile.x >= 8 and tile.x <= 13 and tile.y >= 8 and tile.y <= 13)
 					-- `public_terrace` uses the later Kepler `pool_a` comparison map. Its separated z=1..3 basin
 					-- is intentionally outside dry walking reach; this implementation does not yet support swimming.
+					-- `public_pool_b` water (z 0..1) and the `public_sun_terrace` (md_a) Wobble Squabble bridge
+					-- (x=21, y=8..18, z=8) are entered through the Lido / paalu triggers, which are not implemented.
 					local isLidoBasinTile = (modelId == "public_terrace" and tile.z <= 3)
+						or (modelId == "public_pool_b" and tile.z <= 1)
+						or (modelId == "public_sun_terrace" and tile.x == 21 and tile.y >= 8 and tile.y <= 18)
 					if not tile.isDoor and not isModelNIsland then
 						local p = Pathfinder.findPath(grid, m.doorX, m.doorY, tile.x, tile.y)
 						if isLidoBasinTile then
@@ -2441,7 +2573,8 @@ t:suite("32. Hotel View Directions, Room Models, Stairs & Pathfinding", function
 						end
 					end
 				end
-				if geom.maxZ > 0 then
+				-- Public rooms draw the v7 template art, not RoomGeometry stairs.
+				if geom.maxZ > 0 and m.roomType == "private" then
 					t:assertTrue(stairCount > 0, modelId .. " multi-level room must generate stairDir tiles")
 				end
 			end
@@ -2681,7 +2814,7 @@ t:suite("Spaces Hand Consumption & Authentic Room Floor Patterns", function()
 		})
 
 		mgr:onPlayerAdded(8801, "Decorator")
-		mgr:joinRoom(8801, "pub_welcome_lounge")
+		mgr:joinRoom(8801, "pub_theatredrome")
 		local initCredits = mgr:getEconomyService():getBalance(8801)
 		local initHandCount = #mgr:getPlayerInventory(8801)
 
@@ -2833,7 +2966,7 @@ t:suite("Private Room Model Catalog & Room-O-Matic Atlas", function()
 
 		mgr:onPlayerAdded(9101, "Architect")
 		mgr:onPlayerAdded(9102, "Visitor")
-		mgr:joinRoom(9101, "pub_welcome_lounge")
+		mgr:joinRoom(9101, "pub_theatredrome")
 
 		-- Create room via Room-O-Matic with autoEnter=false, hidden owner, password, category="gaming", allowOthersMove=true
 		local ok, createdId = mgr:handleCreateRoomRequest(9101, "Secret Arcade", "Bring friends!", "model_n", 25, 1.0, {
@@ -2845,8 +2978,8 @@ t:suite("Private Room Model Catalog & Room-O-Matic Atlas", function()
 			autoEnter = false,
 		})
 		t:assertTrue(ok and createdId ~= nil, "Room-O-Matic created room with options")
-		-- Player stays in Welcome Lounge until clicking "Go to your room"!
-		t:assertEqual(mgr:getPlayerRoomId(9101), "pub_welcome_lounge", "autoEnter=false keeps player out until Go to your room")
+		-- Player stays in the Theatredrome until clicking "Go to your room"!
+		t:assertEqual(mgr:getPlayerRoomId(9101), "pub_theatredrome", "autoEnter=false keeps player out until Go to your room")
 		t:assertTrue(#sentNavPackets >= 1, "NavigatorList emitted with createdRoomId")
 		local lastNav = sentNavPackets[#sentNavPackets]
 		t:assertEqual(lastNav.createdRoomId, createdId, "createdRoomId returned in NavigatorList")

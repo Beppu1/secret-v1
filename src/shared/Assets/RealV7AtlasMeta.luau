@@ -16,6 +16,7 @@ local function r(x: number, y: number, w: number, h: number, ax: number, ay: num
 end
 
 local AvatarAtlasMeta = require("./AvatarAtlasMeta")
+local AvatarSmallAtlasMeta = require("./AvatarSmallAtlasMeta")
 
 local function freezeAtlas(t: { [string]: SpriteRect }): { [string]: SpriteRect }
 	return table.freeze(t) :: any
@@ -1041,6 +1042,9 @@ local Atlases: { [string]: { [string]: SpriteRect } } = {
 
 -- Avatar part pages are generated from the Release 7 people casts by tools/build_v7_avatar_pack.py.
 for name, rects in AvatarAtlasMeta do
+	Atlases[name] = rects :: any
+end
+for name, rects in AvatarSmallAtlasMeta do
 	Atlases[name] = rects :: any
 end
 

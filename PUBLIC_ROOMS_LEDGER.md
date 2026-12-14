@@ -2,12 +2,34 @@
 
 Status key: `IMPLEMENTED-UNVERIFIED`, `PARTIAL SOURCE`, `VERIFIED`, `DEVIATION`, `MISSING`, `UNKNOWN`, `PLATFORM LIMITATION`, `PENDING UPLOAD`, `BLOCKED`.
 
+## Runtime public rooms (Dec 2026 audit)
+
+Seven public rooms remain. Each has a v7 room cast (sprites + `roomdata`) **and** the original server model with the same name
+(Kepler `tools/kepler.sql` `rooms_models`, MD5 `91ff9f1e58108bff07077e650451fa89`), which supplies the heightmap and door.
+Every map was projected through its template's `roomdata` (Room Geometry Class `getScreenCoordinate`) onto the v7 art; tiles land on the floor art and the door on the entrance.
+
+| Room | Model ID | Template / server model | Door (x, y, z, dir) | People | Walkable reach from door |
+|---|---|---|---|---|---|
+| Habbo Lido | `public_terrace` | `pool_a` | 2, 25, 7, 2 | small | 605 deck tiles; 262 water tiles need the Lido trigger (not implemented) |
+| Lido B | `public_pool_b` | `pool_b` | 9, 21, 7, 1 | small | 333 deck tiles; 327 water tiles need the Lido trigger |
+| The Park | `public_park_a` | `park_a` | 2, 15, 0, 0 | small | 664 / 664 |
+| The Infobus | `public_park_b` | `park_b` | 11, 2, 0, 6 | big (factorx 64) | 66 / 66 |
+| Rooftop Rumble | `public_sun_terrace` | `md_a` | 3, 4, 7, 2 | small | 395; 11 Wobble Squabble bridge tiles need the paalu trigger |
+| Cinema | `public_cinema` | `cinema_a` | 20, 27, 1, 0 | small | 491 / 491 |
+| Theatredrome | `public_theatredrome` | `theater` | 20, 27, 0, 0 | small | 437 / 437 |
+
+Removed (Dec 2026, owner's decision): Welcome Lounge (`newbie_lobby`, cast `hh_room_nlobby` not in v7), Cafe Ole (`hh_room_cafe` not in v7),
+Club Massiva (`bar_a`, no `hh_room_bar.cct` available), Diving Tower (`pool_tower` template has no server model).
+
+Known v7 behaviours kept as-is: Room Geometry `getWorldCoordinate` cannot pick theater's front seat row (y=18, z1) or the md_a bridge
+because a lower tile is drawn at the same spot; pool_a water tiles (z1..2) run past the bottom of the Lido window.
+
 ## Gate status
 
 - Scope is the public-room-specific primary directories enumerated in `source_archive/primary_release7_probe/direct_child_counts.tsv`.
 - `hh_room` and `hh_room_private` are shared/private engine casts, not assumed room instances.
 - Room-name mapping and target build/locale remain `UNKNOWN` until original-cast references and navigator/resource data support them.
-- No pre-existing later-era map is accepted as source data. All five current runtime public models remain `UNVERIFIED`; they are not linked to fallback templates in `PublicRoomSourceEvidence.luau`.
+- Runtime public models are linked to their templates in `PublicRoomSourceEvidence.luau` (`SPRITES_AND_MODEL:<template>`); see the table above.
 - The byte-verified fallback contains eight `.room` templates across cinema, park, pool, terrace, and theater casts. These provide source sprite placements and `roomdata` transforms, not a proven runtime alias, occupancy heightmap, door, or server rule. Target build and locale remain `UNKNOWN`.
 - The user-provided Drive dump has 27 small preview GIFs whose names are candidate search labels for the five prototypes (plus 7 unmapped lobby/cinema comparators). All 34 inspected images are 108×73 single-frame thumbnails with verified Drive MD5s. Five were selected by visible content for Navigator reference cards and embedded in `PublicRoomPreviewPack.luau`; this display association is not a source-to-runtime alias. No thumbnail verifies room geometry or a runtime model. See `PUBLIC_ROOM_DRIVE_ASSET_INSPECTION.md`.
 - No room is `VERIFIED` until tile/object/pixel checks and two independent passes are recorded.
