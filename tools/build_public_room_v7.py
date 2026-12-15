@@ -566,30 +566,49 @@ def build_room(casts, templates, tname):
         if baker.images[o["img"]][..., 3].max() == 0:
             continue
         elements.append(o)
-    # Add Pin sprites (theater `light`): bake dst + src against everything drawn below them.
-    for e in elements:
-        if e["ink"] != 33:
-            continue
-        below = {"elements": [o for o in elements if (o["locZ"], o["order"]) < (e["locZ"], e["order"]) and o["ink"] != 33],
-                 "images": baker.images}
-        base = composite(below)
-        src = baker.images[e["img"]]
-        h, w = src.shape[:2]
-        out = np.zeros((h, w, 4), dtype=np.uint8)
-        for yy in range(h):
-            sy = e["y"] + yy
-            if sy < 0 or sy >= STAGE_H:
+    # Add Pin sprites (theater `light`): Director adds the sprite's non-white pixels to whatever is drawn
+    # below it. Roblox has no additive blend, and an opaque pre-baked patch would hide every avatar that walks
+    # under it (the theater stage). Addition distributes over alpha compositing, so the light is added to
+    # each static element it overlaps instead, and the Add Pin sprite itself is dropped.
+    # Exact for static art except where a channel clamps at 255; avatars are not lit (no additive blend).
+    for e in [e for e in elements if e["ink"] == 33]:
+        elements.remove(e)
+        light = baker.images[e["img"]]
+        lh, lw = light.shape[:2]
+        add = np.zeros((STAGE_H, STAGE_W, 3), dtype=np.int32)
+        lmask = light[..., 3] > 0
+        ys, xs = np.nonzero(lmask)
+        sy, sx = ys + e["y"], xs + e["x"]
+        ok = (sy >= 0) & (sy < STAGE_H) & (sx >= 0) & (sx < STAGE_W)
+        add[sy[ok], sx[ok]] = light[ys[ok], xs[ok], :3]
+        lit = 0
+        for o in elements:
+            if (o["locZ"], o["order"]) > (e["locZ"], e["order"]):
                 continue
-            for xx in range(w):
-                sx = e["x"] + xx
-                if sx < 0 or sx >= STAGE_W or src[yy, xx, 3] == 0:
+            targets = [o] + (o["anim"]["frames"] if "anim" in o else []) + (
+                o["cloud"]["frames"] if "cloud" in o else [])
+            for t in targets:
+                if "cloud" in o:
+                    continue  # clouds move; none sit under the theater light
+                img = baker.images[t["img"]]
+                h, w = img.shape[:2]
+                patch = add[max(t["y"], 0):max(t["y"] + h, 0), max(t["x"], 0):max(t["x"] + w, 0)]
+                if patch.size == 0 or not patch.any():
                     continue
-                out[yy, xx, :3] = np.minimum(255, base[sy, sx].astype(np.int32) + src[yy, xx, :3]).astype(np.uint8)
-                out[yy, xx, 3] = 255
-        key = e["img"] + "|addpin"
-        baker.images[key] = out
-        e["img"] = key
-        baker.log.append("add pin %s baked against the backdrop below locZ %d" % (e["member"], e["locZ"]))
+                full = np.zeros((h, w, 3), dtype=np.int32)
+                y0, x0 = max(-t["y"], 0), max(-t["x"], 0)
+                full[y0:y0 + patch.shape[0], x0:x0 + patch.shape[1]] = patch
+                outimg = img.copy()
+                vis = outimg[..., 3] > 0
+                outimg[..., :3] = np.where(vis[..., None], np.minimum(255, img[..., :3].astype(np.int32) + full),
+                                           img[..., :3]).astype(np.uint8)
+                key = "%s|lit|%s" % (t["img"], e["member"])
+                if key in baker.images and not np.array_equal(baker.images[key], outimg):
+                    key = "%s|lit|%s|%s|%d" % (t["img"], e["member"], o.get("id", ""), o["order"])
+                baker.images[key] = outimg
+                t["img"] = key
+                lit += 1
+        baker.log.append("add pin %s (locZ %d) added into %d static sprites below it" % (e["member"], e["locZ"], lit))
     return {"name": tname, "pack": pack, "rect": rect, "roomdata": tp["roomdata"], "elements": elements,
             "hiliter": hiliter, "images": baker.images, "missing": missing, "skipped": skipped, "log": baker.log}
 
