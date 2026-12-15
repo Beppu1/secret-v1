@@ -1,0 +1,72 @@
+{
+ "cast": "hh_room_tv_studio_general",
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "facts_file": "script_facts/hh_room_tv_studio_general.script_facts.json",
+ "source_files": [
+  {
+   "file": "hh_room_tv_studio_general/Cast External MovieScript 9.ls",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "empty": true
+  }
+ ],
+ "fields": {
+  "animations": {
+   "status": "UNKNOWN",
+   "reason": "All source scripts for this cast are zero bytes."
+  },
+  "interactions": {
+   "status": "UNKNOWN",
+   "reason": "All source scripts for this cast are zero bytes."
+  },
+  "sprite_ids": {
+   "status": "UNKNOWN",
+   "reason": "All source scripts for this cast are zero bytes."
+  },
+  "script_objects": {
+   "status": "UNKNOWN",
+   "reason": "All source scripts for this cast are zero bytes."
+  },
+  "tile_map": {
+   "status": "MISSING",
+   "needed": "Public-room heightmap is not defined in release7 client scripts (Room Interface loads '<room>.room' layout members from the binary cast; occupancy/heightmap came from the server). Needs the room's server model data for the target build."
+  },
+  "objects_position_offset_layer_footprint": {
+   "status": "MISSING",
+   "needed": "Element positions, registration points and layers are in the '<room>.room' field member of the binary cast hh_room_tv_studio_general.cct; footprints/blocking are server-side. Needs the cast file and server model data."
+  },
+  "layer_order": {
+   "status": "MISSING",
+   "needed": "Defined by locZ values in the '<room>.room' layout member of the binary cast."
+  },
+  "art": {
+   "status": "MISSING",
+   "needed": "Bitmap members referenced above live in the binary cast hh_room_tv_studio_general.cct (and shared casts); not present in any acquired source this session."
+  },
+  "audio": {
+   "status": "UNKNOWN",
+   "needed": "No sound reference occurs in this cast's release7 scripts (grep -i sound returned nothing for hh_room_*). Any sound members would be in the binary cast."
+  },
+  "entry_tile_and_facing": {
+   "status": "MISSING",
+   "needed": "Door tile and facing are server model data; not in client scripts."
+  },
+  "exits": {
+   "status": "MISSING",
+   "needed": "Exit/teleport destinations other than script-sent MOVE targets are server data."
+  },
+  "capacity": {
+   "status": "MISSING",
+   "needed": "Room capacity is server/navigator data; not in client scripts."
+  },
+  "frame_delays_ms": {
+   "status": "UNKNOWN",
+   "needed": "Scripts advance frames by update-tick counters (see 'threshold' facts); the update tick rate is set by the engine at runtime and is not stated in these files."
+  }
+ },
+ "room_status": "MISSING",
+ "field_status_counts": {
+  "MISSING": 7,
+  "UNKNOWN": 6
+ }
+}

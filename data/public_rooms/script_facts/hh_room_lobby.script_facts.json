@@ -1,0 +1,87 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_lobby",
+ "files": [
+  {
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "bytes": 356,
+   "sha256": "fdc3d4947206361237e746c4dfd1244e6f72661ab3c53fbb637c251e0287d4fc",
+   "empty": false
+  },
+  {
+   "file": "hh_room_lobby/Cast External ParentScript 3 - Lobby Bubble Class.ls",
+   "bytes": 779,
+   "sha256": "2df9554b835817daddb632af8655609cb95ba4ddb1d11ccccab7c7876804eaf6",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "repeat_range",
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "line": 5,
+   "match": "repeat with i = 1 to 10",
+   "var": "i",
+   "from": 1,
+   "to": 10
+  },
+  {
+   "kind": "create_object",
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "line": 6,
+   "match": "createObject(#temp, \"Lobby Bubble Class\"",
+   "id": "#temp",
+   "class": "Lobby Bubble Class"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "line": 13,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 2 - lobby_a Class.ls",
+   "line": 18,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 3 - Lobby Bubble Class.ls",
+   "line": 3,
+   "match": "on define",
+   "value": "define"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_lobby/Cast External ParentScript 3 - Lobby Bubble Class.ls",
+   "line": 4,
+   "match": "getSprById(\"bubble\" &",
+   "name": "bubble",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 3 - Lobby Bubble Class.ls",
+   "line": 13,
+   "match": "on replace",
+   "value": "replace"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_lobby/Cast External ParentScript 3 - Lobby Bubble Class.ls",
+   "line": 22,
+   "match": "on update",
+   "value": "update"
+  }
+ ]
+}
