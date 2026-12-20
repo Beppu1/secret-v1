@@ -47,6 +47,7 @@ HARNESS_HEADER = r"""
 local STRICT_ENUMS = {
 	ResamplerMode = { Default = 0, Pixelated = 1 },
 	Font = { GothamBold = 1, Code = 2, SourceSansItalic = 3, SourceSans = 4, SourceSansBold = 5, Legacy = 6 },
+	ApplyStrokeMode = { Contextual = 0, Border = 1 },
 	TextXAlignment = { Left = 0, Right = 1, Center = 2 },
 	TextYAlignment = { Top = 0, Center = 1, Bottom = 2 },
 	TextTruncate = { None = 0, AtEnd = 1, SplitWord = 2 },
@@ -1700,7 +1701,7 @@ navWin:FindFirstChild("SubTabOwn", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("RoomOMaticIcon", true) ~= nil and navWin:FindFirstChild("CreateOwnRoomBtn", true) ~= nil, "Navigator Own Room(s) Create Own Room banner + teleporter missing!")
 assert(navWin:FindFirstChild("InfoArt", true).Size.X.Offset == 54 and navWin:FindFirstChild("InfoArt", true).Size.Y.Offset == 56, "Navigator Own Room(s) missing 54x56 Big Golden Key footer sprite!")
 navWin:FindFirstChild("CreateOwnRoomBtn", true).MouseButton1Click:_fire()
-checkRect(navWin, "CreateOwnRoomBtn", 6, 23, 286, 18)
+checkRect(navWin, "CreateOwnRoomBtn", 6, 23, 124, 18)
 	checkRect(navWin, "RoomsScroll", 5, 30, 311, 162)
 	local romPop = vp:FindFirstChild("Win_roomomatic", true)
 assert(romPop ~= nil and romPop.Visible == true, "Navigator Create Own Room did not open standalone Room-o-Matic kiosk!")
@@ -1801,8 +1802,17 @@ end
 	local catOpt2 = romW:FindFirstChild("CatOpt_2", true)
 	local noOwnerBtn = romW:FindFirstChild("RomShowOwnerNoBtn", true)
 	assert(nameIn and descIn and catBtn and catOpt2 and noOwnerBtn, "Room-O-Matic Step 1 controls missing!")
-	nameIn.Text = "Pixel Lounge"
-	descIn.Text = "All 8 classic models!"
+	for box, value in {[nameIn]="Pixel Lounge", [descIn]="All 8 classic models!"} do
+		box.Focused:_fire()
+		box.Text = value
+		assert(box.TextTransparency == 1 and box.TextStrokeTransparency == 1 and box:FindFirstChild("_VolterGlyphs"))
+		local stroke
+		for _, child in box:GetChildren() do
+			if child:IsA("UIStroke") then stroke = child end
+		end
+		assert(stroke and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Border)
+		box.FocusLost:_fire(false)
+	end
 	catBtn.MouseButton1Click:_fire()
 	catOpt2.MouseButton1Click:_fire()
 	noOwnerBtn.MouseButton1Click:_fire()
@@ -1813,18 +1823,27 @@ end
 	step1Next.MouseButton1Click:_fire()
 	local p2 = romW:FindFirstChild("Page_2", true)
 	assert(p2 ~= nil and p2.Visible == true, "Room-O-Matic did not advance to Page 2 (2/3)!")
-	local tileLbl = romW:FindFirstChild("RomTileCountLabel", true)
-	assert(tileLbl ~= nil and tileLbl.Text == "Room size: 104 tiles", "Expected model_a Room size: 104 tiles, got " .. tostring(tileLbl and tileLbl.Text))
-
-	local nextLayout = romW:FindFirstChild("RomNextLayoutBtn", true)
-	local prevLayout = romW:FindFirstChild("RomPrevLayoutBtn", true)
-	assert(nextLayout ~= nil and prevLayout ~= nil, "Room-O-Matic layout cycle arrows missing!")
-	for _ = 1, 8 do
-		nextLayout.MouseButton1Click:_fire()
+	local regular = checkRect(p2, "RomLayouts", 6, 53, 243, 137)
+	local club = checkRect(p2, "RomClubLayouts", 11, 54, 178, 58)
+	local more = p2:FindFirstChild("RomMoreLayouts", true)
+	local checked = p2:FindFirstChild("RomCheck_1", true).ImageRectOffset
+	for i = 1, 8 do
+		if i == 7 then more.MouseButton1Click:_fire() end
+		assert(regular.Visible == (i <= 6) and club.Visible == (i > 6))
+		local choice = p2:FindFirstChild("RomChoice_" .. i, true)
+		assert(choice.Visible)
+		choice.MouseButton1Click:_fire()
+		for j = 1, 8 do
+			local mark = p2:FindFirstChild("RomCheck_" .. j, true)
+			assert(mark.Visible == ((j <= 6) == (i <= 6)))
+			if mark.Visible then
+				local offset = mark.ImageRectOffset
+				assert((offset.X == checked.X and offset.Y == checked.Y) == (i == j))
+			end
+		end
 	end
-	assert(tileLbl.Text == "Room size: 104 tiles", "Expected full 8-model cycle to wrap back to model_a (104 tiles), got " .. tostring(tileLbl.Text))
-	nextLayout.MouseButton1Click:_fire()
-	assert(tileLbl.Text == "Room size: 94 tiles", "Expected model_b, got " .. tostring(tileLbl.Text))
+	more.MouseButton1Click:_fire()
+	p2:FindFirstChild("RomChoice_2", true).MouseButton1Click:_fire()
 	-- Page 2 -> Page 3 (3/3 Security)
 	local step2Next = romW:FindFirstChild("RomStep2NextBtn", true)
 	assert(step2Next ~= nil, "RomStep2NextBtn missing!")

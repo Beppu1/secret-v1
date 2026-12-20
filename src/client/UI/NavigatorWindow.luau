@@ -1805,16 +1805,20 @@ function NavigatorWindow.new(
 		ownCreateBanner,
 		"CreatePrompt",
 		"Here you can create your own room!",
-		UDim2.fromOffset(250, 14),
-		UDim2.fromOffset(11, 6),
+		UDim2.fromOffset(287, 12),
+		UDim2.fromOffset(12, 10),
 		11,
 		false,
 		NAV_COL.TextDark
 	)
 	ownPrompt:SetAttribute("ZOffset", 8)
 
+	-- nav_gr_own.window sets fixedsize=0. Common Button Class adds one
+	-- font size and both button2.element margins before applying maxwidth.
+	local createText = "Create Own Room"
+	local createWidth = math.min(286, VolterText.measureText(createText, true, 1) + 9 + 2 * 6)
 	local createOwnRoomBtn =
-		createHabboBevelButton(ownCreateBanner, "CreateOwnRoomBtn", "Create Own Room", 286, 18, 6, 23, 8)
+		createHabboBevelButton(ownCreateBanner, "CreateOwnRoomBtn", createText, createWidth, 18, 6, 23, 8)
 
 	local romIcon = Instance.new("ImageLabel")
 	romIcon.Name = "RoomOMaticIcon"

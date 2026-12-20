@@ -1164,6 +1164,22 @@ t:suite("Server Room Building & Persistence (M3)", function()
 			local r = rects[key]
 			return buffer.readu32(decoded.pixels, ((r.y + y) * decoded.width + r.x + x) * 4)
 		end
+		for key, spec in {kiosk_rooms={243,137,1821}, kiosk_club={178,58,930}, kiosk_checked={12,12,68}, kiosk_unchecked={12,12,36}} do
+			local r = rects[key]
+			t:assertTrue(r.w == spec[1] and r.h == spec[2], key)
+			local green = 0
+			for y = 0, r.h - 1 do
+				for x = 0, r.w - 1 do
+					local color = pixel(key, x, y)
+					if color == 0xff6befb5 then
+						green += 1
+					elseif color ~= 0 and key ~= "kiosk_unchecked" then
+						error("Unexpected background in " .. key)
+					end
+				end
+			end
+			t:assertTrue(green == spec[3], key)
+		end
 		for key, r in rects do
 			t:assertTrue(r.x >= 0 and r.y >= 0 and r.x + r.w <= decoded.width and r.y + r.h <= decoded.height, key)
 			for other, s in rects do
