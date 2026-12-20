@@ -1,12 +1,9 @@
 --!strict
 --[[
 	RoomOMaticWindow.luau
-	1:1 Pixel-Perfect Authentic Habbo Hotel Shockwave Room-o-Matic Kiosk!
-	Matches reference screenshots `image-45.png` .. `image-49.png` across all 5 pages:
 	  Page 0: Welcome / Intro (wireframe Habbo guy & girl + PinkFruit quote + Cancel / Start)
 	  Page 1 (1/3): Create Your Own Room (Room name, Owner, Category dropdown, Show owner Yes/No, Description)
-	  Page 2 (2/3): Choose the layout of your room (eight classic guest room models model_a..model_h
-	                with crisp phosphor-green 3D isometric wireframes & exact tile counts!)
+	  Page 2 (2/3): Six standard layouts and two Club layouts from hh_kiosk_room.
 	  Page 3 (3/3): Security (Door open / Doorbell / Password + Allow others to move furniture checkbox)
 	  Page 4: Congratulations! ("Room name: <name>" + Done / Go to your room)
 
@@ -108,8 +105,7 @@ type RoomOMaticState = {
 	_radioNoImg: ImageLabel,
 	_step1Err: TextLabel,
 	-- Step 2 controls
-	_layoutPreview: ImageLabel,
-	_tileCountLabel: TextLabel,
+	_refreshLayouts: () -> (),
 	-- Step 3 controls
 	_secOpenImg: ImageLabel,
 	_secDoorbellImg: ImageLabel,
@@ -129,6 +125,8 @@ type RoomOMaticState = {
 
 local function addStroke(parent: GuiObject, color: Color3, thickness: number)
 	local s = Instance.new("UIStroke")
+	-- Contextual UIStroke outlines native text even when Volter hides its fill.
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Color = color
 	s.Thickness = thickness
 	s.Parent = parent
@@ -269,23 +267,6 @@ local function refreshStep1Widgets(self: RoomOMaticState)
 	end
 end
 
-local function refreshStep2Layout(self: RoomOMaticState)
-	local ids = RoomModels.KioskModelIds
-	local total = #ids
-	if self._modelIndex < 1 then
-		self._modelIndex = total
-	elseif self._modelIndex > total then
-		self._modelIndex = 1
-	end
-	local modelId = ids[self._modelIndex]
-	local tileCount = RoomModels.countTiles(modelId)
-	self._tileCountLabel.Text = string.format("Room size: %d tiles", tileCount)
-	if self._hydrated then
-		local spriteKey = "rom_" .. modelId
-		RealV7SpriteCache.applySprite(self._layoutPreview, "room_o_matic", spriteKey)
-	end
-end
-
 local function refreshStep3Widgets(self: RoomOMaticState)
 	if self._hydrated then
 		RealV7SpriteCache.applySprite(self._secOpenImg, "room_o_matic", if self._accessMode == "open" then "rom_radio_on" else "rom_radio_off")
@@ -306,7 +287,7 @@ local function showStep(self: RoomOMaticState, step: number)
 		self._step1Err.Text = ""
 		refreshStep1Widgets(self)
 	elseif step == 2 then
-		refreshStep2Layout(self)
+		self._refreshLayouts()
 	elseif step == 3 then
 		refreshStep3Widgets(self)
 	elseif step == 4 then
@@ -411,8 +392,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 		_radioYesImg = nil :: any,
 		_radioNoImg = nil :: any,
 		_step1Err = nil :: any,
-		_layoutPreview = nil :: any,
-		_tileCountLabel = nil :: any,
+		_refreshLayouts = function() end,
 		_secOpenImg = nil :: any,
 		_secDoorbellImg = nil :: any,
 		_secPasswordImg = nil :: any,
@@ -519,8 +499,10 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	nameInput.BackgroundColor3 = COL.InputBg
 	nameInput.BorderSizePixel = 0
 	nameInput.Font = ClassicTheme.FontMain
-	nameInput.TextSize = 11
-	nameInput.TextColor3 = COL.Black
+	nameInput.TextSize = 9
+	nameInput.TextColor3 = Color3.fromRGB(25, 80, 4)
+	nameInput.TextTransparency = 1
+	nameInput.TextStrokeTransparency = 1
 	nameInput.TextXAlignment = Enum.TextXAlignment.Left
 	nameInput.TextYAlignment = Enum.TextYAlignment.Center
 	nameInput.ClearTextOnFocus = false
@@ -532,6 +514,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	npad.PaddingLeft = UDim.new(0, 3)
 	npad.PaddingRight = UDim.new(0, 3)
 	npad.Parent = nameInput
+	VolterText.attach(nameInput)
 	nameInput.Parent = p1
 	self._nameInput = nameInput
 
@@ -762,8 +745,10 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	descInput.BackgroundColor3 = COL.InputBg
 	descInput.BorderSizePixel = 0
 	descInput.Font = ClassicTheme.FontMain
-	descInput.TextSize = 11
-	descInput.TextColor3 = COL.Black
+	descInput.TextSize = 9
+	descInput.TextColor3 = Color3.fromRGB(25, 80, 4)
+	descInput.TextTransparency = 1
+	descInput.TextStrokeTransparency = 1
 	descInput.TextXAlignment = Enum.TextXAlignment.Left
 	descInput.TextYAlignment = Enum.TextYAlignment.Top
 	descInput.TextWrapped = true
@@ -778,6 +763,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	dpad.PaddingRight = UDim.new(0, 3)
 	dpad.PaddingTop = UDim.new(0, 2)
 	dpad.Parent = descInput
+	VolterText.attach(descInput)
 	descInput.Parent = p1
 	self._descInput = descInput
 
@@ -795,90 +781,88 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	end)
 
 	-- =========================================================================
-	-- PAGE 2 (2/3): CHOOSE THE LAYOUT OF YOUR ROOM (`image-47.png`)
-	-- =========================================================================
+	-- roomatic3.window and roomatic_club.window share a CRT origin at (210,132).
 	local p2 = pages[2]
 	createCrtLine(p2, 8, 8, 258, BASE_Z + 4)
-	createCrtLabel(p2, "Step2Title", "Choose the layout of your room", 256, 12, 8, 20, false, Enum.TextXAlignment.Center, BASE_Z + 4)
+	createCrtLabel(p2, "Step2Title", "Choose the layout of your room", 229, 10, 20, 20, false, Enum.TextXAlignment.Center, BASE_Z + 4)
 	createCrtLine(p2, 8, 41, 258, BASE_Z + 4)
+	createCrtLine(p2, 8, 121, 258, BASE_Z + 4)
+	local divider = createCrtLine(p2, 8, 203, 258, BASE_Z + 4)
 
-	local prevLayoutBtn = Instance.new("TextButton")
-	prevLayoutBtn.Name = "RomPrevLayoutBtn"
-	prevLayoutBtn.Text = ""
-	prevLayoutBtn.AutoButtonColor = false
-	prevLayoutBtn.Size = UDim2.fromOffset(29, 33)
-	prevLayoutBtn.Position = UDim2.fromOffset(34, 116)
-	prevLayoutBtn.BackgroundTransparency = 1
-	prevLayoutBtn.ZIndex = BASE_Z + 5
-	prevLayoutBtn.Parent = p2
-
-	local prevArrowImg = Instance.new("ImageLabel")
-	prevArrowImg.Size = UDim2.fromOffset(25, 29)
-	prevArrowImg.Position = UDim2.fromOffset(2, 2)
-	prevArrowImg.BackgroundTransparency = 1
-	prevArrowImg.ResampleMode = Enum.ResamplerMode.Pixelated
-	prevArrowImg.ZIndex = BASE_Z + 5
-	applyRomSprite(self, prevArrowImg, "rom_arrow_left")
-	prevArrowImg.Parent = prevLayoutBtn
-
-	local layoutPreview = Instance.new("ImageLabel")
-	layoutPreview.Name = "RomLayoutPreview"
-	layoutPreview.Size = UDim2.fromOffset(104, 78)
-	layoutPreview.Position = UDim2.fromOffset(84, 91)
-	layoutPreview.BackgroundTransparency = 1
-	layoutPreview.ResampleMode = Enum.ResamplerMode.Pixelated
-	layoutPreview.ZIndex = BASE_Z + 5
-	applyRomSprite(self, layoutPreview, "rom_model_a")
-	layoutPreview.Parent = p2
-	self._layoutPreview = layoutPreview
-
-	local nextLayoutBtn = Instance.new("TextButton")
-	nextLayoutBtn.Name = "RomNextLayoutBtn"
-	nextLayoutBtn.Text = ""
-	nextLayoutBtn.AutoButtonColor = false
-	nextLayoutBtn.Size = UDim2.fromOffset(29, 33)
-	nextLayoutBtn.Position = UDim2.fromOffset(209, 116)
-	nextLayoutBtn.BackgroundTransparency = 1
-	nextLayoutBtn.ZIndex = BASE_Z + 5
-	nextLayoutBtn.Parent = p2
-
-	local nextArrowImg = Instance.new("ImageLabel")
-	nextArrowImg.Size = UDim2.fromOffset(25, 29)
-	nextArrowImg.Position = UDim2.fromOffset(2, 2)
-	nextArrowImg.BackgroundTransparency = 1
-	nextArrowImg.ResampleMode = Enum.ResamplerMode.Pixelated
-	nextArrowImg.ZIndex = BASE_Z + 5
-	applyRomSprite(self, nextArrowImg, "rom_arrow_right")
-	nextArrowImg.Parent = nextLayoutBtn
-
-	prevLayoutBtn.MouseButton1Click:Connect(function()
-		self._modelIndex -= 1
-		refreshStep2Layout(self)
+	local function sheet(name: string, x: number, y: number, w: number, h: number): ImageLabel
+		local art = Instance.new("ImageLabel")
+		art.Name = name
+		art.Position = UDim2.fromOffset(x, y)
+		art.Size = UDim2.fromOffset(w, h)
+		art.BackgroundTransparency = 1
+		art.ZIndex = BASE_Z + 5
+		art.Parent = p2
+		return art
+	end
+	local regular = sheet("RomLayouts", 6, 53, 243, 137)
+	local club = sheet("RomClubLayouts", 11, 54, 178, 58)
+	local marks: { ImageLabel } = {}
+	local targets: { TextButton } = {}
+	local function hit(name: string, x: number, y: number, w: number, h: number): TextButton
+		local button = Instance.new("TextButton")
+		button.Name = name
+		button.Text = ""
+		button.AutoButtonColor = false
+		button.BackgroundTransparency = 1
+		button.Position = UDim2.fromOffset(x, y)
+		button.Size = UDim2.fromOffset(w, h)
+		button.ZIndex = BASE_Z + 7
+		button.Parent = p2
+		return button
+	end
+	local more = hit("RomMoreLayouts", 8, 209, 253, 10)
+	local link = createCrtLabel(more, "Label", "More layouts", 253, 10, 0, 0, false, Enum.TextXAlignment.Center, BASE_Z + 8)
+	local function selectLayout(index: number)
+		self._modelIndex = index
+		self._refreshLayouts()
+	end
+	-- The green checks are separate sprites over the unscaled sheet.
+	local function choice(index: number, x: number, y: number, left: number, top: number, width: number)
+		local mark = sheet("RomCheck_" .. index, x, y, 12, 12)
+		mark.ZIndex = BASE_Z + 6
+		marks[index] = mark
+		local button = hit("RomChoice_" .. index, left, top, width, 68)
+		button.MouseButton1Click:Connect(function() selectLayout(index) end)
+		targets[index] = button
+	end
+	choice(1, 66, 100, 6, 49, 82)
+	choice(2, 156, 100, 88, 49, 90)
+	choice(3, 236, 100, 178, 49, 80)
+	choice(4, 66, 182, 6, 130, 82)
+	choice(5, 156, 182, 88, 130, 90)
+	choice(6, 236, 182, 178, 130, 80)
+	choice(7, 77, 100, 6, 49, 94)
+	choice(8, 184, 101, 100, 49, 100)
+	self._refreshLayouts = function()
+		local isClub = self._modelIndex > 6
+		regular.Visible = not isClub
+		club.Visible = isClub
+		divider.Visible = not isClub
+		link.Text = if isClub then "Standard layouts" else "More layouts"
+		RealV7SpriteCache.applySprite(if isClub then club else regular, "controls", if isClub then "kiosk_club" else "kiosk_rooms")
+		for i, mark in marks do
+			local visible = (i > 6) == isClub
+			targets[i].Visible = visible
+			mark.Visible = visible
+			if visible then
+				RealV7SpriteCache.applySprite(mark, "controls", if i == self._modelIndex then "kiosk_checked" else "kiosk_unchecked")
+			end
+		end
+	end
+	more.MouseButton1Click:Connect(function()
+		selectLayout(if self._modelIndex > 6 then 1 else 7)
 	end)
-	nextLayoutBtn.MouseButton1Click:Connect(function()
-		self._modelIndex += 1
-		refreshStep2Layout(self)
-	end)
-
-	local tileCountLbl = createCrtLabel(
-		p2,
-		"RomTileCountLabel",
-		"Room size: 104 tiles",
-		240,
-		14,
-		16,
-		193,
-		false,
-		Enum.TextXAlignment.Center,
-		BASE_Z + 4
-	)
-	self._tileCountLabel = tileCountLbl
 
 	createCrtLine(p2, 8, 223, 258, BASE_Z + 4)
 	createCrtButton(self, p2, "RomStep2PrevBtn", "rom_ico_left", "Previous", 7, 232, 98, BASE_Z + 5, function()
 		showStep(self, 1)
 	end)
-	createCrtLabel(p2, "Step2PageNum", "2/3", 40, 12, 116, 235, false, Enum.TextXAlignment.Center, BASE_Z + 4)
+	createCrtLabel(p2, "Step2PageNum", "2/3", 44, 9, 117, 235, false, Enum.TextXAlignment.Center, BASE_Z + 4)
 	createCrtButton(self, p2, "RomStep2NextBtn", "rom_ico_right", "Next", 176, 232, 90, BASE_Z + 5, function()
 		showStep(self, 3)
 	end)

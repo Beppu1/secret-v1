@@ -328,7 +328,18 @@ images["choices"] = dropmenu(53)
 atlas = Image.new("RGBA", (768, 1024))
 x = y = bottom = 1
 rects = []
-for key, image in sorted(images.items(), key=lambda entry: -entry[1].height):
+# Append the two complete ink-36 sheets in their own row. Do not resize,
+# recolor, or cut individual rooms out of the shared Director artwork.
+layouts = {
+    "kiosk_rooms": sprite("roommatic_room_types"),
+    "kiosk_club": sprite("roommatic_room_types_club"),
+    "kiosk_checked": sprite("button.checkbox_green.on"),
+    "kiosk_unchecked": sprite("button.checkbox_green.off"),
+}
+ordered = sorted(images.items(), key=lambda entry: -entry[1].height)
+for key, image in [*ordered, *layouts.items()]:
+    if key == "kiosk_rooms":
+        x, y = 1, bottom + 1
     w, h = image.size
     if x + w >= atlas.width:
         x, y = 1, bottom + 1
@@ -361,4 +372,4 @@ lines += [
 ]
 (ASSETS / "V7Controls.luau").write_text("\n".join(lines))
 restore_chrome_keys()
-print(len(images), atlas.size)
+print(len(rects), atlas.size)

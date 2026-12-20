@@ -40,7 +40,7 @@ The regeneration check produced byte-identical outputs. The walkthrough now chec
 
 ## UI artwork and geometry follow-up
 
-Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 114-region controls atlas and refreshes the affected regions of the resident UI chrome atlas. Both generated Luau modules are used at runtime.
+Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 118-region controls atlas and refreshes the affected regions of the resident UI chrome atlas. Both generated Luau modules are used at runtime.
 
 | Surface | Source and rendering choices |
 | --- | --- |
@@ -92,4 +92,10 @@ The editor uses the field and action rectangles in `nav_gr_mod.window`. The back
 
 The decoded resident chrome atlas differs from the previous revision at 94 pixels, all opaque white changed to transparent. This includes the two legacy scrollbar aliases. Palette index changes account for the larger encoded diff. The Luau checks cover the arrow masks, icon alpha counts and retained highlights. The mocked walkthrough checks the catalogue wrapper, press and release states and purse placement. Final compositing in Studio still needs visual comparison with Director.
 
-Run `python3 tools/check_v7_transparency.py /path/to/exported-v7.zip` with Pillow installed to compare 13 shipped sprite regions against the exported bitmaps without regenerating either atlas. The check reports the first differing pixel and its expected and actual RGBA values.
+Run `python3 tools/check_v7_transparency.py /path/to/exported-v7.zip` with Pillow installed to compare 17 shipped sprite regions against the exported bitmaps without regenerating either atlas. The check reports the first differing pixel and its expected and actual RGBA values.
+
+### Create Own Room and Room-O-Matic
+
+The Navigator's nav_gr_own.window defines a variable-width button capped at 286 px. Common Button Class and button2.element give 103 px of bold Volter advances plus 9 px for font size and two 6 px margins. The English button measures 124 × 18 px.
+
+Room name and description use Volter glyphs with a border-only UIStroke to keep native glyph outlines hidden during editing. The layout picker uses hh_kiosk_room members 0018 and 0036 at native size with separate green checks. The original Club page required fuse_use_special_room_layouts. This client keeps all eight existing choices accessible.

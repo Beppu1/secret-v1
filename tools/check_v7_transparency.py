@@ -80,6 +80,10 @@ def main():
                     check(f"scroll_{direction}", member, resident=True)
         for state in ("on", "off"):
             check("trade_check_" + state, "button.checkbox." + state)
+        check("kiosk_rooms", "roommatic_room_types")
+        check("kiosk_club", "roommatic_room_types_club")
+        check("kiosk_checked", "button.checkbox_green.on")
+        check("kiosk_unchecked", "button.checkbox_green.off")
 
 
 if __name__ == "__main__":
