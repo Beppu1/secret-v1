@@ -73,7 +73,7 @@ export type ClientNetInstance = {
 	sendFriendFollow: (self: ClientNetInstance, friendUserId: number) -> (),
 	sendConsolePM: (self: ClientNetInstance, targetUserId: number, text: string) -> (),
 	sendConsoleSearch: (self: ClientNetInstance, query: string) -> (),
-	sendRoomAccessUpdate: (self: ClientNetInstance, accessMode: string, password: string?) -> (),
+	sendRoomAccessUpdate: (self: ClientNetInstance, accessMode: string, password: string?, edit: any?) -> (),
 	sendRoomRightsUpdate: (self: ClientNetInstance, targetUserId: number, grant: boolean) -> (),
 	sendRoomKick: (self: ClientNetInstance, targetUserId: number, ban: boolean) -> (),
 	sendDoorbellResponse: (self: ClientNetInstance, visitorUserId: number, approve: boolean) -> (),
@@ -300,8 +300,8 @@ function ClientNet.sendConsoleSearch(self: ClientNetState, query: string)
 	self._remotes[PacketSchemas.RemoteNames.RequestConsoleSearch]:FireServer(query)
 end
 
-function ClientNet.sendRoomAccessUpdate(self: ClientNetState, accessMode: string, password: string?)
-	self._remotes[PacketSchemas.RemoteNames.RequestRoomAccessUpdate]:FireServer(accessMode, password)
+function ClientNet.sendRoomAccessUpdate(self: ClientNetState, accessMode: string, password: string?, edit: any?)
+	self._remotes[PacketSchemas.RemoteNames.RequestRoomAccessUpdate]:FireServer(accessMode, password, edit)
 end
 
 function ClientNet.sendRoomRightsUpdate(self: ClientNetState, targetUserId: number, grant: boolean)

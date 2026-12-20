@@ -1766,6 +1766,7 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 	t:test("friend request/accept, filtered PM, Follow-to-room, password/doorbell/rights/kick/ban", function()
 		local pmLog: { any } = {}
 		local doorbells: { any } = {}
+		local savedRooms: { [string]: any } = {}
 		local mgr = RoomManager.new({
 			Constants = Constants, RoomModels = RoomModels, RoomStyles = RoomStyles,
 			IsoCoord = IsoCoord, HeightmapParser = HeightmapParser, OccupancyGrid = OccupancyGrid,
@@ -1782,6 +1783,11 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 			end,
 			broadcastToUsers = function() end,
 		}, {
+			roomConfigBackend = {
+				save = function(key, value) savedRooms[key] = value return true end,
+				load = function(key) return savedRooms[key] end,
+			},
+			filterPersistentText = function(raw: string) return (string.gsub(raw, "badword", "###")) end,
 			filterPrivateMessage = function(raw: string): string
 				local cleaned = string.gsub(raw, "badword", "###")
 				return cleaned
@@ -1831,6 +1837,51 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 		t:assertTrue(mgr:handleRoomKick(401, 402, true, 42), "Owner bans Guest")
 		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 44), "re-opens room")
 		t:assertTrue(not mgr:handleSwitchRoomRequest(402, roomId, 46, nil), "banned Guest remains blocked")
+		local room = assert(mgr:getRoom(roomId))
+		local edit = {action="save", roomId=roomId, name="New Club", description="Open badword", category="trade",
+			showOwner=false, allowOthersMove=true}
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 50, {action="delete", roomId="other"}))
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 54, edit))
+		t:assertEqual(room.name, "New Club")
+		t:assertEqual(room.description, "Open ###")
+		local saved = savedRooms["room_cfg_" .. roomId]
+		t:assertEqual(saved.meta.description, "Open ###")
+		t:assertTrue(saved.meta.showOwner == false and saved.meta.allowOthersMove == true)
+		t:assertEqual(room.category, "trade")
+		t:assertTrue(room.showOwner == false and room:canModifyRoom(403))
+		t:assertTrue(mgr:handleRoomRightsUpdate(401, 404, true, 60))
+		t:assertTrue(mgr:handleRoomRightsUpdate(401, 405, true, 65))
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 70, {action="clearRights", roomId=roomId}))
+		t:assertEqual(#room.permissions:getRightsList(), 0)
+		t:assertEqual(#savedRooms["room_cfg_" .. roomId].permissions.rightsUserIds, 0)
+		edit.allowOthersMove = false
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 75, edit))
+		t:assertTrue(not room:canModifyRoom(403))
+		local delete = {action="delete", roomId=roomId}
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 80, delete), "Protect guest furniture")
+		t:assertTrue(mgr:handlePickupFurniRequest(401, guestItem, 82))
+		local count = #mgr:getPlayerInventory(401)
+		t:assertTrue(mgr:handlePlaceFurniRequest(401, mgr:getPlayerInventory(401)[1].itemId, 6, 4, 0, 85))
+		mgr:onPlayerAdded(403, "Visitor")
+		t:assertTrue(mgr:handleSwitchRoomRequest(403, roomId, 90))
+		t:assertTrue(not mgr:handleRoomAccessUpdate(403, "open", nil, 92, delete), "Owner only")
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 95, delete))
+		t:assertEqual(#mgr:getPlayerInventory(401), count)
+		t:assertTrue(mgr:getRoom(roomId) == nil and mgr:getPlayerRoomId(403) == nil and mgr:getPlayerRoomId(401) == nil)
+		t:assertTrue(savedRooms["room_cfg_" .. roomId].meta == nil)
+		for _, summary in mgr:getRoomSummaries() do t:assertTrue(summary.roomId ~= roomId) end
+
+		-- Simulate a failed profile write by releasing the session lock.
+		local created, rollbackId = mgr:handleCreateRoomRequest(401, "Keep me", "", "model_a", 15, 120)
+		assert(created and rollbackId)
+		local item = mgr:getPlayerInventory(401)[1].itemId
+		t:assertTrue(mgr:handlePlaceFurniRequest(401, item, 6, 4, 0, 122))
+		t:assertTrue(mgr:getProfileStore():releaseLock(401))
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 125, {action="delete", roomId=rollbackId}))
+		t:assertEqual(mgr:getPlayerRoomId(401), rollbackId)
+		t:assertTrue(assert(mgr:getRoom(rollbackId)):getFurni(item) ~= nil)
+		t:assertEqual(#mgr:getPlayerInventory(401), count - 1)
+
 	end)
 end)
 

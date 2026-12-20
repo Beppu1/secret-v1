@@ -288,8 +288,9 @@ function VolterText.attach(guiObj: TextGui)
 		container.ZIndex = zIdx
 
 		local lines = layoutLines(txt, tbl, scale, boxW, wrapped, truncate)
-		local pitch = (LINE_HEIGHT + LINE_SPACING) * scale
-		local totalH = (#lines * LINE_HEIGHT + math.max(0, #lines - 1) * LINE_SPACING) * scale
+		local lineHeight = guiObj:GetAttribute("VolterLineHeight")
+		local pitch = (if type(lineHeight) == "number" then math.max(LINE_HEIGHT, math.floor(lineHeight)) else LINE_HEIGHT + LINE_SPACING) * scale
+		local totalH = LINE_HEIGHT * scale + math.max(0, #lines - 1) * pitch
 
 		local startY = 0
 		if guiObj.TextYAlignment == Enum.TextYAlignment.Center then
@@ -363,6 +364,7 @@ function VolterText.attach(guiObj: TextGui)
 	guiObj:GetPropertyChangedSignal("TextYAlignment"):Connect(render)
 	guiObj:GetPropertyChangedSignal("TextWrapped"):Connect(render)
 	guiObj:GetAttributeChangedSignal("VolterBold"):Connect(render)
+	guiObj:GetAttributeChangedSignal("VolterLineHeight"):Connect(render)
 	guiObj:GetAttributeChangedSignal("VolterItalic"):Connect(render)
 	guiObj:GetPropertyChangedSignal("TextTruncate"):Connect(render)
 	guiObj:GetAttributeChangedSignal("VolterScale"):Connect(render)

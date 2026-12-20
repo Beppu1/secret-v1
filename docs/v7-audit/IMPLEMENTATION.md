@@ -60,7 +60,7 @@ For visual verification, capture matching states in Studio and the original clie
 | Source in exported-v7 | Implemented content |
 | --- | --- |
 | `habbo_trading.window` | 353 × 190 panel, partner on the left, local player on the right, 34 × 34 slots at 42 × 54 pitch, 12 × 12 agreement marks. Use the paged Hand to add or remove items and the local agreement row to toggle acceptance. |
-| `nav_gr_mod.window` | 343 × 412 panel, name, description, category, owner visibility, access radios, repeated password and bottom actions. Room metadata is read-only. Access changes and the existing rights, kick and ban commands remain active for authorized players. |
+| `nav_gr_mod.window` | 343 × 412 panel, name, description, category, owner visibility, access radios, repeated password and bottom actions. Owners can edit the room name, description, category, owner visibility and furniture movement setting. Access changes and the existing rights, kick and ban commands remain active for authorized players. |
 | `nav_gr_password.window` | 343 × 412 panel with the 48 × 64 door, destination, password field and actions. |
 | `habbo_doorbell.window` | 254 × 89 inset in a 254 × 111 body. Repeated rings from one visitor share one entry. Next and Previous select the visitor to answer. |
 
@@ -68,4 +68,14 @@ The builder composites bitmap members using their exported positions, flips, ink
 
 The exported text fields use 9-pixel regular and bold Volter with an 11-pixel line pitch. Text measurement and rendering use the same punctuation substitutions. Title positions snap to whole pixels. The mock tests cover measurement, selected dialog rectangles, button state, callback routing and the image budget.
 
-The panel check compares the generated strips to the composite produced by the builder. A rendered reference from Director and a matching Studio capture are still required to assess the final pixels. The settings window keeps the moderation list in the lower section. The original room deletion, bulk rights removal and furniture movement controls are absent. Client-specific labels and the viewport can also differ.
+The panel check compares the generated strips to the composite produced by the builder. A rendered reference from Director and a matching Studio capture are still required to assess the final pixels. The client keeps the moderation list in a separate window accessible from Habbos in room. Client-specific labels and the viewport can also differ.
+
+
+## Room management after #67
+
+The editor uses the field and action rectangles in `nav_gr_mod.window`. The background members of `nav_gr_mod2.window` and `nav_gr_modify_delete1.window` through `nav_gr_modify_delete3.window` match those of `nav_gr_password.window`. The dialogs reuse that panel. The first two deletion pages use left-aligned bold text with a 10-pixel line pitch. The final page uses centered bold text with an 11-pixel pitch.
+
+- **Save** sends the room ID, metadata, movement flag and access settings together. The server checks ownership, validates the category and filters the room text. Leaving both password fields blank preserves an existing password lock. The save receipt follows server confirmation.
+- **Remove** revokes all individual room rights immediately. The separate movement checkbox controls general furniture movement. Pickup remains restricted to the room owner or the item's owner in player-owned rooms.
+- **Delete room** requires two confirmations. The server checks ownership and Hand capacity, blocks deletion while other players' furniture remains, and saves the returned inventory and updated ownership list together. A failed profile save restores the room. A successful deletion sends occupants to Hotel View, refreshes the Navigator and replaces the saved room configuration with an empty record.
+- The mock walkthrough exercises editing, draft preservation, permissions, confirmation geometry and cancellation. The server suite checks filtered persistence, rights, furniture protection, occupant removal and failed profile saves. These tests use local data and mocks. They do not verify production DataStore behavior or live Studio rendering.

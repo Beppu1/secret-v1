@@ -12,7 +12,6 @@
 	  all packed tightly right-aligned on ONE single bottom row with 4px spacing and ZERO empty gaps:
 	  [Hand] Pick up | [Rotate] Rotate (if rotatable) | [Move] Move | Use (if interactive)
 	- Never displays secondary rows or floating state text ("Click Roll!", "Roll Dice", "Get Habbo Cola", etc.)
-	- If the furni does not belong to you (`canModify == false`), ZERO buttons are displayed at all!
 ]]
 
 local ClassicTheme = require(script.Parent.ClassicTheme)
@@ -27,8 +26,8 @@ export type FurniStandCallbacks = {
 }
 
 export type FurniStandInstance = {
-	showFurni: (self: FurniStandInstance, data: any, canModify: boolean) -> (),
-	refreshIfShowing: (self: FurniStandInstance, data: any, canModify: boolean) -> (),
+	showFurni: (self: FurniStandInstance, data: any, canModify: boolean, canPickUp: boolean?) -> (),
+	refreshIfShowing: (self: FurniStandInstance, data: any, canModify: boolean, canPickUp: boolean?) -> (),
 	getSelectedItemId: (self: FurniStandInstance) -> string?,
 	hide: (self: FurniStandInstance) -> (),
 	destroy: (self: FurniStandInstance) -> (),
@@ -269,7 +268,7 @@ function FurniStand.new(parent: Instance, callbacks: FurniStandCallbacks): Furni
 	return (self :: any) :: FurniStandInstance
 end
 
-function FurniStand.showFurni(self: StandState, data: any, canModify: boolean)
+function FurniStand.showFurni(self: StandState, data: any, canModify: boolean, canPickUp: boolean?)
 	local def = data.def
 	if def == nil then
 		return
@@ -331,10 +330,11 @@ function FurniStand.showFurni(self: StandState, data: any, canModify: boolean)
 		or (def.interactionType ~= "none" and def.interactionType ~= "roller" and def.stateCount > 1)
 	)
 
-	-- If the furni does NOT belong to you (`canModify == false`), show ZERO buttons at all!
 	local visibleBtns: { { btn: TextButton, w: number } } = {}
-	if canModify then
+	if canPickUp == true or (canPickUp == nil and canModify) then
 		table.insert(visibleBtns, { btn = self._pickupBtn, w = PICKUP_W })
+	end
+	if canModify then
 		if #def.allowedDirs > 1 then
 			table.insert(visibleBtns, { btn = self._rotateBtn, w = ROTATE_W })
 		end
@@ -369,9 +369,9 @@ function FurniStand.showFurni(self: StandState, data: any, canModify: boolean)
 	self._frame.Visible = true
 end
 
-function FurniStand.refreshIfShowing(self: StandState, data: any, canModify: boolean)
+function FurniStand.refreshIfShowing(self: StandState, data: any, canModify: boolean, canPickUp: boolean?)
 	if self._frame.Visible and self._selectedItemId == data.itemId then
-		FurniStand.showFurni(self, data, canModify)
+		FurniStand.showFurni(self, data, canModify, canPickUp)
 	end
 end
 

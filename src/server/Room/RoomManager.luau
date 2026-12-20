@@ -100,7 +100,8 @@ export type RoomManagerInstance = {
 		ownerUserId: number,
 		ownerName: string,
 		modelId: string,
-		maxUsers: number?
+		maxUsers: number?,
+		fresh: boolean?
 	) -> RoomState.RoomStateInstance?,
 	getRoom: (self: RoomManagerInstance, roomId: string) -> RoomState.RoomStateInstance?,
 	getPlayerRoomId: (self: RoomManagerInstance, userId: number) -> string?,
@@ -181,7 +182,7 @@ export type RoomManagerInstance = {
 	handleFriendFollow: (self: RoomManagerInstance, userId: number, friendUserId: any, nowSec: number) -> boolean,
 	handleConsolePM: (self: RoomManagerInstance, userId: number, targetUserId: any, rawText: any, nowSec: number) -> boolean,
 	handleConsoleSearch: (self: RoomManagerInstance, userId: number, rawQuery: any, nowSec: number) -> boolean,
-	handleRoomAccessUpdate: (self: RoomManagerInstance, userId: number, accessMode: any, rawPassword: any, nowSec: number) -> boolean,
+	handleRoomAccessUpdate: (self: RoomManagerInstance, userId: number, accessMode: any, rawPassword: any, nowSec: number, edit: any?) -> boolean,
 	handleRoomRightsUpdate: (self: RoomManagerInstance, userId: number, targetUserId: any, grant: any, nowSec: number) -> boolean,
 	handleRoomKick: (self: RoomManagerInstance, userId: number, targetUserId: any, ban: any, nowSec: number) -> boolean,
 	handleDoorbellResponse: (self: RoomManagerInstance, userId: number, visitorUserId: any, approve: any, nowSec: number) -> boolean,
@@ -237,12 +238,12 @@ local function nextItemId(self: RoomManagerState, prefix: string): string
 	return id
 end
 
-local function persistRoomConfig(self: RoomManagerState, room: RoomState.RoomStateInstance)
+local function persistRoomConfig(self: RoomManagerState, room: RoomState.RoomStateInstance): boolean
 	if room.roomType == "public" then
-		return
+		return false
 	end
 	local permSnap = room.permissions:exportState()
-	self._configStore:saveRoom({
+	return self._configStore:saveRoom({
 		schemaVersion = 2,
 		roomId = room.roomId,
 		wallId = room.wallId,
@@ -338,6 +339,11 @@ local function notifyRoomPermissions(self: RoomManagerState, room: RoomState.Roo
 	if #users > 0 then
 		self._transport.broadcastToUsers(users, self._deps.PacketSchemas.RemoteNames.RoomPermissionsUpdated, {
 			roomId = room.roomId,
+			name = room.name,
+			description = room.description,
+			category = room.category,
+			showOwner = room.showOwner,
+			allowOthersMove = room.allowOthersMove,
 			accessMode = room.permissions:getAccessMode(),
 			rightsUserIds = room.permissions:getRightsList(),
 		})
@@ -701,7 +707,8 @@ function RoomManager.createRoomFromModel(
 	ownerUserId: number,
 	ownerName: string,
 	modelId: string,
-	maxUsers: number?
+	maxUsers: number?,
+	fresh: boolean?
 ): RoomState.RoomStateInstance?
 	local model = self._deps.RoomModels.get(modelId)
 	if model == nil then
@@ -788,7 +795,7 @@ function RoomManager.createRoomFromModel(
 	)
 
 	-- Restore persisted room layout/styles, metadata & permissions if available for guest rooms
-	if model.roomType == "private" then
+	if model.roomType == "private" and not fresh then
 		local saved = self._configStore:loadRoom(roomId)
 		if saved ~= nil then
 			for _, rec in saved.furni do
@@ -1344,7 +1351,8 @@ function RoomManager.handleCreateRoomRequest(
 		userId,
 		session.name,
 		cleanModel,
-		cap
+		cap,
+		true
 	)
 	if created == nil then
 		return false, nil
@@ -1649,8 +1657,9 @@ function RoomManager.handleCatalogAcquireRequest(
 		itemName = def.name
 		price = def.priceCredits or 0
 	else
-		local styleInfo = if self._deps.RoomStyles.getHandStyleDisplayInfo ~= nil
-			then self._deps.RoomStyles.getHandStyleDisplayInfo(cleanDefId)
+		local lookupStyle: ((string) -> any)? = self._deps.RoomStyles.getHandStyleDisplayInfo
+		local styleInfo = if type(lookupStyle) == "function"
+			then lookupStyle(cleanDefId)
 			else nil
 		if styleInfo == nil then
 			return false, nil
@@ -2410,12 +2419,79 @@ function RoomManager.handleConsoleSearch(
 	return true
 end
 
+local function refreshNavigator(self: RoomManagerState, deletedId: string?, owner: number?, updatedId: string?)
+	local rooms = RoomManager.getRoomSummaries(self)
+	for uid, player in self._players do
+		if deletedId then
+			local index = table.find(player.favourites, deletedId)
+			if index then table.remove(player.favourites, index) end
+		end
+		self._transport.sendToUser(uid, self._deps.PacketSchemas.RemoteNames.NavigatorList, {
+			rooms = rooms,
+			favourites = table.clone(player.favourites),
+			deletedRoomId = if uid == owner then deletedId else nil,
+			updatedRoomId = if uid == owner then updatedId else nil,
+		})
+	end
+end
+
+local function deleteGuestRoom(self: RoomManagerState, session: PlayerSession, room: RoomState.RoomStateInstance, nowSec: number): (boolean, string?)
+	local id = room.roomId
+	local owned = table.find(session.ownedRoomIds, id)
+	local index = table.find(self._roomOrder, id)
+	if not owned or not index or not session.profileLoaded or room.ownerUserId ~= session.userId or id == self._defaultRoomId then
+		return false, "Only your own saved Guest Rooms can be deleted."
+	end
+	local returned: { HandItem } = {}
+	for _, item in room:getAllFurniMap() do
+		if item.ownerUserId ~= session.userId and item.ownerUserId ~= 0 then
+			return false, "Return other Habbos' furniture before deleting the room."
+		end
+		table.insert(returned, {itemId = item.itemId, defId = item.defId, dedication = item.dedication})
+	end
+	if #session.inventory + #returned > MAX_INVENTORY_ITEMS then
+		return false, "Make space in your Hand for the room's furniture first."
+	end
+
+	-- Remove the live target before yielding. The inventory and room ownership
+	-- change are committed in the same locked profile write.
+	self._rooms[id] = nil
+	table.remove(self._roomOrder, index)
+	table.remove(session.ownedRoomIds, owned)
+	for _, item in returned do table.insert(session.inventory, item) end
+	if not savePlayerProfile(self, session, nowSec) then
+		for _, item in returned do
+			local i = table.find(session.inventory, item)
+			if i then table.remove(session.inventory, i) end
+		end
+		table.insert(session.ownedRoomIds, math.min(owned, #session.ownedRoomIds + 1), id)
+		self._rooms[id] = room
+		table.insert(self._roomOrder, math.min(index, #self._roomOrder + 1), id)
+		return false, "Your profile could not be saved. Room deletion cancelled."
+	end
+	for _, uid in getRoomUserIds(self, id, nil) do
+		RoomManager.leaveRoom(self, uid)
+	end
+	sendInventory(self, session)
+	refreshNavigator(self, id, session.userId, nil)
+	-- A record without metadata cannot be rehydrated on login. Newly created
+	-- rooms also skip restoration when a numeric ID is reused after restart.
+	self._configStore:saveRoom({schemaVersion = 2, roomId = id, wallId = room.wallId, floorId = room.floorId, furni = {}})
+	return true, nil
+end
+
+local categories = {
+	chill = true, staff_hq = true, salons = true, gaming = true, misc = true,
+	help = true, maze = true, restaurants = true, giveaways = true, trade = true,
+}
+
 function RoomManager.handleRoomAccessUpdate(
 	self: RoomManagerState,
 	userId: number,
 	accessMode: any,
 	rawPassword: any,
-	nowSec: number
+	nowSec: number,
+	edit: any?
 ): boolean
 	if not self._rateLimiter:consume(userId, "room_perm", nowSec, 1) then
 		return false
@@ -2435,17 +2511,62 @@ function RoomManager.handleRoomAccessUpdate(
 		})
 		return false
 	end
-	local okMode, mode, cleanPass = Validator.validateRoomAccess(accessMode, rawPassword)
-	if not okMode or mode == nil then
+	local function reject(message: string): boolean
 		self._transport.sendToUser(userId, self._deps.PacketSchemas.RemoteNames.SystemError, {
-			code = "INVALID_ACCESS_MODE",
-			message = "Please specify a valid access mode (and password if locked).",
+			code = "ROOM_EDIT_FAILED", message = message,
 		})
 		return false
 	end
-	room.permissions:setAccessMode(mode, cleanPass)
-	persistRoomConfig(self, room)
-	notifyRoomPermissions(self, room)
+	if edit ~= nil then
+		if type(edit) ~= "table" or edit.roomId ~= room.roomId or room.ownerUserId ~= userId then
+			return reject("Select your own Guest Room first.")
+		end
+		if edit.action == "delete" then
+			local ok, reason = deleteGuestRoom(self, session, room, nowSec)
+			if not ok then return reject(reason or "Room deletion failed.") end
+			return true
+		elseif edit.action == "clearRights" then
+			for _, uid in room.permissions:getRightsList() do
+				room.permissions:revokeRights(uid)
+			end
+			local saved = persistRoomConfig(self, room)
+			notifyRoomPermissions(self, room)
+			if not saved then return reject("Rights were removed for this session only. Please retry.") end
+			return true
+		elseif edit.action ~= "save" then
+			return false
+		end
+	end
+
+	local keepPassword = edit ~= nil and accessMode == "password" and rawPassword == nil
+		and room.permissions:getAccessMode() == "password"
+	local okMode, mode, cleanPass = Validator.validateRoomAccess(accessMode, rawPassword)
+	if not keepPassword and not okMode then
+		return reject("Please specify a valid access mode and password.")
+	end
+	if edit then
+		local ok, name, description = Validator.validateCreateRoom(edit.name, edit.description, room.modelId, room.maxUsers)
+		if not ok or not name or not description or type(edit.category) ~= "string" or not categories[edit.category]
+			or type(edit.showOwner) ~= "boolean" or type(edit.allowOthersMove) ~= "boolean" then
+			return reject("Check the room name, description and category.")
+		end
+		local filter = self._hooks.filterPersistentText
+		if filter then
+			name = filter(name, userId)
+			if description ~= "" then description = filter(description, userId) end
+		end
+		if self._players[userId] ~= session or session.roomId ~= room.roomId or self._rooms[room.roomId] ~= room
+			or name == "" then return false end
+		room.name, room.description = name, description
+		room.category, room.showOwner, room.allowOthersMove = edit.category, edit.showOwner, edit.allowOthersMove
+	end
+	if not keepPassword and mode then room.permissions:setAccessMode(mode, cleanPass) end
+	local saved = persistRoomConfig(self, room)
+	if self._rooms[room.roomId] == room then
+		notifyRoomPermissions(self, room)
+		refreshNavigator(self, nil, userId, if saved and edit then room.roomId else nil)
+		if not saved then return reject("Room changes apply to this session only. Please retry.") end
+	end
 	return true
 end
 

@@ -223,7 +223,7 @@ local function canModifyCurrentRoom(): boolean
 	if currentRoomMeta == nil or currentRoomMeta.roomType == "public" then
 		return false
 	end
-	if currentRoomMeta.ownerUserId == 0 or currentRoomMeta.ownerUserId == localPlayer.UserId then
+	if currentRoomMeta.allowOthersMove or currentRoomMeta.ownerUserId == 0 or currentRoomMeta.ownerUserId == localPlayer.UserId then
 		return true
 	end
 	if type(currentRoomMeta.rightsUserIds) == "table" then
@@ -236,21 +236,10 @@ local function canModifyCurrentRoom(): boolean
 	return false
 end
 
-local function canEditFurni(data: any): boolean
-	if not canModifyCurrentRoom() then
-		return false
-	end
-	if data == nil then
-		return false
-	end
-	-- Strict ownership: only show furni control buttons if the furni belongs to you (or your own room)
-	local ownerId = data.ownerUserId
-	if type(ownerId) == "number" and ownerId > 0 and ownerId ~= localPlayer.UserId then
-		if currentRoomMeta == nil or currentRoomMeta.ownerUserId ~= localPlayer.UserId then
-			return false
-		end
-	end
-	return true
+local function canPickUp(data: any): boolean
+	return currentRoomMeta ~= nil and currentRoomMeta.roomType == "private"
+		and (currentRoomMeta.ownerUserId == 0 or currentRoomMeta.ownerUserId == localPlayer.UserId
+			or data.ownerUserId == localPlayer.UserId)
 end
 
 local function refreshRoomSettings()
@@ -532,7 +521,7 @@ handWindow = HandWindow.new(viewport, {
 		end
 		local styleKind, styleId = RoomStyles.parseHandStyleDefId(defId)
 		if styleKind ~= nil and styleId ~= nil then
-			if currentRoomId == nil or not canModifyCurrentRoom() then
+			if currentRoomMeta == nil or currentRoomMeta.roomType == "public" or (currentRoomMeta.ownerUserId ~= 0 and currentRoomMeta.ownerUserId ~= localPlayer.UserId) then
 				toolbar:showNotice("Enter your own Guest Room first to apply wallpaper & flooring!")
 				return
 			end
@@ -632,9 +621,8 @@ tradeWindow = TradeWindow.new(windowManager, {
 })
 
 roomSettingsWindow = RoomSettingsWindow.new(windowManager, {
-	onUpdateAccess = function(accessMode: string, password: string?)
-		net:sendRoomAccessUpdate(accessMode, password)
-		toolbar:showNotice("Updated room access: " .. accessMode)
+	onUpdateAccess = function(accessMode: string, password: string?, edit: any?)
+		net:sendRoomAccessUpdate(accessMode, password, edit)
 	end,
 	onUpdateRights = function(targetUserId: number, grant: boolean)
 		net:sendRoomRightsUpdate(targetUserId, grant)
@@ -823,7 +811,7 @@ inputController = RoomInputController.new(renderer, camera, {
 		renderer:setSelectedFurni(itemId)
 		local data = renderer:getFurniInspectData(itemId)
 		if data ~= nil then
-			furniStand:showFurni(data, canEditFurni(data))
+			furniStand:showFurni(data, canModifyCurrentRoom(), canPickUp(data))
 			if isDoubleClick and data.def ~= nil and data.def.interactionType ~= "none" then
 				net:sendToggleFurni(itemId)
 			end
@@ -897,7 +885,7 @@ net = ClientNet.new({
 			applySelfProfile(selfData)
 		end
 		syncHotelConsoleCounts()
-		toolbar:setInRoom(true, snapshot.name, snapshot.ownerName)
+		toolbar:setInRoom(true, snapshot.name, if snapshot.showOwner == false then nil else snapshot.ownerName)
 		navigator:hide()
 		refreshCurrentRoomInfo()
 		refreshRoomSettings()
@@ -926,6 +914,8 @@ net = ClientNet.new({
 			return
 		end
 		if type(packet) == "table" and type(packet.rooms) == "table" then
+			if packet.updatedRoomId and packet.updatedRoomId == currentRoomId then roomSettingsWindow:saved() end
+			if packet.deletedRoomId then roomSettingsWindow:deleted(packet.deletedRoomId) end
 			cachedRooms = packet.rooms
 			navigator:setRooms(packet.rooms, currentRoomId)
 			updateHotelStatsFromRooms(packet.rooms)
@@ -984,7 +974,7 @@ net = ClientNet.new({
 		renderer:updateFurni(packet)
 		local data = renderer:getFurniInspectData(packet.itemId)
 		if data ~= nil then
-			furniStand:refreshIfShowing(data, canEditFurni(data))
+			furniStand:refreshIfShowing(data, canModifyCurrentRoom(), canPickUp(data))
 			if data.def ~= nil and data.def.interactionType == "dice" then
 				sfx:play("dice_roll")
 			elseif data.def ~= nil and data.def.interactionType == "dispenser" then
@@ -1073,6 +1063,16 @@ net = ClientNet.new({
 		if currentRoomMeta ~= nil and type(packet) == "table" and packet.roomId == currentRoomId then
 			currentRoomMeta.accessMode = packet.accessMode
 			currentRoomMeta.rightsUserIds = packet.rightsUserIds
+			if packet.name then
+				currentRoomMeta.name = packet.name
+				currentRoomMeta.description = packet.description
+				currentRoomMeta.category = packet.category
+				currentRoomMeta.showOwner = packet.showOwner
+				currentRoomMeta.allowOthersMove = packet.allowOthersMove
+				toolbar:setInRoom(true, packet.name, if packet.showOwner == false then nil else currentRoomMeta.ownerName)
+				refreshCurrentRoomInfo()
+			end
+			furniStand:hide()
 			refreshRoomSettings()
 		end
 		if type(packet) == "table" and type(packet.roomId) == "string" and type(packet.accessMode) == "string" then
