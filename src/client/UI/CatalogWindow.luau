@@ -1,7 +1,7 @@
 --!strict
 --[[
 	CatalogWindow.luau
-	Authentic 1:1 2005-2007 Habbo Hotel Spiral-Bound Catalogue
+	Authentic 1:1 v7 Habbo Hotel Spiral-Bound Catalogue
 	(pixel-exact match to hh_cat_gfx_all.cst `.window` specs + reference images 28-39):
 	- Exact 446x447 `habbo_catalogue.window` chrome:
 	  * Left (325x436): `#EFEFEF` spiral-bound notebook with real metal spiral coil (`cat_beam`),
@@ -12,8 +12,8 @@
 	    bold-Volter tab index at `(325, 40)` with crisp 1px `#999999` dividers, authentic 15px Habbo
 	    pixel scrollbar (`▲` / `≡` thumb / `▼`) at `(424, 40)`, and seamless `#EFEFEF` active-tab bridge
 	- 100% Volter (Goldfish) 9px Regular & Bold typography across every label, button, tab & TextBox
-	- Complete 21 authentic classic Habbo categories (Frontpage, Spaces, Rares, Habbo Club, Area,
-	  Candy, Iced, Lodge, Mode, Plastic, Pura, Love, Bathroom, Asian, Plants, Rugs, Accessories,
+	- Complete 20 authentic classic Habbo categories (Frontpage, Spaces, Rares, Habbo Club, Area,
+	  Candy, Iced, Lodge, Mode, Plastic, Pura, Love, Bathroom, Plants, Rugs, Accessories,
 	  Trophies, Sports, Teleports, Rollers)
 	- Exact 1:1 native-scale Sulake sprites (zero stretching, zero missing keys, zero misplaced assets!)
 ]]
@@ -136,7 +136,7 @@ type CatalogState = {
 local CatalogWindow = {}
 CatalogWindow.__index = CatalogWindow
 
--- Complete authentic 2005-2007 Habbo Catalogue tab index (21 tabs, scrollable via authentic 15px pixel scrollbar)
+-- Complete authentic v7 Habbo Catalogue tab index (20 tabs, scrollable via authentic 15px pixel scrollbar)
 local TABS = {
 	"Frontpage",
 	"Rares",
@@ -151,7 +151,6 @@ local TABS = {
 	"Pura",
 	"Love",
 	"Bathroom",
-	"Asian",
 	"Plants",
 	"Rugs",
 	"Deco",
@@ -175,7 +174,6 @@ local TAB_LABELS: { [string]: string } = {
 	Pura = "Pura",
 	Love = "Love",
 	Bathroom = "Bathroom",
-	Asian = "Asian",
 	Plants = "Plants",
 	Rugs = "Rugs",
 	Deco = "Accessories",
@@ -201,7 +199,6 @@ local TAB_HEADLINES: { [string]: string } = {
 	Pura = "cat_hdr_extra",
 	Love = "cat_hdr_love",
 	Bathroom = "cat_hdr_bath",
-	Asian = "cat_hdr_asian",
 	Rugs = "cat_hdr_rugs",
 	Plants = "cat_hdr_plants",
 	Deco = "cat_hdr_extra",
@@ -223,7 +220,6 @@ local TAB_TEASERS: { [string]: string } = {
 	Pura = "cat_teaser_extra",
 	Love = "cat_teaser_love",
 	Bathroom = "cat_teaser_bath",
-	Asian = "cat_teaser_asian",
 	Rugs = "cat_teaser_rugs",
 	Plants = "cat_teaser_plants",
 	Deco = "cat_teaser_extra",
@@ -245,12 +241,11 @@ local TAB_INTROS: { [string]: string } = {
 	Pura = "Simple, fresh and pure! Stock your room with classic Pura Lamps, Purity Fridges, TVs and everyday essentials.",
 	Love = "Spread the love! Decorate with Heart Sofas, Love Screens, Doormats, Roses and sweet Love Ducks.",
 	Bathroom = "Rubber Duckies, Bubble Baths, Bathroom Sinks, Classic Loo Seats and glossy bathroom tiles!",
-	Asian = "Bring Far Eastern elegance to your room with the Asian Sofa, Lantern, Bookcase and Oriental Screen.",
 	Rugs = "Roll out the style! Soft Polar Bear Rugs, Fluffy Rugs, Lodge Carpets and vibrant woven mats.",
 	Plants = "Bring your Habbo room to life with Yuccas, Bonsai Trees, Sunflowers, Cacti and Fruit Trees!",
 	Deco = "Is your room missing something? Add the finishing touches that express your true personality.",
 	Trophies = "Reward your Habbo friends or yourself with our glittering array of bronze, silver and gold trophies.",
-	Sports = "Build your own Habbo stadium! Tracks, Basketball Courts, Stadium Benches, Scoreboards & Hockey Lights.",
+	Sports = "Build your own Habbo stadium! Basketball Courts, Stadium Benches, Scoreboards & Hockey Lights.",
 	Teleports = "Link your Habbo rooms together! Step through Wardrobes, Phoneboxes, Port-a-Loos & Sci-Fi Doors.",
 	Rollers = "Keep your Habbo rooms moving! Place coloured Habbo Rollers to slide avatars & stacked furni smoothly!",
 }

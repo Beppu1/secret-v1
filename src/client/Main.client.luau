@@ -542,6 +542,7 @@ handWindow = HandWindow.new(viewport, {
 		renderer:setSelectedUser(nil)
 		infoStand:hide()
 		furniStand:hide()
+		handWindow:hide()
 		renderer:startPlacementGhost("place", itemId, defId, nil)
 		toolbar:showNotice("Hover a tile to place · [R] Rotate · [Click] Confirm · [Esc/Right-Click] Cancel")
 	end,

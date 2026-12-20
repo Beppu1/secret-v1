@@ -99,3 +99,13 @@ Run `python3 tools/check_v7_transparency.py /path/to/exported-v7.zip` with Pillo
 The Navigator's nav_gr_own.window defines a variable-width button capped at 286 px. Common Button Class and button2.element give 103 px of bold Volter advances plus 9 px for font size and two 6 px margins. The English button measures 124 × 18 px.
 
 Room name and description use Volter glyphs with a border-only UIStroke to keep native glyph outlines hidden during editing. The layout picker uses hh_kiosk_room members 0018 and 0036 at native size with separate green checks. The original Club page required fuse_use_special_room_layouts. This client keeps all eight existing choices accessible.
+
+### Private-room furniture audit
+
+Run `python3 tools/build_v7_floor.py /path/to/exported-v7.zip` with Pillow installed. The builder reads full-size Director furniture layer names from the hh_furni casts, groups them by object class and checks the union of the legacy mapping in `tools/v7_floor_classes.csv` and the new imports against the export. A catalog heading or small icon alone does not qualify an object. This counts 207 floor classes. Wall items, public-room scenery and pet assets are outside this count.
+
+The catalog exposes 179 existing sprite IDs, 54 imported objects and 68 additional Plasto or trophy builder options. Multiple colors can share one class. The export identifies artwork. It cannot establish historical server stock, prices, availability or every color. The legacy mapping is a class-level comparison, not a pixel comparison of every legacy sprite. Names, categories, prices and behavior for new entries are local choices. Imports use the default state and exported directions. The Mode column uses a reduced copy of its floor sprite because it lacks a Hand icon. Seasonal presents and prizes are decorative.
+
+The four Asian pieces, three track pieces, football lamp and snow rug have no matching floor class. The wooden screen moves to Deco. Rollers correspond to queue_tile1. The catalog also drops 26 extra recolors or aliases outside the two builders. Saved unsupported items stay out of the live Hand, trades and room occupancy. The profile and room save paths retain them. Deleting a room archives its owner's retired objects with their profile. A retired item owned by another player prevents deletion.
+
+The Luau suite searches for a legal anchor for each item and direction on all eight kiosk layouts. The simulated input tests exercise touch before the first preview, a stale valid preview, rotation, stacking and moving over the original footprint. Live Studio rendering and the original server catalog remain unverified.

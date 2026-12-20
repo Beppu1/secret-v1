@@ -57,6 +57,7 @@ export type RoomRendererInstance = {
 	startPlacementGhost: (self: RoomRendererInstance, mode: "place" | "move", itemId: string, defId: string, initialDir: number?) -> (),
 	rotatePlacementGhost: (self: RoomRendererInstance) -> number?,
 	clearPlacementGhost: (self: RoomRendererInstance) -> (),
+	validateGhostAt: (self: RoomRendererInstance, x: number, y: number) -> (boolean, number),
 	getPlacementGhost: (self: RoomRendererInstance) -> PlacementGhostState?,
 	pickAvatarAtScreen: (self: RoomRendererInstance, screenX: number, screenY: number) -> number?,
 	pickFurniAtScreen: (self: RoomRendererInstance, screenX: number, screenY: number) -> string?,
@@ -554,6 +555,24 @@ function RoomRenderer.getPlacementGhost(self: RendererState): PlacementGhostStat
 	return self._ghostState
 end
 
+-- Confirmations can arrive before the first render, or after a rotation
+-- or pointer change. Validate the actual target against the current snapshot.
+function RoomRenderer.validateGhostAt(self: RendererState, x: number, y: number): (boolean, number)
+	local gs, hm = self._ghostState, self._heightmap
+	if gs == nil or hm == nil then return false, 0 end
+	local def = FurniCatalog.get(gs.defId)
+	if def == nil then return false, 0 end
+	local positions = {}
+	for userId, av in self._avatars do
+		positions[userId] = { x = av.gridX, y = av.gridY }
+	end
+	local ok, z = FurniPlacement.validatePlacement(
+		hm, self._furniData, positions, def, x, y, gs.dir,
+		self._doorX or -1, self._doorY or -1, if gs.mode == "move" then gs.itemId else nil
+	)
+	return ok, z
+end
+
 function RoomRenderer.setHoverTile(self: RendererState, x: number?, y: number?)
 	self._hoverX = x
 	self._hoverY = y
@@ -688,6 +707,26 @@ function RoomRenderer.pickTileAtScreen(self: RendererState, screenX: number, scr
 			return hm:getHeight(x, y)
 		end, stageX, stageY)
 		return tx, ty
+	end
+	-- A click on a raised tabletop projects onto a different floor tile.
+	-- Test each support at its own height before falling back to the floor.
+	local ghost = self._ghostState
+	local moving = if ghost then FurniCatalog.get(ghost.defId) else nil
+	if ghost and moving and not moving.isRug then
+		local bestZ, bestX, bestY = -math.huge, nil, nil
+		for id, item in self._furniData do
+			if ghost.mode == "move" and id == ghost.itemId then continue end
+			local support = FurniCatalog.get(item.defId)
+			if not support or not support.canStack or support.isRug then continue end
+			local top = item.z + support.stackHeight
+			if top <= bestZ then continue end
+			local x, y = IsoCoord.stageToTilePlane(stageX, stageY, top)
+			local w, h = IsoCoord.rotateFootprint(support.width, support.length, item.dir)
+			if x >= item.x and x < item.x + w and y >= item.y and y < item.y + h then
+				bestZ, bestX, bestY = top, x, y
+			end
+		end
+		if bestX and bestY then return bestX, bestY end
 	end
 	local stairTiles = self._stairTiles
 
@@ -914,10 +953,9 @@ function RoomRenderer.updateAndRender(self: RendererState, nowSec: number, dt: n
 		end
 	end
 
-	local avatarPositions: { [number]: { x: number, y: number } } = {}
 	for userId, av in self._avatars do
 		av:update(nowSec, dt)
-		avatarPositions[userId] = { x = av.gridX, y = av.gridY }
+
 		self._depthSorter:upsert({
 			id = "a:" .. tostring(userId),
 			minX = av.renderX,
@@ -966,19 +1004,7 @@ function RoomRenderer.updateAndRender(self: RendererState, nowSec: number, dt: n
 		if self._hoverX ~= nil and self._hoverY ~= nil then
 			local def = FurniCatalog.get(gs.defId)
 			if def ~= nil then
-				local ignoreId = if gs.mode == "move" then gs.itemId else nil
-				local ok, resolvedZ = FurniPlacement.validatePlacement(
-					hm,
-					self._furniData,
-					avatarPositions,
-					def,
-					self._hoverX,
-					self._hoverY,
-					gs.dir,
-					self._doorX or -1,
-					self._doorY or -1,
-					ignoreId
-				)
+				local ok, resolvedZ = RoomRenderer.validateGhostAt(self, self._hoverX, self._hoverY)
 				gs.hoverX = self._hoverX
 				gs.hoverY = self._hoverY
 				gs.valid = ok
