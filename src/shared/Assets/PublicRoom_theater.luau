@@ -331,7 +331,7 @@ return {
 	format = 2,
 	stageWidth = 720,
 	stageHeight = 540,
-	tempo = 30,
+	tempo = 24,
 	rect = { 15, 2, 703, 491 },
 	roomdata = { factorh = 16, factorx = 32, factory = 16, offsetx = 453, offsety = 55 },
 	hiliter = { img = "hiliter_pub|i36|b100|34x17", regX = 0, regY = 9, locZ = 9, order = 10 },

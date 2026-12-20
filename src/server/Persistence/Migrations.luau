@@ -8,6 +8,7 @@
 export type SavedInventoryItem = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 }
 
 export type SavedFriendEntry = {
@@ -32,6 +33,7 @@ export type PlayerProfileData = {
 	friends: { SavedFriendEntry },
 	incomingFriendRequests: { SavedFriendEntry },
 	ownedRoomIds: { string },
+	favourites: { string }?,
 }
 
 local Migrations = {}
@@ -70,6 +72,7 @@ local function copyInventory(list: any): { SavedInventoryItem }
 				table.insert(out, {
 					itemId = entry.itemId,
 					defId = entry.defId,
+					dedication = if type(entry.dedication) == "string" then entry.dedication else nil,
 				})
 			end
 		end
@@ -124,6 +127,7 @@ function Migrations.migratePlayerProfile(
 			friends = {},
 			incomingFriendRequests = {},
 			ownedRoomIds = {},
+			favourites = {},
 		}
 	end
 
@@ -168,6 +172,7 @@ function Migrations.migratePlayerProfile(
 		friends = copyFriendList(raw.friends),
 		incomingFriendRequests = copyFriendList(raw.incomingFriendRequests),
 		ownedRoomIds = copyStringArray(raw.ownedRoomIds, {}),
+		favourites = copyStringArray(raw.favourites, {}),
 	}
 end
 

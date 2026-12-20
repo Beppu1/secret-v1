@@ -269,7 +269,7 @@ function FurniStand.new(parent: Instance, callbacks: FurniStandCallbacks): Furni
 	titleLabel.TextTruncate = Enum.TextTruncate.AtEnd
 	titleLabel.ZIndex = Z_BASE + 12
 
-	-- Kept permanently hidden to preserve the clean authentic Habbo InfoStand layout
+	-- A trophy inscription sits above the controls.
 	local descLabel = ClassicTheme.createLabel(
 		frame,
 		"Desc",
@@ -281,6 +281,12 @@ function FurniStand.new(parent: Instance, callbacks: FurniStandCallbacks): Furni
 		Color3.fromRGB(255, 255, 255),
 		Enum.TextXAlignment.Right
 	)
+	descLabel.Size = UDim2.fromOffset(250, 60)
+	descLabel.Position = UDim2.fromOffset(12, -62)
+	descLabel.TextWrapped = true
+	descLabel.TextXAlignment = Enum.TextXAlignment.Center
+	descLabel.BackgroundTransparency = 0
+	descLabel.BackgroundColor3 = Color3.fromRGB(72, 72, 72)
 	descLabel.Visible = false
 	descLabel.ZIndex = Z_BASE + 12
 
@@ -365,8 +371,8 @@ function FurniStand.showFurni(self: StandState, data: any, canModify: boolean)
 	self._selectedItemId = data.itemId
 	self._currentData = data
 	self._titleLabel.Text = def.name
-	self._descLabel.Text = def.description
-	self._descLabel.Visible = false
+	self._descLabel.Text = data.dedication or ""
+	self._descLabel.Visible = self._descLabel.Text ~= ""
 	self._stateLabel.Text = ""
 	self._stateLabel.Visible = false
 

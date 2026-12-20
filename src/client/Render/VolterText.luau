@@ -311,23 +311,30 @@ function VolterText.attach(guiObj: TextGui)
 			for _, ch in line.chars do
 				local g = getGlyph(tbl, ch)
 				if g.w > 0 and g.h > 0 then
-					used += 1
-					local img = pool[used]
-					if img == nil then
-						img = Instance.new("ImageLabel")
-						img.Name = "G" .. tostring(used)
-						img.BackgroundTransparency = 1
-						img.BorderSizePixel = 0
-						img.ResampleMode = Enum.ResamplerMode.Pixelated
-						img.Active = false
-						img.Parent = container
-						pool[used] = img
+					-- The export supplies regular and bold Volter. Shear three bitmap bands for italics.
+					local bands = if guiObj:GetAttribute("VolterItalic") then 3 else 1
+					for band = 1, bands do
+						local top = math.floor((band - 1) * g.h / bands)
+						local height = math.floor(band * g.h / bands) - top
+						local slant = if bands == 1 then 0 else 2 - band
+						used += 1
+						local img = pool[used]
+						if img == nil then
+							img = Instance.new("ImageLabel")
+							img.Name = "G" .. tostring(used)
+							img.BackgroundTransparency = 1
+							img.BorderSizePixel = 0
+							img.ResampleMode = Enum.ResamplerMode.Pixelated
+							img.Active = false
+							img.Parent = container
+							pool[used] = img
+						end
+						RealV7SpriteCache.applyAtlasRect(img, "volter_font", g.x, g.y + top, g.w, height, tint)
+						img.Size = UDim2.fromOffset(g.w * scale, height * scale)
+						img.Position = UDim2.fromOffset(curX + slant * scale, lineY + top * scale)
+						img.ZIndex = zIdx
+						img.Visible = true
 					end
-					RealV7SpriteCache.applyAtlasRect(img, "volter_font", g.x, g.y, g.w, g.h, tint)
-					img.Size = UDim2.fromOffset(g.w * scale, g.h * scale)
-					img.Position = UDim2.fromOffset(curX, lineY)
-					img.ZIndex = zIdx
-					img.Visible = true
 				end
 				curX += g.adv * scale
 			end

@@ -347,13 +347,20 @@ remoteEvents[names.RequestLeaveRoom].OnServerEvent:Connect(function(player: Play
 	manager:handleLeaveRoomRequest(player.UserId, os.clock())
 end)
 
+remoteEvents[names.RequestFavourite].OnServerEvent:Connect(function(player: Player, roomId: any, selected: any)
+	manager:handleFavourite(player.UserId, roomId, selected, os.clock())
+end)
+
 remoteEvents[names.RequestNavigatorList].OnServerEvent:Connect(function(player: Player)
 	manager:handleNavigatorListRequest(player.UserId, os.clock())
 end)
 
 remoteEvents[names.RequestCreateRoom].OnServerEvent:Connect(
 	function(player: Player, name: any, description: any, modelId: any, maxUsers: any, options: any?)
-		manager:handleCreateRoomRequest(player.UserId, name, description, modelId, maxUsers, os.clock(), options)
+		local ok = manager:handleCreateRoomRequest(player.UserId, name, description, modelId, maxUsers, os.clock(), options)
+		if not ok and type(options) == "table" and type(options.requestId) == "number" then
+			remoteEvents[names.NavigatorList]:FireClient(player, {requestId = options.requestId, creationFailed = true})
+		end
 	end
 )
 
@@ -378,12 +385,12 @@ remoteEvents[names.RequestLookAt].OnServerEvent:Connect(function(player: Player,
 end)
 
 -- Milestone 3: Furniture & Room Building remotes
-remoteEvents[names.RequestInventory].OnServerEvent:Connect(function(player: Player)
-	manager:handleInventoryRequest(player.UserId, os.clock())
+remoteEvents[names.RequestInventory].OnServerEvent:Connect(function(player: Player, page: any)
+	manager:handleInventoryRequest(player.UserId, os.clock(), page)
 end)
 
-remoteEvents[names.RequestCatalogAcquire].OnServerEvent:Connect(function(player: Player, defId: any)
-	manager:handleCatalogAcquireRequest(player.UserId, defId, os.clock())
+remoteEvents[names.RequestCatalogAcquire].OnServerEvent:Connect(function(player: Player, defId: any, dedication: any)
+	manager:handleCatalogAcquireRequest(player.UserId, defId, os.clock(), dedication)
 end)
 
 remoteEvents[names.RequestPlaceFurni].OnServerEvent:Connect(

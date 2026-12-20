@@ -11,7 +11,6 @@ local Constants = require("../src/shared/Config/Constants")
 local RoomModels = require("../src/shared/Config/RoomModels")
 local PublicRoomSourceEvidence = require("../src/shared/Config/PublicRoomSourceEvidence")
 local RoomStyles = require("../src/shared/Config/RoomStyles")
-local AchievementsAndGroups = require("../src/shared/Config/AchievementsAndGroups")
 local IsoCoord = require("../src/shared/Isometric/IsoCoord")
 local PublicRoomProjection = require("../src/shared/Isometric/PublicRoomProjection")
 local DepthSortEngine = require("../src/shared/Isometric/DepthSortEngine")
@@ -131,9 +130,9 @@ t:suite("HeightmapParser & RoomModels", function()
 		t:assertEqual(parsed:getHeight(2, 2), 2, "C height 2")
 	end)
 
-	t:test("all 27 room models have internally valid doorways", function()
-		t:assertEqual(#RoomModels.OrderedIds, 27, "20 guest + 7 public models")
-		t:assertEqual(#RoomModels.PublicModelIds, 7, "7 public models, each with a v7 room cast and an original server model")
+	t:test("all registered room models have internally valid doorways", function()
+		t:assertEqual(#RoomModels.OrderedIds, 47, "20 guest + 27 public models")
+		t:assertEqual(#RoomModels.PublicModelIds, 27, "27 public models, each with a v7 room cast and an original server model")
 		for _, modelId in RoomModels.OrderedIds do
 			local model = RoomModels.get(modelId)
 			assert(model ~= nil, "model " .. modelId)
@@ -184,12 +183,14 @@ t:suite("PublicRoomSourceEvidence", function()
 			assert(status ~= nil, modelId .. " has a source status")
 			local templateName = string.match(status, "^SPRITES_AND_MODEL:(.+)$")
 			assert(templateName ~= nil, modelId .. " status names its template")
-			t:assertNotNil(PublicRoomSourceEvidence.templates[templateName], modelId .. " template is a registered v7 cast template")
+			t:assertNotNil(PublicRoomSourceEvidence.templates[templateName] or PublicRoomSourceEvidence.exportTemplates[templateName], modelId .. " template is a registered v7 cast template")
 		end
 		for modelId in PublicRoomSourceEvidence.runtimePublicModelStatus do
 			t:assertNotNil(RoomModels.get(modelId), "status entry belongs to a live public model: " .. modelId)
 		end
-		for _, removed in { "public_welcome_lounge", "public_cafe", "public_club_massiva", "public_pool_tower" } do
+		t:assertNotNil(RoomModels.get("public_welcome_lounge"), "newbie_lobby in exported-v7")
+		t:assertNotNil(RoomModels.get("public_club_massiva"), "bar_a in exported-v7")
+		for _, removed in { "public_cafe", "public_pool_tower" } do
 			t:assertNil(RoomModels.get(removed), removed .. " was removed (no v7 cast or no server model)")
 		end
 		t:assertNil(PublicRoomSourceEvidence.templates["public_terrace"], "runtime ID is not a source template name")
@@ -210,6 +211,12 @@ t:suite("PublicRoomProjection", function()
 		public_cinema = require("../src/shared/Assets/PublicRoom_cinema"),
 		public_theatredrome = require("../src/shared/Assets/PublicRoom_theater"),
 	}
+
+	for _, row in RoomModels.ExportRooms do
+		local pack = require("../src/shared/Assets/PublicRoom_" .. row.template)
+		assert(pack.name == row.template and pack.tempo == 24 and pack.hiliter)
+		packs[row.id] = pack
+	end
 
 	local function projectionFor(modelId: string): PublicRoomProjection.Projection
 		local pack = packs[modelId]
@@ -275,7 +282,8 @@ t:suite("PublicRoomProjection", function()
 		-- Room Geometry Class tries height 0 first, then 1..9. Where a raised tile is drawn exactly over a
 		-- lower one the lower tile wins, in v7 as here: md_a's Wobble Squabble bridge (x=21, y=8..18, z=8)
 		-- and theater's front seat row (y=18, z=1, factorh = factory = 16).
-		local expectedOverlaps: { [string]: number } = { public_sun_terrace = 11, public_theatredrome = 16 }
+		local expectedOverlaps: { [string]: number } = { public_sun_terrace = 11, public_theatredrome = 16,
+			public_space_cafe = 2, public_hallway0 = 7, public_hallway4 = 7, public_hallway5 = 7 }
 		for modelId in packs do
 			local model = RoomModels.get(modelId)
 			assert(model ~= nil, modelId)
@@ -292,6 +300,7 @@ t:suite("PublicRoomProjection", function()
 						local lh, lv = PublicRoomProjection.screen(proj, x, y, h)
 						local px, py = PublicRoomProjection.world(proj, heightAt, lh + proj.factorX / 2, lv)
 						if px ~= x or py ~= y then
+							t:assertTrue(px ~= nil and py ~= nil and (heightAt(px, py) or math.huge) < h, modelId .. " lower tile wins")
 							misses += 1
 						end
 					end
@@ -742,7 +751,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 
 		t:assertTrue(not mgr:handleUpdateLookRequest(202, "invalid", "M", 1.0), "reject invalid figure")
 		t:assertTrue(
-			mgr:handleUpdateLookRequest(202, "1204218003275802956122074", "F", 1.1),
+			mgr:handleUpdateLookRequest(202, FigureCodec.DEFAULT_FIGURE_F, "F", 1.1),
 			"accept valid 25-digit figure"
 		)
 
@@ -766,7 +775,7 @@ t:suite("Server RoomManager (M1 + M2)", function()
 		t:assertEqual(bob.danceStyle, 3, "dance style 3")
 		t:assertTrue(mgr:handleAvatarActionRequest(202, "stand", nil, 1.8), "stand ok")
 
-		t:assertTrue(mgr:handleLookAtRequest(202, bob.x + 3, bob.y - 2, 1.9), "lookAt ok")
+		t:assertTrue(mgr:handleLookAtRequest(202, bob.x - 3, bob.y - 2, 1.9), "lookAt ok")
 
 		local badOk, _ = mgr:handleCreateRoomRequest(202, "Fake Public", "desc", "public_cinema", 25, 2.0)
 		t:assertTrue(not badOk, "cannot create guest room using public space model")
@@ -1016,6 +1025,144 @@ t:suite("Server Room Building & Persistence (M3)", function()
 			PacketSchemas = PacketSchemas,
 		}
 	end
+
+	t:test("Hand strips follow server inventory changes and trade shelves keep all items", function()
+		local messages: {[string]: any} = {}
+		local mgr = RoomManager.new(makeDeps(), {
+			sendToUser = function(uid: number, event: string, packet: any)
+				if uid == 42 then messages[event] = packet end
+			end,
+			broadcastToUsers = function() end,
+		}, {})
+		mgr:onPlayerAdded(42, "Owner", true)
+		local items = mgr:getPlayerInventory(42)
+		table.clear(items)
+		for i = 1, 19 do table.insert(items, {itemId = "item" .. i, defId = "area_table"}) end
+		t:assertTrue(mgr:handleInventoryRequest(42, 1), "first strip")
+		t:assertEqual(#messages.InventorySnapshot.items, 9, "bounded response")
+		t:assertTrue(mgr:handleInventoryRequest(42, 2, 2), "second strip")
+		t:assertEqual(messages.InventorySnapshot.items[1].itemId, "item10", "second start")
+		t:assertTrue(mgr:handleInventoryRequest(42, 3, 99), "clamped strip")
+		t:assertEqual(messages.InventorySnapshot.page, 3, "last page")
+		t:assertEqual(#messages.InventorySnapshot.items, 1, "partial last strip")
+		t:assertNil(messages.InventorySnapshot.tradeItems, "no full list outside trade")
+		mgr:onPlayerAdded(43, "Visitor", true)
+		t:assertTrue(mgr:handleSwitchRoomRequest(42, "pub_cinema", 3), "owner enters")
+		t:assertTrue(mgr:handleSwitchRoomRequest(43, "pub_cinema", 3), "visitor enters")
+		t:assertTrue(mgr:handleTradeStart(42, 43, 3), "open trade")
+		t:assertEqual(#messages.TradeStateUpdated.handItems, 19, "all pages available in trade")
+		t:assertTrue(mgr:handleTradeCancel(42), "close trade")
+		t:assertNil(messages.TradeStateUpdated.handItems, "closed trade omits list")
+		table.remove(items)
+		t:assertTrue(mgr:handleInventoryRequest(42, 4, 3), "inventory shrank")
+		t:assertEqual(messages.InventorySnapshot.page, 2, "previous page")
+		for i, invalid in {"2", 0, 1.5, math.huge, 0/0} do
+			t:assertTrue(not mgr:handleInventoryRequest(42, 5+i, invalid), "invalid page")
+		end
+		table.clear(items)
+		t:assertTrue(mgr:handleInventoryRequest(42, 12, 1), "empty hand")
+		t:assertEqual(messages.InventorySnapshot.pages, 1, "one empty page")
+		t:assertEqual(#messages.InventorySnapshot.items, 0, "empty slots")
+	end)
+
+	t:test("Room creation reply, favourites and filtered trophy survive a session change", function()
+		local mem: {[string]: any} = {}
+		local messages: {[string]: any} = {}
+		local transport = {
+			sendToUser = function(_uid: number, event: string, packet: any)
+				messages[event] = packet
+			end,
+			broadcastToUsers = function() end,
+		}
+		local hooks = {
+			profileBackend = {
+				getAsync = function(k: string) return true, mem[k] end,
+				setAsync = function(k: string, data: any) mem[k] = data return true end,
+				updateAsync = function(k: string, fn: any)
+					mem[k] = fn(mem[k])
+					return true, mem[k]
+				end,
+			},
+			filterPersistentText = function(s: string, _uid: number)
+				return (string.gsub(s, "blocked", "###"))
+			end,
+		}
+		local mgr = RoomManager.new(makeDeps(), transport, hooks)
+		mgr:onPlayerAdded(42, "Owner", true)
+		t:assertTrue(not mgr:handleCreateRoomRequest(42, "Locked", "", "model_a", 25, 0, {
+			accessMode = "password", password = "   ",
+		}), "invalid password must never create an open room")
+		local ok, id = mgr:handleCreateRoomRequest(42, "My Room", "", "model_a", 25, 1, {autoEnter=false, requestId=77})
+		assert(ok and id)
+		t:assertEqual(messages.NavigatorList.requestId, 77, "creation correlated")
+		t:assertEqual(messages.NavigatorList.createdRoomId, id, "server-assigned ID")
+		t:assertNil(mgr:getPlayerRoomId(42), "wait for explicit entry")
+		t:assertTrue(not mgr:handleFavourite(42, "bogus", true, 2), "no unknown room")
+		t:assertTrue(mgr:handleFavourite(42, id, true, 3), "add favourite")
+		t:assertTrue(mgr:handleFavourite(42, id, true, 4), "idempotent")
+		t:assertEqual(#messages.NavigatorList.favourites, 1, "no duplicates")
+		t:assertTrue(mgr:handleSwitchRoomRequest(42, id, 5), "enter confirmed room")
+		t:assertTrue(not mgr:handleCatalogAcquireRequest(42, "area_table", 6, "ignored"), "reject non-trophy note")
+		t:assertTrue(not mgr:handleCatalogAcquireRequest(42, "gold_trophy", 7, string.rep("a",121)), "bound note")
+		local bought, item = mgr:handleCatalogAcquireRequest(42, "gold_trophy", 8, "For blocked")
+		assert(bought and item)
+		t:assertTrue(mgr:handlePlaceFurniRequest(42, item, 5, 5, 0, 9), "place trophy")
+		local room = assert(mgr:getRoom(id))
+		t:assertEqual(assert(room:getFurni(item)).dedication, "For ###", "filtered before placement")
+		local stored = RoomConfigStore.new():serializeFurniMap(room:getAllFurniMap())
+		t:assertEqual(stored[1].dedication, "For ###", "saved inscription")
+		t:assertTrue(mgr:handlePickupFurniRequest(42, item, 10), "pick up trophy")
+		mgr:onPlayerRemoving(42)
+		table.clear(messages)
+		mgr:onPlayerAdded(42, "Owner", true)
+		t:assertEqual(messages.LeftRoom.selfProfile.favourites[1], id, "restored favourite")
+		local note: string? = nil
+		for _, obj in mgr:getPlayerInventory(42) do
+			if obj.itemId == item then note = obj.dedication end
+		end
+		t:assertEqual(note, "For ###", "restored inscription")
+		t:assertTrue(mgr:handleFavourite(42, id, false, 11), "remove")
+		t:assertEqual(#messages.NavigatorList.favourites, 0, "empty after removal")
+	end)
+
+	t:test("Balloon motion follows movie time across display rates", function()
+		local timing = require("../src/shared/Social/BalloonTiming")
+		for _, rate in {30, 60, 90, 120, 144} do
+			local sum, remainder = 0, 0
+			for _ = 1, rate do
+				local ticks, frac = timing.advance(remainder, 1/rate)
+				sum += ticks
+				remainder = frac
+			end
+			t:assertEqual(sum, 24, "one second at " .. rate)
+		end
+		t:assertEqual(timing.step(0), 3, "normal")
+		t:assertEqual(timing.step(1), 7, "short queue")
+		t:assertEqual(timing.step(2), 21, "full pitch")
+	end)
+
+	t:test("Each public scene has an in-bounds preview and extra figure frames decode", function()
+		local pack = require("../src/shared/Assets/V7Supplement")
+		local codec = require("../src/shared/Assets/SpriteCodec")
+		local atlas = codec.decodeAtlas(pack.dataB64)
+		local rects: any = pack.rects
+		for key, r in rects do
+			t:assertTrue(r.x >= 0 and r.y >= 0 and r.x+r.w <= atlas.width and r.y+r.h <= atlas.height, key)
+		end
+		local ids = {"pub_sun_terrace", "pub_terrace_md", "pub_pool_b", "pub_park_a", "pub_park_b", "pub_cinema", "pub_theatredrome"}
+		for _, room in RoomModels.ExportRooms do table.insert(ids, room.roomId) end
+		t:assertEqual(#ids, #RoomModels.PublicModelIds, "preview coverage")
+		for _, id in ids do
+			t:assertEqual(rects[id].w, 108, id)
+			t:assertEqual(rects[id].h, 73, id)
+		end
+		for _, model in {"001","003","006"} do
+			for dir=0,7 do
+				t:assertTrue(rects["small_drk_ri_"..model.."_"..dir.."_0"] ~= nil, "sip " .. model .. "/" .. dir)
+			end
+		end
+		t:assertTrue(rects.lsp_fc_001_2_0 ~= nil and rects.lsp_fc_001_2_1 ~= nil, "lying speech")
+	end)
 
 	t:test("catalog acquire -> place/stack/move/toggle/style -> owner-only security -> sit on chair -> reboot persistence reload", function()
 		local persistedDb: { [string]: any } = {}
@@ -1740,7 +1887,7 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 	t:test("All 188 official 2005-2007 furni items, 188 small icons, 18 Catalogue headlines & 8 pixel badges have real V7/V9 atlas sprites", function()
 		local AtlasMeta = require("../src/shared/Assets/RealV7AtlasMeta")
 		local uiRects = AtlasMeta.Atlases.ui_chrome
-		local avatarRects = AtlasMeta.Atlases.avatars
+
 
 		for _, defId in FurniCatalog.OrderedIds do
 			local def = FurniCatalog.get(defId)
@@ -1767,8 +1914,8 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 			t:assertTrue(uiRects[badge.spriteKey] ~= nil, "real pixel badge sprite exists for " .. code .. " -> " .. badge.spriteKey)
 		end
 
-		t:assertTrue(avatarRects["crr_ri_006_2_0"] ~= nil, "real carried drink sprite exists")
-		t:assertTrue(avatarRects["drk_ri_006_2_0"] ~= nil, "real sipping drink sprite exists")
+		t:assertTrue(AtlasMeta.getRect("avatars", "crr_ri_006_2_0") ~= nil, "real carried drink sprite exists")
+		t:assertTrue(AtlasMeta.getRect("avatars", "drk_ri_006_2_0") ~= nil, "real sipping drink sprite exists")
 	end)
 
 	t:test("Public-room NPCs spawn on reachable tiles and dispensers serve drinks", function()
@@ -1801,7 +1948,8 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 			-- The public renderer draws only the v7 template, so seeded server items would be invisible obstacles.
 			t:assertEqual(#snap.furni, 0, rid .. " has no invisible server-side furni")
 			local lowerDescription = string.lower(snap.description)
-			t:assertTrue(string.find(lowerDescription, "source:", 1, true) ~= nil, rid .. " names its v7 source template")
+			t:assertTrue(#lowerDescription > 0 and not string.find(lowerDescription, "source:", 1, true), rid .. " has a player-facing description")
+			t:assertNotNil(PublicRoomSourceEvidence.runtimePublicModelStatus[snap.modelId], rid .. " has source metadata")
 
 			local model = RoomModels.get(expected.modelId)
 			assert(model ~= nil, "public room model exists: " .. expected.modelId)
@@ -1918,22 +2066,13 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		t:assertTrue(cDrop.isCommand and cDrop.action == "drop", ":drop colon command parsed")
 	end)
 
-	t:test("Extensible Achievements, Collectibles & Groups hooks evaluate cleanly", function()
-		local unlocked = AchievementsAndGroups.evaluateUnlocked({
-			roomsCreated = 1,
-			tradesCompleted = 1,
-			raresOwned = 3,
-			publicSpacesVisited = 5,
-		})
-		t:assertEqual(#unlocked, 4, "all 4 milestone achievements evaluate unlocked")
-
-		local throneMeta = AchievementsAndGroups.getCollectible("throne")
-		assert(throneMeta ~= nil, "throne collectible metadata exists")
-		t:assertEqual(throneMeta.rarityTier, "SuperRare", "Throne is SuperRare")
-
-		local grp = AchievementsAndGroups.createGroupRecord("grp_2005", "Classic Habbo Builders", "Retro 2005 builders guild", "HC2", 501, "room_1")
-		t:assertEqual(grp.ownerUserId, 501, "group owner recorded")
-		t:assertEqual(#grp.memberUserIds, 1, "group starts with owner member")
+	t:test("Release 7 kiosk offers A-H while legacy room layouts remain readable", function()
+		t:assertEqual(#RoomModels.KioskModelIds, 8, "eight layouts")
+		for i, id in RoomModels.KioskModelIds do
+			t:assertEqual(id, "model_" .. string.char(96+i), "original order")
+			t:assertTrue(RoomModels.isGuestModel(id), "valid guest model")
+		end
+		t:assertTrue(RoomModels.isGuestModel("model_t"), "retain existing rooms")
 	end)
 end)
 
@@ -2541,7 +2680,7 @@ t:suite("32. Hotel View Directions, Room Models, Stairs & Pathfinding", function
 		end
 	end)
 
-	t:test("All 27 room models keep dry routes reachable; pool water and the Wobble Squabble bridge stay special", function()
+	t:test("All registered room models keep dry routes reachable; pool water and the Wobble Squabble bridge stay special", function()
 		for _, modelId in RoomModels.OrderedIds do
 			local m = RoomModels.get(modelId)
 			t:assertNotNil(m, "model exists: " .. modelId)
@@ -2560,13 +2699,14 @@ t:suite("32. Hotel View Directions, Room Models, Stairs & Pathfinding", function
 					-- is intentionally outside dry walking reach; this implementation does not yet support swimming.
 					-- `public_pool_b` water (z 0..1) and the `public_sun_terrace` (md_a) Wobble Squabble bridge
 					-- (x=21, y=8..18, z=8) are entered through the Lido / paalu triggers, which are not implemented.
-					local isLidoBasinTile = (modelId == "public_terrace" and tile.z <= 3)
+					local isSeparatedTile = (modelId == "public_space_cafe" and tile.z == 3 and tile.x >= 1 and tile.x <= 4 and tile.y <= 1)
+						or (modelId == "public_terrace" and tile.z <= 3)
 						or (modelId == "public_pool_b" and tile.z <= 1)
 						or (modelId == "public_sun_terrace" and tile.x == 21 and tile.y >= 8 and tile.y <= 18)
 					if not tile.isDoor and not isModelNIsland then
 						local p = Pathfinder.findPath(grid, m.doorX, m.doorY, tile.x, tile.y)
-						if isLidoBasinTile then
-							t:assertTrue(p == nil, string.format("%s basin tile (%d,%d) should remain outside the dry path", modelId, tile.x, tile.y))
+						if isSeparatedTile then
+							t:assertTrue(p == nil, string.format("%s separated tile (%d,%d) should remain outside the dry path", modelId, tile.x, tile.y))
 						else
 							t:assertTrue(p ~= nil and #p > 0, string.format("%s dry tile (%d,%d) unreachable from door!", modelId, tile.x, tile.y))
 						end
@@ -3374,42 +3514,27 @@ end)
 -- SUITE 39: Milestone 1 QA Audit Regression (2005 Habbo Ground Truth & Foundations)
 -- =========================================================================
 t:suite("39. Milestone 1 Audit — 2005 Habbo Ground Truth & Foundations", function()
-	t:test("FigureCodec.resolvePartModels maps all M & F styles bijectively to real avatar atlas sprites", function()
-		local avAtlas = RealV7AtlasMeta.Atlases.avatars
-		for _, gender in { "M", "F" } do
+	t:test("Every selectable set resolves to its declared model across both atlas pages", function()
+		for _, gender in {"M", "F"} do
 			local g = gender :: FigureCodec.Gender
-			local cat = FigureCodec.getGenderCatalog(g)
-			local seenHair: { [string]: boolean } = {}
-			for _, setId in cat.hr.sets do
-				local fig = FigureCodec.encode({
-					hr = { setId = setId, colorId = 1 },
-					hd = { setId = cat.hd.sets[1], colorId = 1 },
-					lg = { setId = cat.lg.sets[1], colorId = 1 },
-					sh = { setId = cat.sh.sets[1], colorId = 1 },
-					ch = { setId = cat.ch.sets[1], colorId = 1 },
-				})
-				local models = FigureCodec.resolvePartModels(fig, g)
-				seenHair[models.hr] = true
-				t:assertTrue(avAtlas["std_hr_" .. models.hr .. "_2_0"] ~= nil, "hair sprite exists: " .. models.hr)
-				t:assertTrue(avAtlas["std_hd_" .. models.hd .. "_2_0"] ~= nil, "head sprite exists: " .. models.hd)
-				t:assertTrue(avAtlas["std_ey_" .. models.ey .. "_2_0"] ~= nil, "eye sprite exists: " .. models.ey)
-			end
-			local uniqueCount = 0
-			for _ in seenHair do
-				uniqueCount += 1
-			end
-			t:assertEqual(uniqueCount, #cat.hr.sets, gender .. " hair sets produce distinct atlas models")
-
-			for _, chSet in cat.ch.sets do
-				local fig = FigureCodec.encode({
-					hr = { setId = cat.hr.sets[1], colorId = 1 },
-					hd = { setId = cat.hd.sets[1], colorId = 1 },
-					lg = { setId = cat.lg.sets[1], colorId = 1 },
-					sh = { setId = cat.sh.sets[1], colorId = 1 },
-					ch = { setId = chSet, colorId = 1 },
-				})
-				local models = FigureCodec.resolvePartModels(fig, g)
-				t:assertTrue(avAtlas["std_ch_" .. models.ch .. "_2_0"] ~= nil, "shirt sprite exists: " .. models.ch)
+			for _, part in FigureCodec.MAIN_PARTS do
+				local sets = FigureCodec.getPartSets(g, part)
+				t:assertTrue(#sets > 0, "sets for " .. part)
+				for _, entry in sets do
+					local base = if g == "F" then FigureCodec.DEFAULT_FIGURE_F else FigureCodec.DEFAULT_FIGURE_M
+					local fig = assert(FigureCodec.decode(base))
+					local parts: any = fig
+					parts[part] = {setId = entry.s, colorId = 1}
+					local encoded = FigureCodec.encode(fig)
+					t:assertTrue(FigureCodec.isValidForGender(encoded, g), "valid set " .. entry.s)
+					local models = FigureCodec.resolvePartModels(encoded, g)
+					for _, sub in FigureCodec.SUB_PARTS[part] do
+						local model = (models :: any)[sub]
+						t:assertEqual(model, entry.p[sub] or "001", "set mapping " .. entry.s .. "/" .. sub)
+						local key = "std_" .. sub .. "_" .. model .. "_2_0"
+						t:assertTrue(RealV7AtlasMeta.getRect("avatars", key) ~= nil, key)
+					end
+				end
 			end
 		end
 	end)

@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
 local Constants = require(Shared.Config.Constants)
+local Timing = require(Shared.Social.BalloonTiming)
 local ChatLogic = require(Shared.Social.ChatLogic)
 local ClassicTheme = require(script.Parent.ClassicTheme)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
@@ -46,6 +47,9 @@ type ChatBubblesState = {
 	_container: Frame,
 	_bubbles: { BubbleEntry },
 	_lastAutoScrollAt: number,
+	_pending: { (number) -> () },
+	_ticks: number,
+	_step: number,
 }
 
 local ChatBubbles = {}
@@ -71,6 +75,9 @@ function ChatBubbles.new(parent: Instance): ChatBubblesInstance
 		_container = container,
 		_bubbles = {},
 		_lastAutoScrollAt = 0,
+		_pending = {},
+		_ticks = 0,
+		_step = Timing.step(0),
 	}
 	setmetatable(self :: any, ChatBubbles)
 	return (self :: any) :: ChatBubblesInstance
@@ -89,7 +96,7 @@ local function scrollAllUp(self: ChatBubblesState)
 	self._bubbles = keep
 end
 
-function ChatBubbles.pushMessage(
+local function display(
 	self: ChatBubblesState,
 	speakerName: string,
 	messageText: string,
@@ -116,16 +123,14 @@ function ChatBubbles.pushMessage(
 	-- Primary source (hh_room/Balloon Manager.ls:92-97):
 	-- `tName & ":"` is ALWAYS bold (`struct.font.bold`), followed by mode-styled message text
 	-- (`CHAT`: regular, `SHOUT`: bold, `WHISPER`: muted italic). No ShirtPip over balloon_left!
-	local namePrefix = if isWhisper
-		then string.format("%s whispers: ", speakerName)
-		else string.format("%s: ", speakerName)
+	local namePrefix = speakerName .. ": "
 	local nameW = VolterText.measureText(namePrefix, true, 1)
 	local bodyW = VolterText.measureText(messageText, isShout, 1)
-	local marginH = 7
-	local estWidth = math.clamp(nameW + bodyW + (marginH * 2) + 2, 84, 460)
+	local marginH = 8
+	local estWidth = math.min(nameW + bodyW + (marginH * 2) + 2, math.max(48, self._container.AbsoluteSize.X - 10))
 
-	local vpW = math.max(self._container.AbsoluteSize.X, 480)
-	local clampedX = math.clamp(math.floor(speakerScreenX - estWidth * 0.5), 10, math.max(10, vpW - estWidth - 10))
+	local vpW = math.max(self._container.AbsoluteSize.X, estWidth + 10)
+	local clampedX = math.clamp(math.floor(speakerScreenX - estWidth * 0.5), 5, vpW - estWidth - 5)
 
 	local frame = Instance.new("Frame")
 	frame.Name = "Balloon"
@@ -195,6 +200,7 @@ function ChatBubbles.pushMessage(
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Text = messageText
 	label.ZIndex = 500007
+	label:SetAttribute("VolterItalic", isWhisper)
 	label.Parent = frame
 	VolterText.attach(label)
 
@@ -209,28 +215,55 @@ function ChatBubbles.pushMessage(
 	self._lastAutoScrollAt = nowSec
 end
 
+local function moving(self: ChatBubblesState): boolean
+	local first = self._bubbles[1]
+	return first ~= nil and first.currentY > first.targetY
+end
+
+function ChatBubbles.pushMessage(self: ChatBubblesState, speakerName: string, messageText: string,
+	mode: "CHAT" | "SHOUT" | "WHISPER", shirtRgb: {number}, speakerScreenX: number, nowSec: number)
+	local function show(at: number)
+		self._step = Timing.step(#self._pending)
+		display(self, speakerName, messageText, mode, shirtRgb, speakerScreenX, at)
+	end
+	if moving(self) or #self._pending > 0 then
+		-- Bound the backlog even if a connection delivers a long burst at once.
+		if #self._pending >= 64 then table.remove(self._pending, 1) end
+		table.insert(self._pending, show)
+	else
+		show(nowSec)
+	end
+end
+
 function ChatBubbles.update(self: ChatBubblesState, nowSec: number, dt: number)
-	if #self._bubbles == 0 then
-		return
-	end
-
-	-- V7 pAutoScrollTime = 4000ms auto-scroll ticker
-	if (nowSec - self._lastAutoScrollAt) >= AUTO_SCROLL_SEC then
-		self._lastAutoScrollAt = nowSec
-		scrollAllUp(self)
-	end
-
-	-- Smooth V7 upward pixel step (3px per 12 FPS tick -> ~36 px/sec)
-	local stepPx = math.max(1, dt * 60)
-	for _, entry in self._bubbles do
-		if entry.currentY > entry.targetY then
-			entry.currentY = math.max(entry.targetY, entry.currentY - stepPx)
-			entry.frame.Position = UDim2.fromOffset(entry.anchorX, math.floor(entry.currentY + 0.5))
+	if #self._bubbles == 0 and #self._pending == 0 then return end
+	local ticks, remainder = Timing.advance(self._ticks, dt)
+	self._ticks = remainder
+	for _ = 1, ticks do
+		if not moving(self) then
+			local show = table.remove(self._pending, 1)
+			if show then
+				show(nowSec)
+			elseif nowSec - self._lastAutoScrollAt >= AUTO_SCROLL_SEC then
+				self._lastAutoScrollAt = nowSec
+				self._step = Timing.step(0)
+				scrollAllUp(self)
+			else
+				break
+			end
+		end
+		for _, entry in self._bubbles do
+			if entry.currentY > entry.targetY then
+				entry.currentY = math.max(entry.targetY, entry.currentY - self._step)
+				entry.frame.Position = UDim2.fromOffset(entry.anchorX, entry.currentY)
+			end
 		end
 	end
 end
 
 function ChatBubbles.clear(self: ChatBubblesState)
+	table.clear(self._pending)
+	self._ticks = 0
 	for _, entry in self._bubbles do
 		entry.frame:Destroy()
 	end

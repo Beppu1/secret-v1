@@ -37,7 +37,7 @@ import extract_cct as E  # noqa: E402
 
 STAGE_W, STAGE_H = 720, 540
 CASTS = ["hh_paalu", "hh_room_pool", "hh_room_park", "hh_room_park_general", "hh_room_terrace", "hh_room_cinema", "hh_room_theater"]
-TEMPO = 30  # Core Thread Class: puppetTempo(getIntVariable("system.tempo", 30))
+TEMPO = 24  # exported-v7 System Props overrides the engine default of 30.
 
 # template name -> (pack name, casts searched by getmemnum, in order)
 ROOMS = {

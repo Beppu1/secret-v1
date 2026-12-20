@@ -11,6 +11,7 @@
 ]]
 
 local Constants = {}
+Constants.HAND_PAGE_SIZE = 9
 
 -- Isometric Projection Scales (2:1 Dimetric)
 Constants.SCALE_LARGE = 64
@@ -48,9 +49,9 @@ Constants.MAX_STACK_HEIGHT = 40.0
 -- Avatar Canvas Dimensions (Verified: pCanvasSize in Human Class EX.ls)
 Constants.AVATAR_STD_WIDTH = 64
 Constants.AVATAR_STD_HEIGHT = 102
-Constants.AVATAR_STD_REG_Y_OFFSET = -10
+Constants.AVATAR_STD_REG_Y_OFFSET = -8
 Constants.AVATAR_LAY_WIDTH = 89
-Constants.AVATAR_LAY_HEIGHT = 102
+Constants.AVATAR_LAY_HEIGHT = 70
 Constants.AVATAR_LAY_REG_Y_OFFSET = -8
 
 -- Verified V7 Opacity / Blend Constants (Director blend 0..100 -> Roblox Transparency = 1 - blend/100)

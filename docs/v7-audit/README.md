@@ -1,0 +1,95 @@
+# secret-v1 client audit against exported-v7
+See [implementation and verification](IMPLEMENTATION.md) for changes made after this baseline audit.
+
+
+**Revision** `539d387`, identical to the local origin/main ref. **Primary evidence** is the user-uploaded exported-v7.zip, SHA-256 `07764cd350edb78515d61421f5444f4f4dcf6e66e0e332d4b0a8de8f7bf219b1`. This tests agreement with that export. Its completeness and deployment in any particular hotel or region are unknown.
+
+**Main finding.** The seven public scene packs preserve the exported projection parameters, while the client changes what users can do inside the scenes. The strongest examples are the pool, the room creation flow, and chat. Atlas integrity is good. Missing interaction states and differences in how the client chooses sprites matter even when the files decode.
+
+## Evidence and interpretation
+
+I checked ZIP CRCs across 32,880 entries, decoded all 10,175 PNGs and verified each had a registration file. The archive includes 389 Lingo scripts, 1,001 text files, 3 MP3s and 2 TTFs. I read the upload directly. The linked Drive folder could not be listed, so changes or siblings on Drive are outside this comparison. For cross-checking I also inspected a subset of the [release7 decompilation](https://github.com/Quackster/habbo_src/tree/631d250a91b7372ce297ac9b163787a6b7100731/release7). The archive controls where the two differ, particularly configuration values.
+
+Below, script names identify files beneath exported-v7/dcrs by cast and numbered member. Line numbers count from the first line of the uploaded file. Local paths start at src/client unless prefixed by src/, tools/ or tests/. **Direct** means conflicting code, data or measured output. **Coverage** means a reference capability had no counterpart identified in the inspected client and network code. **Risk** means a visible consequence still needs a live test. No Roblox Studio or original Shockwave session was captured. Window rectangles can include different framing. Counts of layouts, frames or handlers cannot establish a percentage of gameplay fidelity.
+
+## Highest-impact findings
+
+| Area | Result and user impact | Evidence |
+|---|---|---|
+| Room creation timing · direct | The success page opens immediately after sending a request. A fast click on Go closes it with no destination. A rejected request can show congratulations. V7 enters the result page in the creation callback with the assigned ID. | hh_kiosk_room 0001 RoomKiosk Interface 54–61. UI/RoomOMaticWindow 1042–1053, 1091–1096, 1134–1142. Main.client 461–468, 919–920 |
+| Trophy dedication · direct | A user can type a dedication, but the purchase callback sends only the definition ID. No read of the entered note was found. The export also carries order extras, recipient and gift message. Gift messages and trophy inscriptions are separate concerns. | hh_cat_code 0001 Catalogue Component 71–119. UI/CatalogWindow 1733–1744, 2152, 2398–2410. Main.client 559–561. Net/ClientNet 217–218 |
+| Favourite rooms · direct | Favourite changes live in a window-local table initialized empty. They cannot follow the player into a fresh client through this path. V7 requests, adds and removes favourites over the connection. | hh_navigator 0043 Navigator Component 375–404. UI/NavigatorWindow 1303, 2212, 2402, 2468–2469. No matching ClientNet or PacketSchemas operation |
+| Pool · coverage | The two pool scenes have a renderer and projection. The export also includes ticket, changing-room, swimsuit and jumping interactions. I found no corresponding ticket or swim state in Main, the UI or network schema. A rendered pool is insufficient evidence of playable diving. | hh_room_pool 0154 Pellehyppy Interface 44, 151 and Jumping Pelle, Pelle Player and Pelle KeyDown scripts. Render/PublicRoomRenderer 106–112, 248 onward. Render/RoomRenderer 231–253 |
+| Small avatars · direct lookup failure | Six of seven packs select small people. No small drinking item key resolves for any of the three model choices in the renderer, including its fallback. The layer is hidden on a miss. A carried ice cream also falls back to the cup model where available. This is conditional on receiving a carry or drink state. The source itself has limited small frames, so identical historical visibility is unresolved. | hh_room 0045 Human Class EX 789 onward, 0086 variable.index handitem entries. Avatar/AvatarView 168–176, 296, 531–545, 717–724. src/shared/Isometric/PublicRoomProjection 40 |
+| Vertical registration · risk | The export explicitly sets both standard canvas offsets to −8. The builder assumes −10 because its source lacked those values. With fixed canvas height, the exported registration moves the canvas origin two pixels higher than that assumption. The body-part calculation has a separate −10 term. Public root placement and the shadow use different offsets, so a blanket two-pixel shift is unjustified. | hh_room 0086 variable.index 11–12, 0045 Human Class EX 133–136, 185–188, 228, 490, 519–520, 0051 Bodypart Class EX 156–161. tools/build_v7_avatar_pack.py 28–35. src/shared/Isometric/PublicRoomProjection 83–87. Avatar/AvatarView 681–694, 726–748 |
+
+## Rooms, navigation and windows
+
+- **Direct — layout choices.** RoomKiosk Interface 13 and 48 names eight models A–H. Eight private scene templates agree. The guest model table in src/shared/Config/RoomModels 1117–1138 offers A–T, twelve additional options. UI/RoomOMaticWindow 292–296 and 1040 consume this table. The extra choices are extensions. All eight exported private templates use 64 × 32 tiles and a height step of 32, consistent with src/shared/Isometric/IsoCoord 37–42. The client centers geometry bounds at Render/RoomRenderer 304 and 357. Exact stage placement, doors and walkability remain unverified.
+- **Direct — room setup.** The reference compares two password fields (RoomKiosk Interface 125–141), includes a Club branch (290), and displays the returned room number (67–73). The local flow uses one nonempty field and a name on the last page (UI/RoomOMaticWindow 324–325, 938–970, 1029–1036, 1134–1142). The five local pages consolidate steps. Seven numbered layouts plus a Club layout in the export do not imply eight mandatory steps.
+- **Direct — public scene coverage.** [Template inventory](templates.csv) lists 62 room files representing 56 distinct template names, plus all 189 window files. Seven public packs match the five roomdata values and layout rectangle of their corresponding base templates. Eight files have private model IDs. The remaining 47 files lack a separate public pack, including seasonal theater variants, pool tower, lobby, picnic, library, hallway and café scenes. These are files, not 47 distinct publicly accessible destinations. Render/PublicRoomRenderer 106–112 and src/server/Room/RoomManager 546–615 resolve the confusing aliases. The Lido route uses pool_a and the terrace route uses md_a.
+- **Direct — Navigator art.** Only two of seven room IDs have explicit preview selections (src/shared/Assets/PublicRoomPreviewMeta 59–78). The other five use the legacy thumbnail map. Both parks, pool B and the terrace use Lido art, while cinema uses theater art (UI/NavigatorWindow 258–265, 694–715). Even the preferred images are marked reference-only. This is a reproducible wrong-scene risk independent of export completeness.
+- **Direct — navigation.** V7 has node history and parent navigation (Navigator Component 215–240, verify by handler name createNaviHistory). Local public categories use fixed lists including empty restaurant and lounge lists. Guest categories use stored values first, then substring matching, then a default. A word in a description can change grouping (UI/NavigatorWindow 199–205, 448–465, 1089).
+- **Measured layout differences.** V7 nav_pr and nav_gr0 are 343 × 413, purse is 337 × 240 and habbo_trading is 353 × 190. Local outer windows are 362 × 452, 332 × 251 and 388 × 326 respectively (UI/NavigatorWindow 1548, UI/PurseWindow 146, UI/TradeWindow 225). These are container comparisons only. The trade screen retains six offer slots per side (TradeWindow 253–261). V7 Purse Interface 166, 231 has separate voucher and paged transaction views. Local history scrolls and vouchers occupy an inline pane (PurseWindow 447–456, 539–540, 575–639).
+- **Direct — Hand.** The export requests a new or next strip from the server (hh_room 0019 Container Hand 59, 101, 353, 368). The client pages nine items locally from a snapshot (Main.client 957–959, UI/HandWindow 86, 237–259). The page boundary and refresh behavior therefore depend on different state.
+
+## Chat, identity and social features
+
+| Finding | Reference in the ZIP | Local evidence |
+|---|---|---|
+| Whisper text differs. V7 styles the message in italics with a name and colon. The client inserts “whispers” and uses the normal weight. Only regular and bold glyph tables are chosen. | hh_room 0005 Balloon Manager 48, 123 | UI/ChatBubbles 117–126, 191–199 and Render/VolterText 267–268 |
+| Width is capped at 460 with an 84 minimum. V7 uses stage width minus 10 as the outer limit. The effect on long lines depends on upstream message limits. | Balloon Manager 44, 65, 126–128 | UI/ChatBubbles 124–132, 195 |
+| During bursts the original queues and accelerates scrolling. The client immediately shifts targets and evicts the oldest at six. Both use 21-pixel spacing and four-second auto-scroll. | Balloon Manager 39–46, 247–265, 297 onward | UI/ChatBubbles 79–110, 217–232 and src/shared/Config/Constants 132–135 |
+| Scroll speed depends on refresh rate. The minimum one pixel per render step means 60 pixels/sec at 60 Hz and 120 at 120 Hz for continuous motion. A single 21-pixel step takes about 350 vs 175 ms. The local comment claims 36 pixels/sec. This arithmetic excludes rounding and frame stalls. | Balloon Manager 43 and 297 onward uses discrete steps and queue state | Main.client 1139–1148 and UI/ChatBubbles 223–229 |
+| Friends, requests, search and private messages are represented. The export also contains campaign, official-message and email states without corresponding client routes identified. | hh_messenger 0002 Messenger Component 207, 242 and console_officialmessage / console_noemail windows | Net/ClientNet 274–296, Main.client 1036–1046 and UI/ConsoleWindow 1930 onward |
+| The entry identity comes from Roblox. Editing a figure or motto is distinct from the exported registration and account flow. This is a platform adaptation. | hh_registrat 0016 Registration Component | Main.client 161–171, 218, 450, 462 |
+| The reference has distinct message received, message sent and cash audio assets. Local audio maps twelve event names onto four built-in sound files, including the same ping for incoming messages and doorbell. No separate outgoing message cue was identified. | hh_messenger sounds 0030 and 0031, Messenger Component 193, 238, 243. hh_purse sounds 0022 | Audio/SoundController 56–125 and Main.client 1004, 1036–1048 |
+
+## Additional feature coverage
+
+The following are **coverage gaps** found by comparing the exported scripts and windows to client modules, Main callbacks, ClientNet and src/shared/Net/PacketSchemas. They do not establish availability to every v7 account.
+
+- **Photos.** hh_photo 0018 Photo Component 38 and 94 stores and opens pictures. The export contains camera, dialog and photo windows. The local CameraController controls the viewport. I found no capture, film or photo-viewing route.
+- **Pets.** hh_room 0100 Pet Class, 0098 Petpart Class, 0085 Pet Toy Class and 0096 petstatus window accompany 380 hh_pets bitmaps. The client has no corresponding pet actor, status window or pet catalogue flow identified.
+- **Board games.** hh_games 0007 Games Component 42 opens a board. The export contains chess side selection and reset windows. No corresponding board state or game window was found in the client.
+- **Club.** hh_club 0005 Club Component 29 and the activate, renew and expiry windows describe a membership lifecycle. Local club flags, badges and catalogue content alone cannot provide those flows.
+- **Text rendering.** The ZIP contains Volter regular and bold font files. The client uses a bitmap font and substitutes a question mark or space for an unknown character (Render/VolterText 64–68). This is a coverage risk for names and localized text. I did not compare individual font outlines or kerning.
+- **Furniture.** Render/FurniView 152–166 can revert to state zero and search alternate directions. Thus a visible object may have the wrong visual state. The 188 small-icon entries are inventory coverage only. The export has 383 PNGs in hh_furni_small, which need not be distinct purchasable items. Subtracting those counts would overstate missing products.
+
+## Avatar evidence
+
+The direct comparisons use the ordinary and small people casts 1 and 2. Pool and Paalu costumes are separate and excluded. I decoded the committed RLE atlases, read PNG and regpoint pairs in memory and used the repository's render function for edge-connected white matte, eye keying, shadow blend, trimming and anchor calculation. PNGs lack the builder's original palette index plane, so white matte is a proxy. This tests the packed output against the uploaded bitmaps under the project's transformations. It does not independently validate those transformations or the final tinted onscreen result.
+
+| Direct comparison by source record | Full | Small |
+|---|---:|---:|
+| Equal RGBA, dimensions and computed anchor | 1,603 | 1,082 |
+| No direct key | 263 | 522 |
+| Different trimmed dimensions | 75 | 50 |
+| Same dimensions, different pixels | 19 | 9 |
+| Empty after normalization with a matching key | 0 | 10 |
+| Total | 1,960 | 1,673 |
+
+[Direct comparison](avatar-comparison.csv) and [mirror comparison](mirror-comparison.csv) identify cast, source member number and lookup key. The anchor column contains the normalized source anchor. The last field is the zero-based byte index of the first RGBA difference for equal-size mismatches. Each row represents a source record. Aliases, reserved states, duplicates and generated directions prevent treating absent keys as missing displayed frames.
+
+- **Mirroring accounts for most differences.** Of the 153 direct size or pixel differences, 144 target directions 4–6. The builder deliberately substitutes mirrored directions 2–0 (tools/build_v7_avatar_pack.py 339–352). Testing the mirror rule separately produced 1,592 exact results, seven size differences, four empty records and 470 unavailable keys across 2,073 candidates. These two tables overlap. Do not add their counts.
+- **Nine other differences merit visual inspection.** Full-size hh_people_1 members 1226, 1471, 1474 and 1480 involve hair models 457/458. Small hh_people_small_2 members 0126, 0128, 0131, 0132 and 0138 involve shirt models 200–202. These are candidate asset or normalization differences. A live comparison should isolate hair during lying, standing and speech, then inspect the shirts against contrasting backgrounds.
+- **Lying speech is a stronger finding.** The upload has 21 direct records for the lying speech action without a direct key. Bodypart Class EX 116 chooses that action. AvatarView 553–571 chooses the lying pose before considering speech, and the builder excludes the lying speech action (line 52). A speaking figure loses that mouth state while lying. The same branch also bypasses standing facial gesture handling.
+- **The drink test and the small-avatar problem are different.** The full-size carried and sipping keys for model 006 direction 2 exist in AvatarAtlasMeta 1291 and 1365 on the second page. Render/RealV7SpriteCache 89 and 384–402 searches both. Small avatars use a separate atlas. Its carry models 001 and 006 cover directions 0–6, model 003 has no direct entry, and no small drinking right-item entry exists. The upload contains other small drinking items, including model 075, and variable.index maps item 20 to it. The local name map has only 001, 003 and 006. Source availability does not establish which items the server sends.
+- **Directional consistency risk.** AvatarView 743–751 applies a two-pixel horizontal correction only in projected full-size public rooms. Private rooms share the large atlas but follow a different root calculation. Compare the same standing figure at the same scale, turning through directions 3–7, before asserting a visible jump.
+
+## Verification record
+
+- The 15 packages registered by RealV7SpriteCache decoded using SpriteCodec. Dimensions and RGBA buffer lengths matched. All 5,333 rectangles in the 13 RealV7AtlasMeta tables were within bounds. The font and preview packs have separate metadata and were only checked for decode and size. All 312 image records in the seven public packs decoded to their declared dimensions and buffer lengths. These checks cannot establish GPU allocation, layering or animation accuracy.
+- The unmodified command `.tools/bin/luau tests/run_tests.luau` exited 1 at line 14 before running tests. The dependency AchievementsAndGroups is absent. No client import of that module was found.
+- A separate temporary copy omitted only the import and its single dependent test (original lines 14 and 1921–1937). **91 passed, 3 failed, 1 excluded** in that diagnostic run. The checked-in suite remains blocked.
+- **Figure acceptance** at tests/run_tests 743–746 expects a sample accepted as female. FigureCodec.isValidForGender returned false for that sample and true for DEFAULT_FIGURE_F. RoomManager 1349 checks gender-specific membership. This demonstrates a fixture/validator disagreement. The historical validity of the sample remains open.
+- **Carry sprite** at 1743 and 1770 checks the first atlas page alone. The two-page lookup above resolves both keys. **Figure coverage** at 3381 calls getGenderCatalog, absent from the current FigureCodec. Its claimed exhaustive mapping therefore did not execute.
+- All findings are based on the pinned source, asset measurements, or standalone Luau execution. No application code, tests, source assets or cloud settings were changed.
+
+## Live checks that would settle the remaining questions
+
+1. Delay a room creation reply, click Go before it arrives, then repeat with a rejection. Record the displayed state, room ID and actual destination.
+2. Send a burst of seven messages at 60 and 120 Hz. Record row travel, oldest-message retention, whisper weight and truncation using identical names and text.
+3. Compare a stationary figure in park A and park B, then a private room. Track shoes, shadow and head relative to the tile center for all eight directions. Repeat during carrying, sipping and lying speech.
+4. Select each public room in sequence, including a park after Lido. Compare the information card to the entered scene. Check rejoining after changing favourites.
+5. Compare equivalent window content bounds separately from outer frames at native stage scale. Capture a normal startup and a constrained image-memory run. Missing textures during allocation failure would be a runtime issue distinct from asset coverage.

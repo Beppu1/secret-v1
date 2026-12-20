@@ -34,6 +34,9 @@ type PurseWindowState = {
 	_voucherPane: Frame,
 	_historyPane: Frame,
 	_historyScroll: ScrollingFrame,
+	_page: number,
+	_transactions: {any},
+	_pageLabel: TextLabel,
 	_historyBtn: TextButton,
 	_voucherBtn: TextButton,
 	_voucherBox: TextBox,
@@ -492,7 +495,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	local hHdr = ClassicTheme.createLabel(
 		historyPane,
 		"HistoryHdr",
-		"Recent Purse Transactions:",
+		"Transactions",
 		UDim2.new(1, -16, 0, 14),
 		UDim2.fromOffset(8, 4),
 		10,
@@ -508,7 +511,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	historyScroll.BackgroundColor3 = Color3.fromRGB(250, 247, 238)
 	historyScroll.BorderColor3 = Color3.fromRGB(160, 140, 100)
 	historyScroll.BorderSizePixel = 1
-	historyScroll.ScrollBarThickness = 6
+	historyScroll.ScrollBarThickness = 0
+	historyScroll.ScrollingEnabled = false
 	historyScroll.CanvasSize = UDim2.fromOffset(0, 0)
 	historyScroll:SetAttribute("ZOffset", 8)
 	historyScroll.Parent = historyPane
@@ -530,11 +534,26 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		_voucherPane = voucherPane,
 		_historyPane = historyPane,
 		_historyScroll = historyScroll,
+		_page = 1,
+		_transactions = {},
+		_pageLabel = hHdr,
 		_historyBtn = historyBtn,
 		_voucherBtn = voucherBtn,
 		_voucherBox = voucherBox,
 	}
 	setmetatable(self :: any, PurseWindow)
+
+	local function pageButton(name: string, label: string, x: number, delta: number)
+		local btn = createPurseButton(historyPane, name, label, 30, x, 0, 9)
+		btn.MouseButton1Click:Connect(function()
+			local page = self._page + delta
+			if page < 1 or page > math.ceil(#self._transactions / 4) then return end
+			self._page = page
+			PurseWindow.renderHistory(self)
+		end)
+	end
+	pageButton("Previous", "<", 187, -1)
+	pageButton("Next", ">", 224, 1)
 
 	historyBtn.MouseButton1Click:Connect(function()
 		self._mode = if self._mode == "history" then "coins" else "history"
@@ -572,11 +591,17 @@ function PurseWindow.updatePurse(self: PurseWindowState, packet: any)
 	self._credits = credits
 	self._creditsLabel.Text = tostring(credits)
 
-	-- Rebuild transaction ledger inside HistoryPane
+	self._transactions = if type(packet.transactions) == "table" then packet.transactions else {}
+	self._page = 1
+	PurseWindow.renderHistory(self)
+end
+
+function PurseWindow.renderHistory(self: PurseWindowState)
 	for _, ch in self._historyScroll:GetChildren() do
 		ch:Destroy()
 	end
-	local txs = if type(packet.transactions) == "table" then packet.transactions else {}
+	local txs = self._transactions
+	self._pageLabel.Text = string.format("Transactions  %d / %d", self._page, math.max(1, math.ceil(#txs / 4)))
 	local y = 2
 	if #txs == 0 then
 		local emptyLbl = ClassicTheme.createLabel(
@@ -593,7 +618,9 @@ function PurseWindow.updatePurse(self: PurseWindowState, packet: any)
 		emptyLbl:SetAttribute("ZOffset", 9)
 		y = 24
 	else
-		for idx, tx in txs do
+		local start = (self._page - 1) * 4 + 1
+		for idx = start, math.min(start + 3, #txs) do
+			local tx = txs[idx]
 			local row = Instance.new("Frame")
 			row.Name = "Tx_" .. tostring(idx)
 			row.Size = UDim2.new(1, -8, 0, 16)

@@ -67,7 +67,8 @@ export type PublicRoomRendererInstance = {
 
 type DecodedImage = {
 	content: Content,
-	editableImage: EditableImage,
+	offset: Vector2,
+	size: Vector2,
 }
 
 type FrameAnim = {
@@ -90,6 +91,7 @@ type CloudAnim = {
 
 type RendererState = {
 	_pack: RoomPack,
+	_pages: { EditableImage },
 	_images: { [string]: DecodedImage },
 	_imageLabels: { ImageLabel },
 	_depthItems: { DepthItem },
@@ -112,29 +114,89 @@ local MODEL_TO_PACK: { [string]: string } = {
 	public_theatredrome = "PublicRoom_theater",
 }
 
+for _, room in require(Shared.Config.ExportRooms) do
+	MODEL_TO_PACK[room.id] = "PublicRoom_" .. room.template
+end
+
 local PublicRoomRenderer = {}
 PublicRoomRenderer.__index = PublicRoomRenderer
 
-local function decodeImage(entry: ImageEntry): DecodedImage?
-	local ok, decoded = pcall(SpriteCodec.decodeAtlas, entry.data)
-	if not ok or decoded == nil then
-		return nil
+-- Pack tall sprites first. A shelf can accept shorter sprites without moving
+-- existing rectangles. Allocate only the occupied bounds of each page.
+type Shelf = { x: number, y: number, height: number }
+type Page = { width: number, height: number, shelves: { Shelf }, offsets: { [string]: Vector2 } }
+
+local function insertSprite(page: Page, key: string, entry: ImageEntry, limit: number): boolean
+	for _, shelf in page.shelves do
+		if entry.h <= shelf.height and shelf.x + entry.w <= limit then
+			page.offsets[key] = Vector2.new(shelf.x, shelf.y)
+			shelf.x += entry.w
+			page.width = math.max(page.width, shelf.x)
+			return true
+		end
 	end
-	local sizeVec = Vector2.new(decoded.width, decoded.height)
-	local editOk, editImg = pcall(function()
-		return AssetService:CreateEditableImage({ Size = sizeVec })
+	if page.height + entry.h > 1024 then return false end
+	page.offsets[key] = Vector2.new(0, page.height)
+	table.insert(page.shelves, { x = entry.w, y = page.height, height = entry.h })
+	page.height += entry.h
+	page.width = math.max(page.width, entry.w)
+	return true
+end
+
+local function packImages(images: { [string]: ImageEntry }): { Page }
+	local keys: { string } = {}
+	local widest = 1
+	for key, entry in images do
+		table.insert(keys, key)
+		widest = math.max(widest, entry.w)
+	end
+	table.sort(keys, function(a, b)
+		if images[a].h ~= images[b].h then return images[a].h > images[b].h end
+		return a < b
 	end)
-	if not editOk or editImg == nil then
-		return nil
+	local best: { Page } = {}
+	local cost = math.huge
+	for limit = 1024, widest, -16 do
+		local pages: { Page } = {}
+		for _, key in keys do
+			local placed = false
+			for _, page in pages do
+				if insertSprite(page, key, images[key], limit) then
+					placed = true
+					break
+				end
+			end
+			if not placed then
+				local page: Page = { width = 0, height = 0, shelves = {}, offsets = {} }
+				table.insert(pages, page)
+				assert(insertSprite(page, key, images[key], limit))
+			end
+		end
+		local score = #pages * 1024 * 1024
+		for _, page in pages do score += page.width * page.height end
+		if score < cost then best, cost = pages, score end
 	end
-	local writeOk = pcall(function()
-		editImg:WritePixelsBuffer(Vector2.zero, sizeVec, decoded.pixels)
-	end)
-	if not writeOk then
-		editImg:Destroy()
-		return nil
+	return best
+end
+
+local function loadImages(self: RendererState)
+	local images = self._pack.images
+	for _, page in packImages(images) do
+		local ok, err = pcall(function()
+			local image = assert(AssetService:CreateEditableImage({ Size = Vector2.new(page.width, page.height) }))
+			table.insert(self._pages, image)
+			local content = Content.fromObject(image)
+			for key, offset in page.offsets do
+				local entry = images[key]
+				local decoded = SpriteCodec.decodeAtlas(entry.data)
+				assert(decoded.width == entry.w and decoded.height == entry.h, key)
+				local size = Vector2.new(entry.w, entry.h)
+				image:WritePixelsBuffer(offset, size, decoded.pixels)
+				self._images[key] = { content = content, offset = offset, size = size }
+			end
+		end)
+		if not ok then warn("Could not load " .. self._pack.name .. " page: " .. tostring(err)) end
 	end
-	return { content = Content.fromObject(editImg), editableImage = editImg }
 end
 
 function PublicRoomRenderer.new(modelId: string): PublicRoomRendererInstance?
@@ -156,6 +218,7 @@ function PublicRoomRenderer.new(modelId: string): PublicRoomRendererInstance?
 
 	local self: RendererState = {
 		_pack = pack,
+		_pages = {},
 		_images = {},
 		_imageLabels = {},
 		_depthItems = {},
@@ -171,30 +234,16 @@ function PublicRoomRenderer.new(modelId: string): PublicRoomRendererInstance?
 	return (self :: any) :: PublicRoomRendererInstance
 end
 
-local function getImage(self: RendererState, key: string): DecodedImage?
-	local cached = self._images[key]
-	if cached ~= nil then
-		return cached
-	end
-	local entry = self._pack.images[key]
-	if entry == nil then
-		return nil
-	end
-	local decoded = decodeImage(entry)
-	if decoded ~= nil then
-		self._images[key] = decoded
-	end
-	return decoded
-end
-
 local function place(self: RendererState, label: ImageLabel, img: string, x: number, y: number, w: number, h: number)
-	local decoded = getImage(self, img)
+	local decoded = self._images[img]
 	if decoded == nil then
 		label.Visible = false
 		return
 	end
 	local zoom = self._zoom
 	label.ImageContent = decoded.content
+	label.ImageRectOffset = decoded.offset
+	label.ImageRectSize = decoded.size
 	label.Position = UDim2.fromOffset(x * zoom, y * zoom)
 	label.Size = UDim2.fromOffset(w * zoom, h * zoom)
 end
@@ -287,6 +336,7 @@ end
 
 function PublicRoomRenderer.load(self: RendererState, stage: Frame, zoom: number)
 	PublicRoomRenderer.clear(self)
+	loadImages(self)
 	self._zoom = zoom
 	local pack = self._pack
 
@@ -404,9 +454,8 @@ function PublicRoomRenderer.clear(self: RendererState)
 	table.clear(self._frameAnims)
 	table.clear(self._clouds)
 	self._hiliter = nil
-	for _, decoded in self._images do
-		decoded.editableImage:Destroy()
-	end
+	for _, page in self._pages do page:Destroy() end
+	table.clear(self._pages)
 	table.clear(self._images)
 	self._frameClock = 0
 end

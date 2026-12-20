@@ -173,7 +173,7 @@ return {
 	format = 2,
 	stageWidth = 720,
 	stageHeight = 540,
-	tempo = 30,
+	tempo = 24,
 	rect = { -1, -1, 721, 490 },
 	roomdata = { factorh = 16, factorx = 64, factory = 32, offsetx = 195, offsety = 175 },
 	hiliter = { img = "blockhilite_park|i36|b100|64x32", regX = 0, regY = 15, locZ = 3, order = 4 },

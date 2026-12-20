@@ -57,7 +57,7 @@ end
 local function deepCloneProfile(p: Migrations.PlayerProfileData): Migrations.PlayerProfileData
 	local inv: { Migrations.SavedInventoryItem } = table.create(#p.inventory) :: any
 	for i, it in p.inventory do
-		inv[i] = { itemId = it.itemId, defId = it.defId }
+		inv[i] = { itemId = it.itemId, defId = it.defId, dedication = it.dedication }
 	end
 	local friends: { Migrations.SavedFriendEntry } = table.create(#p.friends) :: any
 	for i, f in p.friends do
@@ -96,6 +96,7 @@ local function deepCloneProfile(p: Migrations.PlayerProfileData): Migrations.Pla
 		friends = friends,
 		incomingFriendRequests = reqs,
 		ownedRoomIds = rooms,
+		favourites = table.clone(p.favourites or {}),
 	}
 end
 

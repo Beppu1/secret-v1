@@ -1137,7 +1137,7 @@ local guestModelIds = table.freeze({
 	"model_t",
 })
 
-local publicModelIds = table.freeze({
+local publicModelIds = {
 	"public_terrace",
 	"public_theatredrome",
 	"public_pool_b",
@@ -1145,42 +1145,30 @@ local publicModelIds = table.freeze({
 	"public_park_b",
 	"public_sun_terrace",
 	"public_cinema",
-})
+}
 
-local orderedIds = table.freeze({
-	"model_a",
-	"model_b",
-	"model_c",
-	"model_d",
-	"model_e",
-	"model_f",
-	"model_g",
-	"model_h",
-	"model_i",
-	"model_j",
-	"model_k",
-	"model_l",
-	"model_m",
-	"model_n",
-	"model_o",
-	"model_p",
-	"model_q",
-	"model_r",
-	"model_s",
-	"model_t",
-	"public_terrace",
-	"public_theatredrome",
-	"public_pool_b",
-	"public_park_a",
-	"public_park_b",
-	"public_sun_terrace",
-	"public_cinema",
-})
+local exported = require("./ExportRooms")
+for _, row in exported do
+	assert(RoomModels[row.id] == nil, "Duplicate exported room " .. row.id)
+	RoomModels[row.id] = table.freeze({
+		id = row.id, displayName = row.displayName, roomType = "public" :: "public", clubOnly = false,
+		doorX = row.doorX, doorY = row.doorY, doorZ = row.doorZ, doorDir = row.doorDir,
+		heightmap = row.heightmap, defaultFloorId = "101", defaultWallId = "201",
+	})
+	table.insert(publicModelIds, row.id)
+end
+table.freeze(publicModelIds)
+local orderedIds = table.clone(guestModelIds)
+for _, id in publicModelIds do table.insert(orderedIds, id) end
+table.freeze(orderedIds)
 
 local Module = {}
+Module.ExportRooms = exported
 Module.Models = table.freeze(RoomModels)
 Module.OrderedIds = orderedIds
 Module.GuestModelIds = guestModelIds
+-- Preserve later layouts for existing rooms. Only A through H appear in the v7 kiosk.
+Module.KioskModelIds = table.freeze({table.unpack(guestModelIds, 1, 8)})
 Module.PublicModelIds = publicModelIds
 
 function Module.get(modelId: string): RoomModelDef?

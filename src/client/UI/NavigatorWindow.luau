@@ -44,6 +44,7 @@ export type NavigatorCallbacks = {
 	onRefresh: () -> (),
 	onCreateRoom: (name: string, description: string, modelId: string, maxUsers: number) -> (),
 	onOpenRoomOMatic: (() -> ())?,
+	onFavourite: ((string, boolean) -> ())?,
 	onModifyRoom: ((roomId: string) -> ())?,
 	onHotelView: (() -> ())?,
 	localUserId: number?,
@@ -59,6 +60,7 @@ export type NavigatorInstance = {
 	setMainTab: (self: NavigatorInstance, tab: NavigatorMainTab) -> (),
 	setRoomsSubTab: (self: NavigatorInstance, subTab: NavigatorRoomsSubTab) -> (),
 	toggleCategory: (self: NavigatorInstance, categoryId: string) -> (),
+	setFavourites: (self: NavigatorInstance, ids: {string}) -> (),
 	toggleFavourite: (self: NavigatorInstance, roomId: string) -> boolean,
 	getActiveMainTab: (self: NavigatorInstance) -> NavigatorMainTab,
 	getActiveRoomsSubTab: (self: NavigatorInstance) -> NavigatorRoomsSubTab,
@@ -77,7 +79,6 @@ type PublicCategoryDef = {
 type GuestCategoryDef = {
 	id: string,
 	label: string,
-	keywords: { string },
 }
 
 type ScrollbarWidget = {
@@ -205,64 +206,51 @@ local PUBLIC_CATEGORIES: { PublicCategoryDef } = {
 	{ id = "games", label = "Games", roomIds = {} },
 }
 
+for _, room in RoomModels.ExportRooms do
+	for _, category in PUBLIC_CATEGORIES do
+		if category.id == room.group then table.insert(category.roomIds, room.roomId) end
+	end
+end
+
 -- Exact 10 Classic Guest Room Categories matching reference screenshot order (preserving test category IDs)
 local GUEST_CATEGORIES: { GuestCategoryDef } = {
 	{
 		id = "chill",
 		label = "Hangouts: Sit around and chat",
-		keywords = { "chill", "chat", "lounge", "hang", "talk", "meet", "room", "studio" },
 	},
 	{
 		id = "staff_hq",
 		label = "Organizations: Gather your groups here",
-		keywords = { "staff", "hq", "mod", "office", "org", "agency", "group", "army" },
 	},
 	{
 		id = "salons",
 		label = "Themed: Pretty scenery",
-		keywords = { "theme", "salon", "hair", "model", "fashion", "park", "garden", "beach" },
 	},
 	{
 		id = "gaming",
 		label = "Interactive: Games and events",
-		keywords = { "game", "race", "falling", "kick", "wobble", "battle", "maze", "event", "quest" },
 	},
-	{ id = "misc", label = "Others: All other rooms", keywords = {} },
+	{ id = "misc", label = "Others: All other rooms" },
 	{
 		id = "help",
 		label = "Polls: Questionnaires and feedback queries",
-		keywords = { "poll", "help", "centre", "center", "guide", "welcome", "quiz" },
 	},
 	{
 		id = "maze",
 		label = "Embassies: Represent your country",
-		keywords = { "embassy", "country", "uk", "usa", "canada", "finland" },
 	},
 	{
 		id = "restaurants",
 		label = "Music & Clubs: Discos & lounges",
-		keywords = { "music", "disco", "bar", "club", "pub", "cafe", "restaurant", "diner" },
 	},
 	{
 		id = "giveaways",
 		label = "Donations & Giveaways: Junk disposal area",
-		keywords = { "giveaway", "free", "donat", "junk", "drop" },
 	},
 	{
 		id = "trade",
-		label = "Trading: Exchange or gamble",
-		keywords = { "trade", "shop", "rare", "furni", "casino", "market", "grabber" },
+		label = "Trading: Exchange items",
 	},
-}
-
-local PUBLIC_THUMBS: { [string]: string } = {
-	pub_sun_terrace = "thumb_habbo_lido",
-	pub_theatredrome = "thumb_theatredrome",
-	pub_pool_b = "thumb_habbo_lido",
-	pub_park_a = "thumb_habbo_lido",
-	pub_park_b = "thumb_habbo_lido",
-	pub_terrace_md = "thumb_habbo_lido",
-	pub_cinema = "thumb_theatredrome",
 }
 
 local NavigatorWindow = {}
@@ -432,10 +420,6 @@ local function getOccupancyColor(occ: number, maxU: number): Color3
 	return NAV_COL.PillGreen
 end
 
-local function getRoomThumbKey(roomId: string): string
-	return PUBLIC_THUMBS[roomId] or "thumb_welcome_lounge"
-end
-
 local function getDoorSpriteKey(accessMode: string?): (string, number, number)
 	if accessMode == "password" then
 		return "door_password", 48, 64
@@ -453,15 +437,8 @@ local function classifyGuestCategory(room: any): string
 			end
 		end
 	end
-	local haystack = string.lower((room.name or "") .. " " .. (room.description or ""))
-	for _, cat in GUEST_CATEGORIES do
-		for _, kw in cat.keywords do
-			if string.find(haystack, kw, 1, true) ~= nil then
-				return cat.id
-			end
-		end
-	end
-	return "chill"
+	-- A description edit must not silently reclassify the room.
+	return "misc"
 end
 
 local function getGuestCategoryById(catId: string?): GuestCategoryDef?
@@ -682,6 +659,7 @@ local function findRoomById(self: NavigatorState, roomId: string?): any?
 end
 
 local function refreshBottomInfo(self: NavigatorState)
+	self._infoArt.Visible = true
 	self._infoPanel.Visible = self._showBottomInfo
 	if not self._showBottomInfo then
 		return
@@ -690,28 +668,17 @@ local function refreshBottomInfo(self: NavigatorState)
 	if self._mainTab == "public" then
 		local selRoom = findRoomById(self, self._selectedPublicRoomId)
 		if selRoom ~= nil then
-			local thumbKey = getRoomThumbKey(selRoom.roomId)
-			local prototypePreview = PublicRoomPreviewMeta.getPrototypePreview(selRoom.roomId)
-			local previewApplied = false
-			if prototypePreview ~= nil then
-				-- Keep the landscape reference inside the existing Navigator card without stretching it
-				-- into the legacy portrait thumbnail shape; use the older atlas art if allocation fails.
-				self._infoArt.Size = UDim2.fromOffset(57, 67)
-				self._infoArt.Position = UDim2.fromOffset(15, 21)
-				previewApplied = RealV7SpriteCache.applySprite(
-					self._infoArt,
-					PublicRoomPreviewMeta.atlasName,
-					prototypePreview.spriteKey
-				) ~= nil
-				if previewApplied then
-					self._infoArt.ScaleType = Enum.ScaleType.Fit
+			self._infoArt.Size = UDim2.fromOffset(57, 67)
+			self._infoArt.Position = UDim2.fromOffset(15, 21)
+			local preview = RealV7SpriteCache.applySprite(self._infoArt, "supplement", selRoom.roomId)
+			if not preview then
+				local reference = PublicRoomPreviewMeta.getPrototypePreview(selRoom.roomId)
+				if reference then
+					preview = RealV7SpriteCache.applySprite(self._infoArt, PublicRoomPreviewMeta.atlasName, reference.spriteKey)
 				end
 			end
-			if not previewApplied then
-				self._infoArt.Size = UDim2.fromOffset(57, 67)
-				self._infoArt.Position = UDim2.fromOffset(15, 21)
-				RealV7SpriteCache.applySprite(self._infoArt, "ui_chrome", thumbKey)
-			end
+			self._infoArt.Visible = preview ~= nil
+			self._infoArt.ScaleType = Enum.ScaleType.Fit
 			self._infoArtBorder.Visible = true
 			self._infoArtBorder.Size = UDim2.fromOffset(59, 69)
 			self._infoArtBorder.Position = UDim2.fromOffset(14, 20)
@@ -726,10 +693,7 @@ local function refreshBottomInfo(self: NavigatorState)
 			self._infoSubline.Visible = true
 			self._infoSubline.Position = UDim2.fromOffset(85, 28)
 			self._infoSubline.Size = UDim2.fromOffset(230, 12)
-			self._infoSubline.Text = if previewApplied
-				then string.format("(%d/%d) Prototype / reference only", occ, maxU)
-				elseif prototypePreview ~= nil then string.format("(%d/%d) Prototype / default art", occ, maxU)
-				else string.format("(%d/%d) Public Space", occ, maxU)
+			self._infoSubline.Text = string.format("(%d/%d) Public Space", occ, maxU)
 
 			self._infoBody.Position = UDim2.fromOffset(85, 40)
 			self._infoBody.Size = UDim2.fromOffset(236, 32)
@@ -2032,7 +1996,7 @@ function NavigatorWindow.new(
 
 	local modelButtons: { [string]: TextButton } = {}
 	for idx, mId in { "model_a", "model_b", "model_c" } do
-		local def = RoomModels[mId]
+		local def = RoomModels.get(mId)
 		local mb = createHabboBevelButton(
 			createPanel,
 			"Model_" .. mId,
@@ -2399,11 +2363,7 @@ function NavigatorWindow.new(
 	infoFavBtn.MouseButton1Click:Connect(function()
 		local rid = if self._mainTab == "public" then self._selectedPublicRoomId else self._selectedGuestRoomId
 		if rid ~= nil then
-			self._favourites[rid] = if self._favourites[rid] then nil else true
-			refreshBottomInfo(self)
-			if self._mainTab == "rooms" and self._roomsSubTab == "favourites" then
-				rebuildRoomsList(self)
-			end
+			NavigatorWindow.toggleFavourite(self, rid)
 		end
 	end)
 
@@ -2464,9 +2424,16 @@ function NavigatorWindow.toggleCategory(self: NavigatorState, categoryId: string
 	end
 end
 
+function NavigatorWindow.setFavourites(self: NavigatorState, ids: {string})
+	table.clear(self._favourites)
+	for _, id in ids do self._favourites[id] = true end
+	refreshAll(self)
+end
+
 function NavigatorWindow.toggleFavourite(self: NavigatorState, roomId: string): boolean
 	local nextVal = not (self._favourites[roomId] == true)
 	self._favourites[roomId] = if nextVal then true else nil
+	if self._callbacks.onFavourite then self._callbacks.onFavourite(roomId, nextVal) end
 	refreshAll(self)
 	return nextVal
 end

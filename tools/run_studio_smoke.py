@@ -149,6 +149,9 @@ function Content.fromUri(uri)
 	return { Uri = uri, SourceType = "Uri" }
 end
 
+Random = { new = function()
+	return { NextInteger = function(_, low, high) return math.random(low, high) end }
+end }
 local _scheduledTasks = {}
 task = {
 	spawn = function(fn, ...)
@@ -470,6 +473,7 @@ Instance = {
 
 -- Services
 local _editableImagesCreated = 0
+local liveImages, peakImages, livePixels = 0, 0, 0
 local _editablePixelsWritten = 0
 local function makeService(name)
 	local s = newInst(name, name)
@@ -504,6 +508,7 @@ rawget(Players, "_props").GetPlayerByUserId = function(_, uid)
 end
 
 local RunService = makeService("RunService")
+math.randomseed(7) -- Reproducible wardrobe choices across runs
 local _simClockOffset = 0
 local _origOsClock = os.clock
 os = setmetatable({
@@ -542,6 +547,11 @@ rawget(AssetService, "_props").CreateEditableImage = function(_, opts)
 	assert(opts.Size.X > 0 and opts.Size.X <= 1024 and opts.Size.Y > 0 and opts.Size.Y <= 1024,
 		"EditableImage size out of Roblox 1024x1024 limit: " .. opts.Size.X .. "x" .. opts.Size.Y)
 	_editableImagesCreated += 1
+	liveImages += 1
+	livePixels += opts.Size.X * opts.Size.Y
+	peakImages = math.max(peakImages, liveImages)
+	local destroyed = false
+	local writes = {}
 	local ei = {
 		ClassName = "EditableImage",
 		Size = opts.Size,
@@ -549,11 +559,21 @@ rawget(AssetService, "_props").CreateEditableImage = function(_, opts)
 			assert(origin.X >= 0 and origin.Y >= 0 and origin.X + size.X <= self.Size.X and origin.Y + size.Y <= self.Size.Y,
 				string.format("WritePixelsBuffer out of bounds: (%d,%d) %dx%d in %dx%d",
 					origin.X, origin.Y, size.X, size.Y, self.Size.X, self.Size.Y))
+			assert(not destroyed, "Write to destroyed image")
+			for _, r in writes do
+				assert(origin.X >= r[3] or origin.Y >= r[4] or origin.X + size.X <= r[1] or origin.Y + size.Y <= r[2], "Atlas overlap")
+			end
+			table.insert(writes, {origin.X, origin.Y, origin.X + size.X, origin.Y + size.Y})
 			local expected = size.X * size.Y * 4
 			assert(buffer.len(buf) == expected, "WritePixelsBuffer size mismatch: " .. buffer.len(buf) .. " vs " .. expected)
 			_editablePixelsWritten += size.X * size.Y
 		end,
-		Destroy = function() end,
+		Destroy = function()
+			assert(not destroyed, "Double image destruction")
+			destroyed = true
+			liveImages -= 1
+			livePixels -= opts.Size.X * opts.Size.Y
+		end,
 	}
 	return ei
 end
@@ -875,10 +895,10 @@ do
 	assert(previewArt.ScaleType == Enum.ScaleType.Fit,
 		"Drive room reference preview must preserve its landscape aspect ratio in Navigator!")
 	assert(previewArt.ImageRectSize.X == 108 and previewArt.ImageRectSize.Y == 73,
-		"Navigator must use the native 108x73 Drive reference thumbnail, not a runtime room render!")
-	assert(string.find(previewSubline.Text, "reference only", 1, true) ~= nil,
-		"Navigator must disclose that the selected Drive thumbnail is reference-only!")
-	print("OK: Welcome Lounge Navigator shows the selected Drive thumbnail as reference-only art!")
+		"Navigator must use the native 108x73 scene thumbnail!")
+	assert(string.find(previewSubline.Text, "Public Space", 1, true) ~= nil,
+		"Navigator must identify the selected public room!")
+	print("OK: Welcome Lounge Navigator shows the selected scene!")
 	local wlRowGo = navBoot:FindFirstChild("PubRoom_pub_welcome_lounge", true)
 	assert(wlRowGo ~= nil and wlRowGo:FindFirstChild("GoBtn") ~= nil, "Welcome Lounge GoBtn missing after selecting preview!")
 	wlRowGo:FindFirstChild("GoBtn").MouseButton1Click:_fire()
@@ -889,110 +909,30 @@ do
 	assert(stage.Visible == true and hvBoot.Visible == false and toolbar.Visible == true,
 		"Failed to transition cleanly from Hotel View boot into Welcome Lounge via Navigator!")
 
-	-- Verify exact hover yellow outline + click-to-tile accuracy in Welcome Lounge (with REAL Studio -58px GuiInset!)
+	-- Verify exact hover yellow outline and walking against newbie_lobby.room.
 	do
-		local ox = stage.Position.X.Offset
-		local oy = stage.Position.Y.Offset
-		local topInset = GuiService:GetGuiInset()
-		local hoverLabel = stage:FindFirstChild("TileHoverHighlight", true)
-		assert(hoverLabel ~= nil, "TileHoverHighlight ImageLabel missing from RoomStage!")
-		assert(hoverLabel.ZIndex == 49000,
-			string.format("TileHoverHighlight ZIndex must be 49000 (above floors/rugs, below 3D furni/avatars), got %d!", hoverLabel.ZIndex))
-
-		local function hoverGridTile(gx, gy, gz)
-			local sx = ox + (gx - gy) * 32
-			local sy = oy + (gx + gy) * 16 - gz * 32
+		local inset = GuiService:GetGuiInset()
+		local highlight = assert(stage:FindFirstChild("hiliter", true))
+		local avatar = assert(stage:FindFirstChild("Avatar_" .. tostring(_localPlayer.UserId)))
+		for _, tile in {{3,11}, {6,11}, {6,6}, {8,6}, {6,2}} do
+			local x, y = tile[1], tile[2]
+			local left, cy = 339 + (x-y)*16, 87 + (x+y)*8
+			local sx, sy = stage.Position.X.Offset + left + 16, stage.Position.Y.Offset + cy
 			_mouseLoc = Vector2.new(sx, sy)
-			UserInputService.InputChanged:_fire({
-				UserInputType = Enum.UserInputType.MouseMovement,
-				Position = Vector3.new(sx - topInset.X, sy - topInset.Y, 0),
-			}, false)
-			renderSteppedSig:_fire(1 / 60)
+			local pos = Vector3.new(sx-inset.X, sy-inset.Y, 0)
+			UserInputService.InputChanged:_fire({UserInputType=Enum.UserInputType.MouseMovement, Position=pos}, false)
+			renderSteppedSig:_fire(1/60)
+			assert(highlight.Visible and highlight.Position.X.Offset == left+1 and highlight.Position.Y.Offset == cy-7,
+				string.format("Lobby hiliter at %d,%d got %d,%d", x,y,highlight.Position.X.Offset,highlight.Position.Y.Offset))
+			UserInputService.InputBegan:_fire({UserInputType=Enum.UserInputType.MouseButton1, Position=pos}, false)
+			for _=1,140 do
+				heartbeatSig:_fire(1/30)
+				renderSteppedSig:_fire(1/30)
+			end
+			assert(avatar.Position.X.Offset == left+15 and avatar.Position.Y.Offset == cy-10,
+				string.format("Lobby avatar at %d,%d got %d,%d", x,y,avatar.Position.X.Offset,avatar.Position.Y.Offset))
 		end
-
-		local function clickGridTile(gx, gy, gz)
-			local sx = ox + (gx - gy) * 32
-			local sy = oy + (gx + gy) * 16 - gz * 32
-			-- Set both GetMouseLocation() (full screen-space, IgnoreGuiInset=true) and InputBegan Position (GuiInset-relative)
-			_mouseLoc = Vector2.new(sx, sy)
-			UserInputService.InputBegan:_fire({
-				UserInputType = Enum.UserInputType.MouseButton1,
-				Position = Vector3.new(sx - topInset.X, sy - topInset.Y, 0),
-			}, false)
-		end
-
-		-- 0. Hover empty floor tile (3, 6, z=0): yellow outline MUST become visible at exact (3, 6) diamond coords!
-		hoverGridTile(3, 6, 0)
-		assert(hoverLabel.Visible == true, "Hovering floor tile (3,6) must show yellow TileHoverHighlight!")
-		-- blockhilite (64x32, ax=32, ay=16) at stage (-96, 144) -> Position (-128, 128)!
-		assert(hoverLabel.Position.X.Offset == -128 and hoverLabel.Position.Y.Offset == 128,
-			string.format("TileHoverHighlight at (3,6) misaligned: expected (-128,128), got (%d,%d)!",
-				hoverLabel.Position.X.Offset, hoverLabel.Position.Y.Offset))
-
-		-- 1. Click empty floor tile (3, 6, z=0): player spawns at (0, 6) and walks straight to (3, 6)!
-		clickGridTile(3, 6, 0)
-		for _ = 1, 140 do
-			heartbeatSig:_fire(1 / 30)
-			renderSteppedSig:_fire(1 / 30)
-		end
-		local myAv = stage:FindFirstChild("Avatar_" .. tostring(_localPlayer.UserId))
-		assert(myAv ~= nil, "Local player AvatarView missing on RoomStage!")
-		-- Exact expected foot position at (3, 6, 0): sx=(3-6)*32=-96, sy=(3+6)*16=144, footY=sy-10=134!
-		assert(myAv.Position.X.Offset == -96 and myAv.Position.Y.Offset == 134,
-			string.format("Clicking floor tile (3,6) did not walk player to exact tile center (-96,134), got (%d,%d)!",
-				myAv.Position.X.Offset, myAv.Position.Y.Offset))
-
-		-- 2. Hover + click on classic_rug_red tile (6, 6, z=0): yellow outline shows on rug & walks to EXACT (6, 6)!
-		hoverGridTile(6, 6, 0)
-		assert(hoverLabel.Visible == true, "Hovering rug tile (6,6) must show yellow TileHoverHighlight!")
-		assert(hoverLabel.Position.X.Offset == -32 and hoverLabel.Position.Y.Offset == 176,
-			string.format("TileHoverHighlight at rug (6,6) misaligned: expected (-32,176), got (%d,%d)!",
-				hoverLabel.Position.X.Offset, hoverLabel.Position.Y.Offset))
-		clickGridTile(6, 6, 0)
-		for _ = 1, 140 do
-			heartbeatSig:_fire(1 / 30)
-			renderSteppedSig:_fire(1 / 30)
-		end
-		-- At (6, 6, z=0.05 on rug): sx=0, sy=192 - 1.6 = 190.4 -> footY=180!
-		assert(math.abs(myAv.Position.X.Offset - 0) <= 1 and math.abs(myAv.Position.Y.Offset - 180) <= 2,
-			string.format("Clicking rug tile (6,6) did not walk player to exact rug tile (0,180), got (%d,%d)!",
-				myAv.Position.X.Offset, myAv.Position.Y.Offset))
-
-		-- 3. Click empty floor tile (6, 4, z=0) immediately beside classic_rug_red (at 5..6, 5..6): must NOT be stolen by rug AABB!
-		hoverGridTile(6, 4, 0)
-		assert(hoverLabel.Visible == true, "Hovering open tile (6,4) beside rug must show yellow TileHoverHighlight!")
-		clickGridTile(6, 4, 0)
-		for _ = 1, 120 do
-			heartbeatSig:_fire(1 / 30)
-			renderSteppedSig:_fire(1 / 30)
-		end
-		-- At (6, 4, z=0): sx=(6-4)*32=64, sy=(6+4)*16=160, footY=150!
-		assert(myAv.Position.X.Offset == 64 and myAv.Position.Y.Offset == 150,
-			string.format("Clicking empty floor tile (6,4) beside rug did not walk to exact tile (64,150), got (%d,%d)!",
-				myAv.Position.X.Offset, myAv.Position.Y.Offset))
-
-		-- 4. Click chair seat plasto_chair_red at (8, 6, z=0): must walk to (8, 6) and sit flush (z=0.05)!
-		clickGridTile(8, 6, 0)
-		for _ = 1, 200 do
-			heartbeatSig:_fire(1 / 30)
-			renderSteppedSig:_fire(1 / 30)
-		end
-		-- At (8, 6, z=0.05): sx=64, sy=224 - 1.6 = 222.4 -> footY=212!
-		assert(math.abs(myAv.Position.X.Offset - 64) <= 1 and math.abs(myAv.Position.Y.Offset - 212) <= 2,
-			string.format("Clicking chair at (8,6) did not walk & sit at exact seat (64,212), got (%d,%d)!",
-				myAv.Position.X.Offset, myAv.Position.Y.Offset))
-
-		-- 5. Click raised balcony tile (6, 2, z=1) up the grand staircase: must climb stairs cleanly to z=1!
-		clickGridTile(6, 2, 1)
-		for _ = 1, 260 do
-			heartbeatSig:_fire(1 / 30)
-			renderSteppedSig:_fire(1 / 30)
-		end
-		-- At (6, 2, z=1): sx=(6-2)*32=128, sy=(6+2)*16 - 32 = 96, footY=86!
-		assert(myAv.Position.X.Offset == 128 and myAv.Position.Y.Offset == 86,
-			string.format("Clicking raised balcony tile (6,2,z=1) did not climb stairs to exact tile (128,86), got (%d,%d)!",
-				myAv.Position.X.Offset, myAv.Position.Y.Offset))
-		print("OK: Click-to-tile accuracy verified live (empty floor (3,6), rug tile (6,6), rug-adjacent floor (6,4), chair seat (8,6), staircase climb to balcony (6,2,z=1))!")
+		print("OK: Welcome Lounge highlight and click-to-walk")
 	end
 	print("OK: Boot-to-Hotel-View verified (TopBlackBar, HotelBlackBar, Avatar Head Portrait, Navigator/Wardrobe/Console/Purse/HC/Help all floating & working above Hotel View)!")
 end
@@ -1010,7 +950,7 @@ end
 print(string.format("OK: RoomStage active (Visible=%s) with %d rendered EditableImage sprites (%d avatar layers)!",
 	tostring(stage.Visible), visibleStageImages, visibleAvatarImages))
 assert(stage.Visible == true, "Expected RoomStage to be visible after entering Welcome Lounge!")
-assert(visibleStageImages >= 60, "Expected >= 60 visible room floor/wall/furni/avatar sprites, got " .. tostring(visibleStageImages))
+assert(visibleStageImages >= visibleAvatarImages + 3, "Expected lobby scenery and avatar sprites, got " .. tostring(visibleStageImages))
 assert(visibleAvatarImages >= 10, "Expected >= 10 visible avatar sprite layers, got " .. tostring(visibleAvatarImages))
 
 -- Simulate clicking 1:1 V7 Toolbar buttons (6 right icons + floating Room Info bar)!
@@ -1046,23 +986,21 @@ assert(modeTxt.Text == "Say", "Mode dropdown did not switch back to Say!")
 assert(modeTxt:FindFirstChild("_VolterGlyphs") ~= nil, "Volter (Goldfish) glyph renderer did not attach to bottom bar ModeText!")
 assert(vp:FindFirstChild("TopHeaderBar") == nil, "Anachronistic TopHeaderBar must remain absent in rooms!")
 
--- Milestone 4 Live Verification: Purse starting 200c -> Daily +50c -> Voucher HABLOX2005 (+100c) -> 350c!
+-- Milestone 4 Live Verification: Purse starting 200c -> Voucher HABLOX2005 (+100c) -> 300c!
 do
 	local purseWin = vp:FindFirstChild("Win_purse")
 	assert(purseWin ~= nil, "Habbo Purse window missing!")
 	local purseVal = purseWin:FindFirstChild("CreditsVal", true)
 	assert(purseVal ~= nil and purseVal.Text == "200", "Expected starting Purse CreditsVal 200, got " .. tostring(purseVal and purseVal.Text))
-	local claimDailyBtn = purseWin:FindFirstChild("ClaimDaily", true)
-	assert(claimDailyBtn ~= nil, "Purse ClaimDaily button missing!")
-	claimDailyBtn.MouseButton1Click:_fire()
-	assert(purseVal.Text == "250", "Expected Purse CreditsVal 250 after Daily Bonus, got " .. tostring(purseVal.Text))
+	assert(purseWin:FindFirstChild("ClaimDaily", true) == nil, "Unexpected daily bonus")
+	purseWin:FindFirstChild("VoucherTabBtn", true).MouseButton1Click:_fire()
 	local voucherInput = purseWin:FindFirstChild("VoucherInput", true)
 	local redeemBtn = purseWin:FindFirstChild("RedeemBtn", true)
 	assert(voucherInput ~= nil and redeemBtn ~= nil, "Purse voucher controls missing!")
 	voucherInput.Text = "HABLOX2005"
 	redeemBtn.MouseButton1Click:_fire()
-	assert(purseVal.Text == "350", "Expected Purse CreditsVal 350 after HABLOX2005 voucher, got " .. tostring(purseVal.Text))
-	print("OK: Milestone 4 Leather Purse (200c -> Daily +50c -> Voucher HABLOX2005 +100c = 350c), Yellow Console PDA, Spiral Catalogue, Giant Hand & Room Settings verified live!")
+	assert(purseVal.Text == "300", "Expected Purse CreditsVal 300 after HABLOX2005 voucher, got " .. tostring(purseVal.Text))
+	print("OK: Milestone 4 Leather Purse (200c -> Voucher HABLOX2005 +100c = 300c), Yellow Console PDA, Spiral Catalogue, Giant Hand & Room Settings verified live!")
 end
 
 -- Simulate returning to Hotel View via Navigator's authentic `<< Hotel view` button & verify HabboUKBackdrop!
@@ -1123,7 +1061,7 @@ do
 	assert(firstBalloon:FindFirstChild("BalloonLeft") ~= nil and firstBalloon:FindFirstChild("BalloonRight") ~= nil,
 		"Chat balloon missing authentic left/right caps!")
 
-	-- Milestone 5 live checks: Lodge/Candy/Rares tabs, RoomTransition, HotelView clouds, and Frank NPC bot reply!
+	-- Milestone 5 live checks: Lodge/Candy/Rares tabs, RoomTransition, HotelView clouds, and chat balloons!
 	assert(vp:FindFirstChild("RoomTransitionOverlay") ~= nil, "M5 RoomTransition overlay missing!")
 	local catWin = vp:FindFirstChild("Win_catalog", true)
 	assert(catWin ~= nil, "Catalog window missing!")
@@ -1138,8 +1076,8 @@ do
 		heartbeatSig:_fire(1 / 60)
 		renderSteppedSig:_fire(1 / 60)
 	end
-	assert(#bubbles:GetChildren() >= 2, "M5 Frank NPC bot did not reply with a chat balloon!")
-	print("OK: Milestone 5 live checks (Lodge/Candy/Rares tabs, RoomTransition, HotelView clouds, Frank NPC bot reply) verified!")
+	assert(#bubbles:GetChildren() >= 2, "M5 missing chat balloons!")
+	print("OK: Milestone 5 live checks (Lodge/Candy/Rares tabs, RoomTransition, HotelView clouds, chat balloons) verified!")
 
 	-- 1:1 Authentic Habbo Shockwave Overhaul live checks!
 	assert(vp:FindFirstChild("TopHeaderBar") == nil, "Anachronistic TopHeaderBar must not exist!")
@@ -1177,10 +1115,10 @@ do
 	local findInput = conWin:FindFirstChild("ConsoleSearchInput", true)
 	local findBtn = conWin:FindFirstChild("SearchBtn", true)
 	assert(findInput ~= nil and findBtn ~= nil, "Console FIND input/Search button missing!")
-	findInput.Text = "Frank"
+	findInput.Text = "Lido Guide"
 	findBtn.MouseButton1Click:_fire()
 	local foundNameLbl = conWin:FindFirstChild("FoundName", true)
-	assert(foundNameLbl ~= nil and foundNameLbl.Text == "Frank", "Console FIND live server search did not return Frank!")
+	assert(foundNameLbl ~= nil and foundNameLbl.Text == "Lido Guide", "Console FIND live server search did not return Lido Guide!")
 	assert(conWin:FindFirstChild("FoundHead", true) ~= nil, "Console FIND avatar head portrait missing!")
 	conWin:FindFirstChild("Tab_help", true).MouseButton1Click:_fire()
 	local helpHdr = conWin:FindFirstChild("HelpHeader", true)
@@ -1346,8 +1284,8 @@ do
 	assert(previewImg.Visible == true and previewImg.ImageRectSize.X == 60 and previewImg.ImageRectSize.Y == 76,
 		"Dynamic furni atlas failed to render exact furni_2 Jade Dragon Lamp (60x76) preview!")
 	buyBtn.MouseButton1Click:_fire()
-	assert(_editableImagesCreated <= 8,
-		"Peak EditableImage count exceeded Roblox budget cap (got " .. tostring(_editableImagesCreated) .. ")!")
+	assert(peakImages <= 8,
+		"Peak EditableImage count exceeded Roblox budget target (got " .. tostring(peakImages) .. ")!")
 	for _ = 1, 2 do heartbeatSig:_fire(1 / 60); renderSteppedSig:_fire(1 / 60) end
 	catWin:FindFirstChild("Tab_Frontpage", true).MouseButton1Click:_fire()
 	local handWin = vp:FindFirstChild("Win_hand", true)
@@ -1394,20 +1332,27 @@ do
 	-- Buying Spaces wallpaper & flooring sends BOTH items to the Giant Hand (not immediately applied)!
 	do
 		local handWin = vp:FindFirstChild("Win_hand", true)
+		local pageTurns = 0
+		local function turnPage(button)
+			pageTurns += 1
+			assert(pageTurns <= 100, "Hand page request stalled")
+			_simClockOffset += 0.6
+			button.MouseButton1Click:_fire()
+		end
 		local function countHandItems(): number
 			local total = 0
 			local prevB = handWin:FindFirstChild("PrevPage", true)
 			local nextB = handWin:FindFirstChild("NextPage", true)
-			while prevB.Active do prevB.MouseButton1Click:_fire() end
+			while prevB.Active do turnPage(prevB) end
 			while true do
 				for si = 1, 9 do
 					local sl = handWin:FindFirstChild("Slot_" .. tostring(si), true)
 					if sl ~= nil and sl.Visible then total += 1 end
 				end
 				if not nextB.Active then break end
-				nextB.MouseButton1Click:_fire()
+				turnPage(nextB)
 			end
-			while prevB.Active do prevB.MouseButton1Click:_fire() end
+			while prevB.Active do turnPage(prevB) end
 			return total
 		end
 		local handBeforeSpaces = countHandItems()
@@ -1424,7 +1369,7 @@ do
 		local appliedWallFromHand = false
 		local appliedFloorFromHand = false
 		for _ = 1, 2 do
-			while nextHandBtn.Active do nextHandBtn.MouseButton1Click:_fire() end
+			while nextHandBtn.Active do turnPage(nextHandBtn) end
 			for si = 9, 1, -1 do
 				local sl = handWin:FindFirstChild("Slot_" .. tostring(si), true)
 				if sl ~= nil and sl.Visible then
@@ -1558,25 +1503,24 @@ do
 	assert(purseWin:FindFirstChild("CreditsLcd", true) == nil, "Habbo Purse must NOT have a black box behind the credits number!")
 	local coinsPile = purseWin:FindFirstChild("CoinsPile", true)
 	assert(coinsPile ~= nil and coinsPile.Position.X.Offset == 0, "Habbo Purse CoinsPile must be flush-left at x=0!")
-	assert(purseWin:FindFirstChild("TicketsInfo", true) ~= nil and purseWin:FindFirstChild("FilmInfo", true) ~= nil, "Habbo Purse missing Gaming Tickets / Films For Camera strip!")
+	assert(purseWin:FindFirstChild("CoinTray", true) and purseWin:FindFirstChild("EmptyFlies", true), "Missing purse coin tray or empty state")
 	assert(purseWin:FindFirstChild("VoucherTabBtn", true) ~= nil and purseWin:FindFirstChild("BuyCreditsBtn", true) ~= nil and purseWin:FindFirstChild("HistoryTabBtn", true) ~= nil, "Habbo Purse missing View Transactions / Vouchers / Buy Credits controls!")
 	local navWell = navWin:FindFirstChild("ContentWell")
 	assert(navWell ~= nil and navWell.Position.X.Offset == 10 and navWell.Size.X.Offset == 342, "Hotel Navigator ContentWell not aligned 1:1 to 10px Habbo steel-blue borders (expected x=10, w=342)!")
 end
-navWin:FindFirstChild("HideFullRoomsBtn", true).MouseButton1Click:_fire()
-assert(navWin:FindFirstChild("HideFullRoomsBtn", true).Text == "Show Full Rooms", "Navigator Hide Full Rooms toggle failed!")
-navWin:FindFirstChild("HideFullRoomsBtn", true).MouseButton1Click:_fire()
-navWin:FindFirstChild("PubRoom_pub_theatredrome", true).MouseButton1Click:_fire()
+	local entertainment = assert(navWin:FindFirstChild("Cat_entertainment", true))
+	if not navWin:FindFirstChild("PubRoom_pub_theatredrome", true) then entertainment.MouseButton1Click:_fire() end
+	navWin:FindFirstChild("PubRoom_pub_theatredrome", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("InfoTitle", true).Text == "Theatredrome", "Navigator selecting Theatredrome did not update bottom info card!")
 navWin:FindFirstChild("InfoFavBtn", true).MouseButton1Click:_fire()
 -- Switch to Guest Rooms tab -> Categories view (image-41.png), Category Drill-Down (image-43.png), Own Room(s) (image-42.png), Room-o-Matic, Favourites & Search!
 navWin:FindFirstChild("TabRooms", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("SubTabSearch", true) ~= nil and navWin:FindFirstChild("SubTabOwn", true) ~= nil and navWin:FindFirstChild("SubTabFav", true) ~= nil, "Navigator Guest Rooms 3 sub-tabs missing!")
-assert(navWin:FindFirstChild("GuestCat_chill", true) ~= nil and navWin:FindFirstChild("GuestCat_trade", true) ~= nil, "Navigator Guest Rooms 10 collapsible category pills missing!")
+assert(navWin:FindFirstChild("GuestCat_misc", true) ~= nil and navWin:FindFirstChild("GuestCat_trade", true) ~= nil, "Navigator Guest Rooms 10 collapsible category pills missing!")
 assert(navWin:FindFirstChild("RoomsHotelViewBtn", true) ~= nil, "Navigator Guest Rooms << Guest Rooms breadcrumb link missing!")
 assert(navWin:FindFirstChild("InfoTitle", true).Text == "Guest Rooms", "Navigator Guest Rooms default bottom info card title mismatch!")
--- Drill into Hangouts category (`image-43.png`) and verify breadcrumb strip + split two-pill room rows + double-ringed Go button!
-navWin:FindFirstChild("GuestCat_chill", true).MouseButton1Click:_fire()
+-- Drill into Others category (`image-43.png`) and verify breadcrumb strip + split two-pill room rows + double-ringed Go button!
+navWin:FindFirstChild("GuestCat_misc", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("RoomsBreadcrumbStrip", true).Visible == true, "Navigator Category Drill-Down did not show << Guest Rooms breadcrumb strip!")
 local drillRoom = navWin:FindFirstChild("GuestRoom_test_model_a", true)
 assert(drillRoom ~= nil and drillRoom:FindFirstChild("GoBtn") ~= nil, "Navigator Category Drill-Down missing split two-pill GuestRoom_test_model_a!")
@@ -1603,27 +1547,33 @@ print("OK: 1:1 Authentic Habbo Shockwave Overhaul live checks (Hotel Navigator, 
 
 -- Milestone 6 live checks: Area 22 (20 consecutive room changes memory/pool stability) + Area 24/25 (4K & Mobile resize + Touch tap-vs-pan)!
 do
-	local m6Rooms = { "pub_welcome_lounge", "pub_cafe_ole", "pub_sun_terrace", "pub_club_massiva", "pub_theatredrome" }
+	local m6Rooms = { "pub_cr_cafe", "pub_welcome_lounge", "pub_sun_terrace", "pub_club_massiva", "pub_theatredrome" }
 	local stage = vp:FindFirstChild("RoomStage")
 	assert(stage ~= nil, "RoomStage missing for M6 memory leak check!")
 	local remotesFolder = ReplicatedStorage:FindFirstChild("HabloxRemotes")
 	local switchRoomEv = remotesFolder:FindFirstChild("RequestSwitchRoom")
 	assert(switchRoomEv ~= nil, "RequestSwitchRoom remote missing!")
-	local baselineChildren = nil
+	local seenRoom = nil
+	local listener = remotesFolder:FindFirstChild("RoomSnapshot").OnClientEvent:Connect(function(snapshot)
+		seenRoom = snapshot.roomId
+	end)
+	local counts = {}
 	for i = 1, 20 do
 		local targetId = m6Rooms[((i - 1) % #m6Rooms) + 1]
-		switchRoomEv:FireServer({ roomId = targetId })
+		_simClockOffset += 1.1
+		switchRoomEv:FireServer(targetId)
 		for _ = 1, 2 do
 			heartbeatSig:_fire(1 / 60)
 			renderSteppedSig:_fire(1 / 60)
 		end
-		if i == 5 then
-			baselineChildren = #stage:GetChildren()
+		assert(seenRoom == targetId, "Room switch failed for " .. targetId .. " got " .. tostring(seenRoom))
+		local count = #stage:GetChildren()
+		if counts[targetId] then
+			assert(count == counts[targetId], "Stage child count changed for " .. targetId)
 		end
+		counts[targetId] = count
 	end
-	local after20Children = #stage:GetChildren()
-	assert(after20Children <= baselineChildren + 20,
-		string.format("M6 Memory leak detected across 20 room transitions! baseline=%d after20=%d", baselineChildren, after20Children))
+	listener:Disconnect()
 
 	-- Resize across 4K desktop & Mobile 844x390 and verify safe-area clamping inside viewport & above 54px bottom bar!
 	for _, dim in { { 3840, 2160 }, { 1920, 1080 }, { 844, 390 }, { 1280, 720 } } do
@@ -1641,7 +1591,7 @@ do
 	UserInputService.InputBegan:_fire({ UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(520, 360, 0) }, false)
 	UserInputService.InputEnded:_fire({ UserInputType = Enum.UserInputType.Touch, Position = Vector3.new(522, 361, 0) }, false)
 	for _ = 1, 2 do renderSteppedSig:_fire(1 / 60) end
-	print(string.format("OK: Milestone 6 live checks (20 room switches pool stability=%d children, 4K/Mobile 844x390 clamping, Touch tap-vs-pan) verified!", after20Children))
+	print(string.format("OK: Milestone 6 live checks (20 room switches pool stability=%d children, 4K/Mobile 844x390 clamping, Touch tap-vs-pan) verified!", #stage:GetChildren()))
 end
 
 -- Room-O-Matic Live End-to-End Flow: Navigator -> Rooms -> Own Room(s) -> Create Own Room -> All 5 Pages -> Go to your room!
@@ -1682,12 +1632,12 @@ end
 	local noOwnerBtn = romW:FindFirstChild("RomShowOwnerNoBtn", true)
 	assert(nameIn and descIn and catBtn and catOpt2 and noOwnerBtn, "Room-O-Matic Step 1 controls missing!")
 	nameIn.Text = "Pixel Lounge"
-	descIn.Text = "All 20 classic models!"
+	descIn.Text = "All 8 classic models!"
 	catBtn.MouseButton1Click:_fire()
 	catOpt2.MouseButton1Click:_fire()
 	noOwnerBtn.MouseButton1Click:_fire()
 
-	-- Page 1 -> Page 2 (2/3) & cycle through ALL 20 classic models!
+	-- Page 1 -> Page 2 (2/3) & cycle through ALL 8 classic models!
 	local step1Next = romW:FindFirstChild("RomStep1NextBtn", true)
 	assert(step1Next ~= nil, "RomStep1NextBtn missing!")
 	step1Next.MouseButton1Click:_fire()
@@ -1699,16 +1649,12 @@ end
 	local nextLayout = romW:FindFirstChild("RomNextLayoutBtn", true)
 	local prevLayout = romW:FindFirstChild("RomPrevLayoutBtn", true)
 	assert(nextLayout ~= nil and prevLayout ~= nil, "Room-O-Matic layout cycle arrows missing!")
-	for _ = 1, 20 do
-		nextLayout.MouseButton1Click:_fire()
-	end
-	assert(tileLbl.Text == "Room size: 104 tiles", "Expected full 20-model cycle to wrap back to model_a (104 tiles), got " .. tostring(tileLbl.Text))
-	-- Select model_i (official 416-tile Habbo Grand Hall!)
 	for _ = 1, 8 do
 		nextLayout.MouseButton1Click:_fire()
 	end
-	assert(tileLbl.Text == "Room size: 416 tiles", "Expected model_i Room size: 416 tiles, got " .. tostring(tileLbl.Text))
-
+	assert(tileLbl.Text == "Room size: 104 tiles", "Expected full 8-model cycle to wrap back to model_a (104 tiles), got " .. tostring(tileLbl.Text))
+	nextLayout.MouseButton1Click:_fire()
+	assert(tileLbl.Text == "Room size: 94 tiles", "Expected model_b, got " .. tostring(tileLbl.Text))
 	-- Page 2 -> Page 3 (3/3 Security)
 	local step2Next = romW:FindFirstChild("RomStep2NextBtn", true)
 	assert(step2Next ~= nil, "RomStep2NextBtn missing!")
@@ -1720,14 +1666,37 @@ end
 	local allowMove = romW:FindFirstChild("RomAllowMoveBtn", true)
 	assert(secPw and secOpen and allowMove, "Room-O-Matic Step 3 controls missing!")
 	secPw.MouseButton1Click:_fire()
+	romW:FindFirstChild("RomPasswordInput", true).Text = "first"
+	romW:FindFirstChild("ConfirmPassword", true).Text = "second"
+	romW:FindFirstChild("RomStep3DoneBtn", true).MouseButton1Click:_fire()
+	assert(p3.Visible and romW:FindFirstChild("Step3Err", true).Text == "Passwords do not match.", "Password mismatch must block submission")
 	secOpen.MouseButton1Click:_fire()
 	allowMove.MouseButton1Click:_fire()
 
 	-- Page 3 -> Page 4 (Congratulations!) -> Go to your room!
 	local step3Done = romW:FindFirstChild("RomStep3DoneBtn", true)
 	assert(step3Done ~= nil, "RomStep3DoneBtn missing!")
+	local navRemote = ReplicatedStorage:FindFirstChild("HabloxRemotes"):FindFirstChild("NavigatorList")
+	local props = rawget(navRemote, "_props")
+	local deliver = props.FireClient
+	local reply
+	props.FireClient = function(remote, player, packet)
+		if packet.createdRoomId then
+			assert(not reply, "duplicate creation")
+			reply = packet
+		else
+			deliver(remote, player, packet)
+		end
+	end
 	step3Done.MouseButton1Click:_fire()
 	local p4 = romW:FindFirstChild("Page_4", true)
+	assert(reply and p3.Visible and not p4.Visible, "Premature room success")
+	step3Done.MouseButton1Click:_fire()
+	props.FireClient = deliver
+	deliver(navRemote, _localPlayer, {rooms = reply.rooms, requestId = -1, createdRoomId = "stale"})
+	assert(p3.Visible and not p4.Visible, "Stale reply advanced the kiosk")
+	deliver(navRemote, _localPlayer, reply)
+	assert(romW:FindFirstChild("RoomNumber", true).Text == "Room ID: " .. reply.createdRoomId, "Missing assigned room ID")
 	assert(p4 ~= nil and p4.Visible == true, "Room-O-Matic did not advance to Page 4 (Congratulations!)")
 	local doneName = romW:FindFirstChild("RomDoneRoomName", true)
 	assert(doneName ~= nil and doneName.Text == "Room name: Pixel Lounge", "Expected Room name: Pixel Lounge, got " .. tostring(doneName and doneName.Text))
@@ -1745,7 +1714,7 @@ end
 	-- Verify no floating NamePlate/badge hovers above avatars (only SelectIndicator + InfoStand!)
 	assert(stage:FindFirstChild("NamePlate", true) == nil, "Avatars must NOT render a floating NamePlate/badge above their heads!")
 	assert(stage:FindFirstChild("SelectIndicator", true) ~= nil, "Avatars must retain SelectIndicator arrow!")
-	print("OK: 1:1 Room-O-Matic (bottom-flush overlap, dimmed backdrop, Pages 0..4, 20 official Habbo models, Go to your room) & zero avatar NamePlate verified end-to-end!")
+	print("OK: 1:1 Room-O-Matic (bottom-flush overlap, dimmed backdrop, Pages 0..4, 8 v7 room layouts, Go to your room) & zero avatar NamePlate verified end-to-end!")
 
 	-- Milestone 3 live checks: Escape closes top focused window, MouseWheel toggles zoom, Arrow keys pan camera!
 	local navBtnM3 = gui:FindFirstChild("NavBtn", true)
@@ -1768,10 +1737,93 @@ end
 end)()
 print("OK: Chat balloon (with rounded left+right caps), floating InfoStand wave/sit/dance, zoom, Giant Hand, Spiral Catalogue, Wardrobe, Badges, Navigator, Room-O-Matic & Hotel View all verified!")
 print("\n============================================================")
-print("ROBLOX STUDIO END-TO-END RUNTIME SMOKE TEST: 100% PASSED!")
+print("MOCKED CLIENT AND SERVER WALKTHROUGH PASSED")
 print("============================================================")
 """
 
+
+V7_SCENARIO = r"""
+	for _ = 1, 140 do renderSteppedSig:_fire(0.02) end
+	for _, category in {"entertainment", "outside", "swimming", "lounges", "cafes", "games", "hallways"} do
+		local pill = assert(navBoot:FindFirstChild("Cat_" .. category, true))
+		pill.MouseButton1Click:_fire()
+	end
+	local slots = {}
+	local models = robloxRequire(clientMain, ReplicatedStorage.Shared.Config.RoomModels)
+	local ids = {"cinema", "theatredrome", "sun_terrace", "terrace_md", "park_a", "park_b", "pool_b"}
+	for _, row in models.ExportRooms do table.insert(ids, row.roomId:sub(5)) end
+	for _, id in ids do
+		local row = assert(navBoot:FindFirstChild("PubRoom_pub_" .. id, true), id)
+		row.MouseButton1Click:_fire()
+		local preview = assert(navBoot:FindFirstChild("InfoArt", true))
+		assert(preview.Visible and preview.ScaleType == Enum.ScaleType.Fit, id)
+		assert(preview.ImageRectSize.X == 108 and preview.ImageRectSize.Y == 73, id)
+		local slot = tostring(preview.ImageRectOffset.X) .. "/" .. tostring(preview.ImageRectOffset.Y)
+		assert(not slots[slot], "reused preview " .. id)
+		slots[slot] = true
+	end
+	print("OK: distinct Navigator previews", #ids)
+	local bubbles = robloxRequire(clientMain, clientMain.Parent.UI.ChatBubbles).new(vp)
+	local state = bubbles
+	bubbles:pushMessage("Sender", "Hello", "WHISPER", {120,120,120}, 200, 0)
+	local first = state._bubbles[1].frame
+	assert(first:FindFirstChild("SpeakerName").Text == "Sender: ", "Whisper prefix")
+	local whisper = first:FindFirstChild("Text")
+	assert(whisper:GetAttribute("VolterItalic") and #whisper:FindFirstChild("_VolterGlyphs"):GetChildren() >= 12, "Whisper glyph bands")
+	for i = 1, 7 do bubbles:pushMessage("Sender", tostring(i), "CHAT", {120,120,120}, 200, 0) end
+	assert(#state._pending > 0, "Burst was not buffered")
+	for i = 1, 120 do bubbles:update(i/60, 1/60) end
+	assert(#state._pending == 0 and #state._bubbles == 6, "Incorrect queue drain or cap")
+	assert(state._bubbles[6].frame:FindFirstChild("Text").Text == "7", "Chat ordering")
+	bubbles:destroy()
+	print("OK: whisper glyph bands, chat burst and visible cap")
+	local purse = assert(vp:FindFirstChild("Win_purse", true))
+	local tx = {}
+	for i=1,9 do tx[i]={reason="Event "..i,delta=i} end
+	ReplicatedStorage:FindFirstChild("HabloxRemotes"):FindFirstChild("PurseUpdated"):FireClient(_localPlayer, {credits=100, transactions=tx})
+	local nextPage = assert(purse:FindFirstChild("Next", true))
+	nextPage.MouseButton1Click:_fire()
+	nextPage.MouseButton1Click:_fire()
+	assert(purse:FindFirstChild("Tx_9", true) and not purse:FindFirstChild("Tx_1", true), "History paging")
+	purse:FindFirstChild("Previous", true).MouseButton1Click:_fire()
+	assert(purse:FindFirstChild("Tx_5", true), "Previous history page")
+	print("OK: paginated transaction history")
+	local scenes = robloxRequire(clientMain, clientMain.Parent.Render.PublicRoomRenderer)
+	local actors = robloxRequire(clientMain, clientMain.Parent.Avatar.AvatarView)
+	local figures = robloxRequire(clientMain, ReplicatedStorage.Shared.Avatar.FigureCodec)
+	local frame = Instance.new("Frame")
+	frame.Parent = vp
+	for _, model in models.PublicModelIds do
+		local beforeImages, beforePixels = liveImages, livePixels
+		local scene = assert(scenes.new(model))
+		scene:load(frame, 1)
+		assert(liveImages > beforeImages and liveImages <= beforeImages + 2, model)
+		for key in scene._pack.images do assert(scene._images[key], model .. "/" .. key) end
+		for _=1,60 do scene:update(1/30) end
+		local hilite = assert(frame:FindFirstChild("hiliter"), model)
+		scene:setHiliterTile(2,3,0)
+		assert(hilite.Visible and hilite.ImageContent, "Missing highlight " .. model)
+		scene:setHiliterTile(nil,nil,nil)
+		assert(not hilite.Visible, "Stale highlight " .. model)
+		local actor = actors.new(frame, {userId=123, name="Test", gender="F", figure=figures.DEFAULT_FIGURE_F,
+			x=2,y=3,z=0,bodyDir=2,headDir=2,action="std",isMoving=false})
+		actor:setPublicProjection(scene:getProjection())
+		for _, item in {"coffee", "icecream", "water"} do
+			actor:applyUpdate({carryItem=item, drink=true})
+			actor:update(1, 0.01)
+			actor:render(1, 200)
+			assert(actor._layers.ri.Visible and actor._layers.ri.ImageContent, "Missing sip " .. model .. "/" .. item)
+		end
+		actor:destroy()
+		scene:clear()
+		assert(liveImages == beforeImages and livePixels == beforePixels, "Image leak " .. model)
+		assert(#frame:GetChildren() == 0, "Leaked GUI objects in " .. model)
+	end
+	frame:Destroy()
+	-- PUBLIC_ENTRY
+	print("OK: public scenes, hiliters, sipping, animation updates and cleanup")
+end
+"""
 
 def main():
     rbxlx_path = sys.argv[1] if len(sys.argv) > 1 else "workspace_processed/hablox-v1-real-v7.rbxlx"
@@ -1821,7 +1873,14 @@ def main():
             parts.append(source)
             parts.append("end")
 
-    parts.append(HARNESS_FOOTER)
+    footer = HARNESS_FOOTER
+    if "--v7" in sys.argv[2:]:
+        # Share the boot, public entry and kiosk flows with the full UI walkthrough.
+        boot = footer.split("-- Verify Navigator occupancy color coding")[0]
+        kiosk = footer[footer.index("-- Room-O-Matic Live End-to-End Flow"):].split('print("OK: Chat balloon')[0]
+        welcome = footer[footer.index("-- Enter Welcome Lounge authentically"):footer.index("-- Verify exact hover yellow")]
+        footer = boot + V7_SCENARIO.replace('-- PUBLIC_ENTRY', welcome) + kiosk + '\nprint("V7 MOCKED CLIENT/SERVER SCENARIO PASSED")'
+    parts.append(footer)
 
     with tempfile.NamedTemporaryFile("w", suffix=".luau", delete=False, encoding="utf-8") as tmp:
         full_src = "\n".join(parts)

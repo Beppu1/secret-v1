@@ -437,6 +437,7 @@ function RoomRenderer.addFurni(self: RendererState, furniData: any)
 		self._furniData[furniData.itemId] = {
 			itemId = furniData.itemId,
 			defId = furniData.defId,
+			dedication = furniData.dedication,
 			ownerUserId = furniData.ownerUserId,
 			ownerName = furniData.ownerName,
 			x = furniData.x,
@@ -461,6 +462,7 @@ function RoomRenderer.updateFurni(self: RendererState, furniData: any)
 	self._furniData[furniData.itemId] = {
 		itemId = furniData.itemId,
 		defId = furniData.defId,
+		dedication = furniData.dedication or self._furniData[furniData.itemId].dedication,
 		ownerUserId = furniData.ownerUserId,
 		ownerName = furniData.ownerName,
 		x = furniData.x,
@@ -741,6 +743,7 @@ function RoomRenderer.getFurniInspectData(self: RendererState, itemId: string): 
 	return {
 		itemId = d.itemId,
 		defId = d.defId,
+		dedication = d.dedication,
 		ownerUserId = d.ownerUserId,
 		ownerName = d.ownerName,
 		x = d.x,

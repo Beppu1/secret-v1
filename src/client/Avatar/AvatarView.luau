@@ -538,6 +538,13 @@ local function resolveAvatarSpriteKey(
 		if RealV7SpriteCache.getRect(atlas, riKey) ~= nil then
 			return riKey
 		end
+		if atlas == "avatars_small" then
+			local derived = "small_" .. riKey
+			if RealV7SpriteCache.getRect(atlas, derived) then return derived end
+			local carried = string.format("crr_ri_%s_%d_0", riModel, bodyDir)
+			if RealV7SpriteCache.getRect(atlas, carried) then return carried end
+			if RealV7SpriteCache.getRect(atlas, "small_" .. carried) then return "small_" .. carried end
+		end
 		local fbKey = string.format("%s_ri_006_%d_0", riAct, bodyDir)
 		if RealV7SpriteCache.getRect(atlas, fbKey) ~= nil then
 			return fbKey
@@ -552,6 +559,10 @@ local function resolveAvatarSpriteKey(
 
 	if frame.posture == "lay" then
 		-- hh_people_1.cst only stores lay_*_2_0; dir 0/4/5/6 mirror dir 2 horizontally in render() (Human Class EX.ls:689)
+		if frame.isSpeaking and (part == "hd" or part == "fc") then
+			local speaking = string.format("lsp_%s_%s_2_%d", part, model, frame.speakFrame % 2)
+			if RealV7SpriteCache.getRect(atlas, speaking) then return speaking end
+		end
 		act = "lay"
 		dir = 2
 	elseif isHead then
@@ -688,9 +699,9 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 		self._lastStageX = sx
 		self._lastStageY = sy
 		footX = sx + danceOffX
-		-- Canonical V7 Human Class EX reg-Y offset (-10 std/sit, -8 lay): Human Class EX.ls:172
+		-- Canvas registration and body-part offsets are separate (hh_room variable.index).
 		local regYOff = if frame.posture == "lay" then Constants.AVATAR_LAY_REG_Y_OFFSET else Constants.AVATAR_STD_REG_Y_OFFSET
-		footY = sy + regYOff + danceOffY
+		footY = sy - regYOff - 18 + danceOffY
 	end
 	-- Human Class EX flips the whole figure (and its shadow sprite) for dirs 4..6.
 	local bodyFlipped = (frame.bodyDir % 8) >= 4 and (frame.bodyDir % 8) <= 6
@@ -726,7 +737,7 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 			if rect ~= nil and proj ~= nil and part == "sd" then
 				-- The shadow is its own sprite at the figure's loc (+ pShadowFix = factorx when flipped),
 				-- outside the canvas, so pLocFix does not move it. Relative to the foot point:
-				-- unflipped left = -ax + 1, flipped left = ax - w + 1, top = -ay - 2.
+				-- unflipped left = -ax + 1, flipped left = ax - w + 1, top = -ay.
 				local mirrorShadow = if frame.posture == "sit" then flipSitSd else bodyFlipped
 				if mirrorShadow then
 					RealV7SpriteCache.applySpriteMirrored(img, atlas, spriteKey, tint)
@@ -734,7 +745,7 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 					RealV7SpriteCache.applySprite(img, atlas, spriteKey, tint)
 				end
 				local left = if mirrorShadow then rect.ax - rect.w + 1 else -rect.ax + 1
-				img.Position = UDim2.fromOffset(math.round((left - danceOffX) * zoom), math.round((-rect.ay - 2 - danceOffY) * zoom))
+				img.Position = UDim2.fromOffset(math.round((left - danceOffX) * zoom), math.round((-rect.ay - danceOffY) * zoom))
 				img.Size = UDim2.fromOffset(math.round(rect.w * zoom), math.round(rect.h * zoom))
 				img.ZIndex = shadowZIndex or baseZIndex
 				img.Visible = true
@@ -743,7 +754,7 @@ function AvatarView.render(self: AvatarViewState, zoom: number, baseZIndex: numb
 				-- Large atlas mirrored keys (dirs 4..6) were anchored 2px right of Human Class EX's
 				-- mirrored canvas (x1 - regX - 31 vs - 33); the small atlas is built exact.
 				local flipFixX = 0
-				if proj ~= nil and atlas == "avatars" then
+				if atlas == "avatars" then
 					local d = keyDir(spriteKey)
 					if d ~= nil and d >= 4 and d <= 6 then
 						flipFixX = 2
