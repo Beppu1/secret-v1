@@ -71,7 +71,8 @@ export type WindowManagerInstance = {
 		height: number,
 		initialX: number,
 		initialY: number,
-		onClose: (() -> ())?
+		onClose: (() -> ())?,
+		customContent: boolean?
 	) -> WindowHandle,
 	createCustomWindow: (
 		self: WindowManagerInstance,
@@ -299,7 +300,7 @@ local function buildHandle(self: ManagerState, managed: InternalWindow): WindowH
 				local measuredW = VolterText.measureText(newTitle, true, 1)
 				local pillW = math.clamp(measuredW + 14, 36, math.max(80, width - 64))
 				managed.titlePill.Size = UDim2.fromOffset(pillW, 15)
-				managed.titlePill.Position = UDim2.new(0.5, -math.floor(pillW * 0.5), 0, 5)
+				managed.titlePill.Position = UDim2.fromOffset(math.floor((width - pillW) / 2), 5)
 			end
 		end,
 		focus = function(_self: WindowHandle)
@@ -321,7 +322,8 @@ function WindowManager.createWindow(
 	height: number,
 	initialX: number,
 	initialY: number,
-	onClose: (() -> ())?
+	onClose: (() -> ())?,
+	customContent: boolean?
 ): WindowHandle
 	-- Authentic habbo_full.window transparent root hosting TRUE 9-slice steel-blue stepped-pixel chrome!
 	local root = Instance.new("Frame")
@@ -447,7 +449,7 @@ function WindowManager.createWindow(
 	local titlePill = Instance.new("Frame")
 	titlePill.Name = "TitlePill"
 	titlePill.Size = UDim2.fromOffset(pillW, 15)
-	titlePill.Position = UDim2.new(0.5, -math.floor(pillW * 0.5), 0, 5)
+	titlePill.Position = UDim2.fromOffset(math.floor((width - pillW) / 2), 5)
 	titlePill.BackgroundColor3 = ClassicTheme.Colors.TitleBarBg
 	titlePill.BorderSizePixel = 0
 	titlePill:SetAttribute("ZOffset", 4)
@@ -497,7 +499,7 @@ function WindowManager.createWindow(
 	end)
 
 	-- Inset rounded 9-slice content container inside steel-blue border (habbo_full.window `content.*`)
-	local contentWell = ClassicTheme.createContentBox(
+	local contentWell = if customContent then root else ClassicTheme.createContentBox(
 		root,
 		"ContentWell",
 		UDim2.new(1, -(FRAME_PAD * 2), 1, -(TITLE_BAR_H + FRAME_PAD + 3)),
@@ -509,7 +511,12 @@ function WindowManager.createWindow(
 	local body = Instance.new("Frame")
 	body.Name = "Body"
 	body.Size = UDim2.new(1, -8, 1, -8)
-	body.Position = UDim2.fromOffset(4, 4)
+	if customContent then
+		body.Size = UDim2.fromOffset(width - 2 * FRAME_PAD - 8, height - TITLE_BAR_H - FRAME_PAD - 11)
+		body.Position = UDim2.fromOffset(FRAME_PAD + 4, TITLE_BAR_H + 5)
+	else
+		body.Position = UDim2.fromOffset(4, 4)
+	end
 	body.BackgroundTransparency = 1
 	body.BorderSizePixel = 0
 	body:SetAttribute("ZOffset", 4)

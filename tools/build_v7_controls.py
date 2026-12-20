@@ -4,6 +4,7 @@ import argparse
 import base64
 import hashlib
 import io
+import itertools
 import re
 import zipfile
 
@@ -83,6 +84,77 @@ white = Image.new("RGBA", cap.size, "white")
 white.putalpha(cap.getchannel("A"))
 images["row_cap"] = white
 
+
+def composite_piece(layer, d):
+    x, y, w, h = [int(d[k]) for k in ("locH", "locV", "width", "height")]
+    tile = sprite(d["member"], d["ink"] == "36").resize(
+        (w, h), Image.Resampling.NEAREST
+    )
+    if d.get("flipH") == "1":
+        tile = ImageOps.mirror(tile)
+        x -= w
+    if d.get("flipV") == "1":
+        tile = ImageOps.flip(tile)
+        y -= h
+    blend = int(d.get("blend", 100))
+    if blend < 100:
+        tile.putalpha(tile.getchannel("A").point(lambda a: round(a * blend / 100)))
+    layer.alpha_composite(tile, (x, y))
+
+
+bands = []
+for template, key, size in [
+    ("habbo_doorbell", "bell_panel", (254, 89)),
+    ("nav_gr_password", "password_panel", (343, 412)),
+    ("habbo_trading", "trade_panel", (353, 190)),
+    ("nav_gr_mod", "settings_panel", (343, 412)),
+]:
+    panel = Image.new("RGBA", size)
+    for line in source(template + ".window").splitlines():
+        d = dict(re.findall(r'#(\w+):\s*"?([^",\]]*)', line))
+        if d.get("member", "").startswith(("content.", "nav_tb_", "field.")):
+            composite_piece(panel, d)
+    # Store each long run of identical rows once to fit the shared dynamic page.
+    bands.append(f"        {key} = table.freeze({{")
+    rebuilt = Image.new("RGBA", size)
+    y = start = 0
+    spans = []
+    for _, rows in itertools.groupby(
+        range(panel.height),
+        lambda i, panel=panel: panel.crop((0, i, panel.width, i + 1)).tobytes(),
+    ):
+        length = len(list(rows))
+        if length >= 6:
+            if start < y:
+                spans.append((start, y - start, y - start))
+            spans.append((y, 1, length))
+            start = y + length
+        y += length
+    if start < y:
+        spans.append((start, y - start, y - start))
+    for y, stored, height in spans:
+        tile = panel.crop((0, y, panel.width, y + stored))
+        name = next(
+            (
+                k
+                for k, v in images.items()
+                if v.size == tile.size and v.tobytes() == tile.tobytes()
+            ),
+            f"{key}_{y}",
+        )
+        images[name] = tile
+        bands.append(
+            f'            table.freeze({{sprite="{name}", y={y}, height={height}}}),'
+        )
+        rebuilt.paste(
+            tile.resize((panel.width, height), Image.Resampling.NEAREST), (0, y)
+        )
+    assert rebuilt.tobytes() == panel.tobytes()
+    bands.append("        }),")
+
+for state in ("on", "off"):
+    images["radio_" + state] = sprite("button.radio." + state)
+
 for kind in ["pr", "gr0", "gr_own", "gr_src", "gr_fav"]:
     strip = Image.new("RGBA", (342, 413))
     card = Image.new("RGBA", strip.size)
@@ -106,17 +178,7 @@ for kind in ["pr", "gr0", "gr_own", "gr_src", "gr_fav"]:
             layer = strip
         else:
             continue
-        x, y, w, h = [int(d[k]) for k in ("locH", "locV", "width", "height")]
-        tile = sprite(d["member"], d["ink"] == "36").resize(
-            (w, h), Image.Resampling.NEAREST
-        )
-        if d.get("flipH") == "1":
-            tile = ImageOps.mirror(tile)
-            x -= w
-        if d.get("flipV") == "1":
-            tile = ImageOps.flip(tile)
-            y -= h
-        layer.alpha_composite(tile, (x, y))
+        composite_piece(layer, d)
     assert strip.getpixel((30, 30))[3] == 255, kind
     height = {"pr": 57, "gr0": 81, "gr_own": 121, "gr_src": 121, "gr_fav": 81}[kind]
     images["tabs_" + kind] = strip.crop((0, 0, 342, height))
@@ -217,7 +279,7 @@ for key, image in sorted(images.items(), key=lambda entry: -entry[1].height):
     )
     x += w + 1
     bottom = max(bottom, y + h)
-atlas = atlas.crop((0, 0, 768, bottom + 1))
+atlas = atlas.crop((0, 0, atlas.width, bottom + 1))
 binary, _ = encode_spritecodec_atlas(atlas)
 assert decode(binary).tobytes() == atlas.tobytes()
 data = base64.b64encode(binary).decode()
@@ -228,6 +290,9 @@ lines += [
     "return table.freeze({",
     '    name = "controls",',
     f"    width = {atlas.width}, height = {atlas.height}, dataB64 = table.concat(chunks),",
+    "    bands = table.freeze({",
+    *bands,
+    "    }),",
     "    rects = table.freeze({",
     *rects,
     "    }),",

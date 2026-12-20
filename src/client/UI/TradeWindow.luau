@@ -4,7 +4,6 @@
 	Authentic 2005 Habbo Hotel v7 Safe Trader Window (Milestone 4).
 	- Side-by-side 3x2 (6-slot) offer boxes for Your Offer & Partner's Offer
 	- Renders real V7 Shockwave furni bitmaps via RealV7SpriteCache
-	- Quick "Offer from Hand" shelf so you can add Hand items directly into the trade
 	- Real hh_room.cst checkbox_on / checkbox_off acceptance indicators
 	- Single-phase Accept: both sides accept and trade completes
 ]]
@@ -26,7 +25,7 @@ export type TradeCallbacks = {
 }
 
 export type TradeWindowInstance = {
-	setHandItems: (self: TradeWindowInstance, items: { any }) -> (),
+	toggleHandItem: (self: TradeWindowInstance, itemId: string) -> (),
 	updateTradeState: (self: TradeWindowInstance, packet: any) -> (),
 	step: (self: TradeWindowInstance, nowSec: number) -> (),
 	isOpen: (self: TradeWindowInstance) -> boolean,
@@ -47,16 +46,13 @@ type NormalizedTradeState = {
 type TradeWindowState = {
 	_win: WindowManager.WindowHandle,
 	_callbacks: TradeCallbacks,
-	_myHeader: TextLabel,
+	_agreement: TextLabel,
 	_partnerHeader: TextLabel,
 	_myCheckImg: ImageLabel,
 	_partnerCheckImg: ImageLabel,
 	_mySlots: { TextButton },
 	_partnerSlots: { Frame },
-	_handScroll: ScrollingFrame,
 	_statusLabel: TextLabel,
-	_acceptBtn: TextButton,
-	_handItems: { any },
 	_myOfferIds: { [string]: boolean },
 	_lastPacket: NormalizedTradeState?,
 }
@@ -120,7 +116,6 @@ local function applyFurniThumb(parent: Instance, defId: string, zOff: number?, d
 	local img = Instance.new("ImageLabel")
 	img.Name = "Thumb"
 	img.Size = UDim2.fromOffset(32, 32)
-	img.Position = UDim2.fromOffset(10, 4)
 	img.BackgroundTransparency = 1
 	img.ResampleMode = Enum.ResamplerMode.Pixelated
 	img.ImageTransparency = if dimmed then 0.40 else 0
@@ -132,7 +127,6 @@ local function applyFurniThumb(parent: Instance, defId: string, zOff: number?, d
 		local rect = RealV7SpriteCache.applySprite(img, "room_arch", spriteKey, tint)
 		if rect ~= nil then
 			img.Size = UDim2.fromOffset(rect.w, rect.h)
-			img.Position = UDim2.fromOffset(math.floor((52 - rect.w) * 0.5), math.floor((38 - rect.h) * 0.5))
 		end
 	else
 		-- Official hh_furni_small.cst (Safe Trader Class.ls:201 createItemImg + cropToFit) with spriteId & tintRGB!
@@ -145,41 +139,24 @@ local function applyFurniThumb(parent: Instance, defId: string, zOff: number?, d
 		local smallRect = RealV7SpriteCache.applySprite(img, "furni_small", spriteBase .. "_small", tintColor)
 		if smallRect ~= nil then
 			img.Size = UDim2.fromOffset(smallRect.w, smallRect.h)
-			img.Position = UDim2.fromOffset(
-				math.floor((52 - smallRect.w) * 0.5),
-				math.max(2, math.floor((38 - smallRect.h) * 0.5))
-			)
 		else
 			local fbRect = RealV7SpriteCache.applySprite(img, "furni", spriteBase .. "_2_0", tintColor)
 			if fbRect == nil then
 				fbRect = RealV7SpriteCache.applySprite(img, "furni", spriteBase .. "_0_0", tintColor)
 			end
 			if fbRect ~= nil then
-				local scale = math.min(1.0, 38 / math.max(1, fbRect.w), 34 / math.max(1, fbRect.h))
-				local sw = math.max(14, math.round(fbRect.w * scale))
-				local sh = math.max(12, math.round(fbRect.h * scale))
+				local scale = math.min(1.0, 34 / math.max(1, fbRect.w), 34 / math.max(1, fbRect.h))
+				local sw = math.max(1, math.round(fbRect.w * scale))
+				local sh = math.max(1, math.round(fbRect.h * scale))
 				img.Size = UDim2.fromOffset(sw, sh)
-				img.Position = UDim2.fromOffset(math.floor((52 - sw) * 0.5), math.max(2, math.floor((38 - sh) * 0.5)))
 			else
 				img.Visible = false
 			end
 		end
 	end
+	-- Clip oversized originals symmetrically, with no fractional resizing of small sprites.
+	img.Position = UDim2.fromOffset(math.floor((34 - img.Size.X.Offset) / 2), math.floor((34 - img.Size.Y.Offset) / 2))
 	img.Parent = parent
-
-	local lbl = ClassicTheme.createLabel(
-		parent,
-		"Label",
-		if def ~= nil then def.name elseif styleInfo ~= nil then styleInfo.name else defId,
-		UDim2.new(1, -4, 0, 12),
-		UDim2.new(0, 2, 1, -13),
-		8,
-		false,
-		ClassicTheme.Colors.TextDark,
-		Enum.TextXAlignment.Center
-	)
-	lbl.TextTruncate = Enum.TextTruncate.AtEnd
-	lbl:SetAttribute("ZOffset", z + 1)
 end
 
 local function clearSlot(parent: Instance)
@@ -190,65 +167,43 @@ local function clearSlot(parent: Instance)
 	end
 end
 
-local function rebuildHandShelf(self: TradeWindowState)
-	for _, c in self._handScroll:GetChildren() do
-		c:Destroy()
+function TradeWindow.toggleHandItem(self: TradeWindowState, itemId: string)
+	if self._myOfferIds[itemId] then
+		self._callbacks.onRemoveItem(itemId)
+	else
+		self._callbacks.onAddItem(itemId)
 	end
-	local x = 4
-	for _, it in self._handItems do
-		local itemId = tostring(it.itemId)
-		local defId = tostring(it.defId)
-		local offered = (self._myOfferIds[itemId] == true)
-		local btn = ClassicTheme.createButton(
-			self._handScroll,
-			"Hand_" .. itemId,
-			"",
-			UDim2.fromOffset(52, 52),
-			UDim2.fromOffset(x, 4),
-			if offered then Color3.fromRGB(204, 224, 194) else ClassicTheme.Colors.PanelBg
-		)
-		btn:SetAttribute("ZOffset", 6)
-		applyFurniThumb(btn, defId, 7, false)
-		btn.MouseButton1Click:Connect(function()
-			if offered then
-				self._callbacks.onRemoveItem(itemId)
-			else
-				self._callbacks.onAddItem(itemId)
-			end
-		end)
-		x += 56
-	end
-	self._handScroll.CanvasSize = UDim2.fromOffset(math.max(x + 4, 340), 0)
 end
 
 function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: TradeCallbacks): TradeWindowInstance
-	local win = wm:createWindow("trade", "Habbo Safe Trader", 388, 326, 240, 86, function()
+	local win = wm:createWindow("trade", "Habbo Safe Trader", 373, 231, 100, 86, function()
 		callbacks.onCancel()
-	end)
+	end, true)
 	local body = win.body
 
-	-- Left (Your Offer) + Right (Partner Offer) headers with real hh_room.cst checkboxes
-	local myHeader = ClassicTheme.createLabel(body, "MyHdr", "Your Offer (0/6)", UDim2.fromOffset(146, 18), UDim2.fromOffset(10, 6), 11, true)
-	myHeader:SetAttribute("ZOffset", 5)
-	local myCheckImg = Instance.new("ImageLabel")
-	myCheckImg.Size = UDim2.fromOffset(16, 16)
-	myCheckImg.Position = UDim2.fromOffset(162, 6)
-	myCheckImg.BackgroundTransparency = 1
-	myCheckImg.ResampleMode = Enum.ResamplerMode.Pixelated
-	myCheckImg:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(myCheckImg, "ui_chrome", "checkbox_off")
-	myCheckImg.Parent = body
-
-	local partnerHeader = ClassicTheme.createLabel(body, "PartnerHdr", "Partner (0/6)", UDim2.fromOffset(146, 18), UDim2.fromOffset(202, 6), 11, true)
-	partnerHeader:SetAttribute("ZOffset", 5)
-	local partnerCheckImg = Instance.new("ImageLabel")
-	partnerCheckImg.Size = UDim2.fromOffset(16, 16)
-	partnerCheckImg.Position = UDim2.fromOffset(358, 6)
-	partnerCheckImg.BackgroundTransparency = 1
-	partnerCheckImg.ResampleMode = Enum.ResamplerMode.Pixelated
-	partnerCheckImg:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(partnerCheckImg, "ui_chrome", "checkbox_off")
-	partnerCheckImg.Parent = body
+	ClassicTheme.addDialogArt(body, "trade_panel", 353, 190)
+	local function caption(name: string, text: string, x: number, y: number, width: number): TextLabel
+		local label = ClassicTheme.createLabel(body, name, text, UDim2.fromOffset(width, 10), UDim2.fromOffset(x, y), 9, true)
+		label:SetAttribute("ZOffset", 6)
+		return label
+	end
+	local function check(name: string, x: number): ImageLabel
+		local image = Instance.new("ImageLabel")
+		image.Name = name
+		image.Size = UDim2.fromOffset(12, 12)
+		image.Position = UDim2.fromOffset(x, 146)
+		image.BackgroundTransparency = 1
+		image:SetAttribute("ZOffset", 6)
+		RealV7SpriteCache.applySprite(image, "ui_chrome", "checkbox_off")
+		image.Parent = body
+		return image
+	end
+	caption("MyHdr", "You offer", 185, 11, 148)
+	local partnerHeader = caption("PartnerHdr", "Partner offers", 20, 11, 148)
+	local myCheckImg = check("MyCheck", 187)
+	local partnerCheckImg = check("PartnerCheck", 21)
+	local agreement = caption("PartnerAgreement", "Partner agrees", 36, 148, 138)
+	caption("MyAgreement", "You agree", 203, 148, 126)
 
 	-- 3x2 grids (6 slots per side)
 	local mySlots: { TextButton } = {}
@@ -257,103 +212,56 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 	for idx = 1, 6 do
 		local col = (idx - 1) % 3
 		local row = math.floor((idx - 1) / 3)
-		local sx = 10 + col * 56
-		local sy = 28 + row * 58
+		local sx = 199 + col * 42
+		local sy = 43 + row * 54
 
-		local myBtn = ClassicTheme.createButton(
-			body,
-			"MySlot_" .. tostring(idx),
-			"",
-			UDim2.fromOffset(52, 54),
-			UDim2.fromOffset(sx, sy),
-			ClassicTheme.Colors.PanelInset
-		)
+		local myBtn = Instance.new("TextButton")
+		myBtn.Name = "MySlot_" .. tostring(idx)
+		myBtn.Text = ""
+		myBtn.Size = UDim2.fromOffset(34, 34)
+		myBtn.Position = UDim2.fromOffset(sx, sy)
+		myBtn.BackgroundTransparency = 1
+		myBtn.ClipsDescendants = true
 		myBtn:SetAttribute("ZOffset", 5)
+		myBtn.Parent = body
 		mySlots[idx] = myBtn
 
 		local pFrame = ClassicTheme.createPanel(
 			body,
 			"PartnerSlot_" .. tostring(idx),
-			UDim2.fromOffset(52, 54),
-			UDim2.fromOffset(202 + col * 56, sy),
+			UDim2.fromOffset(34, 34),
+			UDim2.fromOffset(32 + col * 42, sy),
 			ClassicTheme.Colors.PanelInset
 		)
+		pFrame.BackgroundTransparency = 1
+		pFrame.BorderSizePixel = 0
+		pFrame.ClipsDescendants = true
 		pFrame:SetAttribute("ZOffset", 5)
 		partnerSlots[idx] = pFrame
 	end
 
-	-- Status + Action buttons
-	local statusLabel = ClassicTheme.createLabel(
-		body,
-		"Status",
-		"Click items in your Hand below to add them to the trade.",
-		UDim2.new(1, -20, 0, 16),
-		UDim2.fromOffset(10, 150),
-		10,
-		true,
-		ClassicTheme.Colors.BlueLink,
-		Enum.TextXAlignment.Center
-	)
-	statusLabel:SetAttribute("ZOffset", 5)
-
-	local acceptBtn = ClassicTheme.createButton(
-		body,
-		"AcceptBtn",
-		"Accept Trade",
-		UDim2.fromOffset(114, 26),
-		UDim2.fromOffset(10, 172),
-		ClassicTheme.Colors.GoldAccent
-	)
-	acceptBtn:SetAttribute("ZOffset", 5)
-	local cancelBtn = ClassicTheme.createButton(
-		body,
-		"CancelBtn",
-		"Cancel",
-		UDim2.fromOffset(114, 26),
-		UDim2.new(1, -124, 0, 172),
-		ClassicTheme.Colors.ButtonBg
-	)
-	cancelBtn:SetAttribute("ZOffset", 5)
-
-	-- Quick Hand Strip
-	local handHdr = ClassicTheme.createLabel(
-		body,
-		"HandHdr",
-		"Your Hand (click item to offer/remove):",
-		UDim2.new(1, -20, 0, 14),
-		UDim2.fromOffset(10, 206),
-		10,
-		true,
-		ClassicTheme.Colors.TextMuted
-	)
-	handHdr:SetAttribute("ZOffset", 5)
-
-	local handScroll = Instance.new("ScrollingFrame")
-	handScroll.Name = "HandStrip"
-	handScroll.Size = UDim2.new(1, -20, 0, 68)
-	handScroll.Position = UDim2.fromOffset(10, 222)
-	handScroll.BackgroundColor3 = ClassicTheme.Colors.PanelInset
-	handScroll.BorderSizePixel = 1
-	handScroll.BorderColor3 = ClassicTheme.Colors.BorderDark
-	handScroll.ScrollBarThickness = 6
-	handScroll.ScrollingDirection = Enum.ScrollingDirection.X
-	handScroll.CanvasSize = UDim2.fromOffset(340, 0)
-	handScroll:SetAttribute("ZOffset", 5)
-	handScroll.Parent = body
+	local statusLabel = caption("Status", "", 21, 167, 247)
+	local acceptBtn = Instance.new("TextButton")
+	acceptBtn.Name = "AcceptBtn"
+	acceptBtn.Text = ""
+	acceptBtn.BackgroundTransparency = 1
+	acceptBtn.Size = UDim2.fromOffset(142, 14)
+	acceptBtn.Position = UDim2.fromOffset(187, 146)
+	acceptBtn:SetAttribute("ZOffset", 7)
+	acceptBtn.Parent = body
+	local cancelBtn = ClassicTheme.createButton(body, "CancelBtn", "Cancel", UDim2.fromOffset(60, 18), UDim2.fromOffset(281, 163))
+	cancelBtn:SetAttribute("ZOffset", 6)
 
 	local self: TradeWindowState = {
 		_win = win,
 		_callbacks = callbacks,
-		_myHeader = myHeader,
+		_agreement = agreement,
 		_partnerHeader = partnerHeader,
 		_myCheckImg = myCheckImg,
 		_partnerCheckImg = partnerCheckImg,
 		_mySlots = mySlots,
 		_partnerSlots = partnerSlots,
-		_handScroll = handScroll,
 		_statusLabel = statusLabel,
-		_acceptBtn = acceptBtn,
-		_handItems = {},
 		_myOfferIds = {},
 		_lastPacket = nil,
 	}
@@ -378,13 +286,6 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 	return (self :: any) :: TradeWindowInstance
 end
 
-function TradeWindow.setHandItems(self: TradeWindowState, items: { any })
-	self._handItems = items
-	if self._win:isVisible() then
-		rebuildHandShelf(self)
-	end
-end
-
 function TradeWindow.updateTradeState(self: TradeWindowState, packet: any)
 	if type(packet) ~= "table" then
 		return
@@ -403,8 +304,8 @@ function TradeWindow.updateTradeState(self: TradeWindowState, packet: any)
 	local partnerItems = norm.partnerItems
 	local partnerName = norm.partnerName
 
-	self._myHeader.Text = string.format("Your Offer (%d/6)", #myItems)
-	self._partnerHeader.Text = string.format("%s (%d/6)", partnerName, #partnerItems)
+	self._partnerHeader.Text = partnerName .. " offers"
+	self._agreement.Text = partnerName .. " agrees"
 
 	RealV7SpriteCache.applySprite(self._myCheckImg, "ui_chrome", if norm.myAccepted then "checkbox_on" else "checkbox_off")
 	RealV7SpriteCache.applySprite(self._partnerCheckImg, "ui_chrome", if norm.partnerAccepted then "checkbox_on" else "checkbox_off")
@@ -430,16 +331,11 @@ function TradeWindow.updateTradeState(self: TradeWindowState, packet: any)
 		end
 	end
 
-	self._acceptBtn.Text = if norm.myAccepted then "Unaccept" else "Accept Trade"
-	self._acceptBtn.BackgroundColor3 = if norm.myAccepted
-		then ClassicTheme.Colors.GreenOk
-		else ClassicTheme.Colors.GoldAccent
 	self._statusLabel.Text = if norm.reason ~= nil and norm.reason ~= ""
 		then norm.reason
 		elseif norm.myAccepted then "Waiting for " .. partnerName .. " to accept..."
-		else "Add furni below, then click Accept Trade."
+		else "Click items in your Hand to offer them."
 
-	rebuildHandShelf(self)
 end
 
 function TradeWindow.step(self: TradeWindowState, _nowSec: number)

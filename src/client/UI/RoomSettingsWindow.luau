@@ -2,8 +2,6 @@
 --[[
 	RoomSettingsWindow.luau
 	Authentic 2005 Habbo Hotel v7 Room Access, Rights & Doorbell Controller (Milestone 4).
-	Uses real V7 Shockwave bitmaps from hh_navigator.cst & hh_room.cst:
-	- door_open, door_closed, door_password, lock_doorbell, lock_password, alert_note
 	Provides:
 	- Room Settings window (Open / Doorbell / Password access mode + password box + Room Rights / Kick / Ban)
 	- Doorbell Ringing alert popup (Let In / Ignore) for room owners & rights holders
@@ -34,10 +32,11 @@ export type RoomSettingsWindowInstance = {
 		accessMode: string,
 		rightsUserIds: { number },
 		avatars: { any },
-		localUserId: number
+		localUserId: number,
+		meta: any?
 	) -> (),
 	showDoorbell: (self: RoomSettingsWindowInstance, roomId: string, visitorUserId: number, visitorName: string) -> (),
-	showPasswordPrompt: (self: RoomSettingsWindowInstance, roomId: string) -> (),
+	showPasswordPrompt: (self: RoomSettingsWindowInstance, roomId: string, roomName: string?) -> (),
 	destroy: (self: RoomSettingsWindowInstance) -> (),
 }
 
@@ -51,11 +50,23 @@ type RoomSettingsState = {
 	_bellBtn: TextButton,
 	_passBtn: TextButton,
 	_passInput: TextBox,
+	_confirm: TextBox,
+	_description: TextLabel,
+	_category: TextLabel,
+	_message: TextLabel,
+	_showYes: ImageLabel,
+	_showNo: ImageLabel,
+	_radios: { [string]: ImageLabel },
 	_applyAccessBtn: TextButton,
 	_ownerNote: TextLabel,
 	_peopleScroll: ScrollingFrame,
 	_doorbellText: TextLabel,
-	_pendingDoorbellUserId: number?,
+	_visitors: { { id: number, name: string } },
+	_visitorIndex: number,
+	_requestNumber: TextLabel,
+	_previous: TextButton,
+	_next: TextButton,
+	_passwordRoom: TextLabel,
 	_pendingPassRoomId: string?,
 	_passPromptInput: TextBox,
 	_isOwner: boolean,
@@ -72,89 +83,118 @@ local function refreshModeButtons(self: RoomSettingsState)
 	self._passBtn.Active = canEditAccess
 	self._applyAccessBtn.Active = canEditAccess
 	self._applyAccessBtn.Visible = canEditAccess
-	self._openBtn.BackgroundColor3 = if self._selectedMode == "open" then ClassicTheme.Colors.GoldAccent else ClassicTheme.Colors.ButtonBg
-	self._bellBtn.BackgroundColor3 = if self._selectedMode == "doorbell" then ClassicTheme.Colors.GoldAccent else ClassicTheme.Colors.ButtonBg
-	self._passBtn.BackgroundColor3 = if self._selectedMode == "password" then ClassicTheme.Colors.GoldAccent else ClassicTheme.Colors.ButtonBg
-	self._passInput.Visible = canEditAccess and (self._selectedMode == "password")
+	for mode, image in self._radios do
+		RealV7SpriteCache.applySprite(image, "controls", if mode == self._selectedMode then "radio_on" else "radio_off")
+	end
+	local editing = canEditAccess and self._selectedMode == "password"
+	self._passInput.Visible = editing
+	self._confirm.Visible = editing
+	if not editing then
+		self._passInput.Text = ""
+		self._confirm.Text = ""
+	end
+end
+
+local function refreshVisitors(self: RoomSettingsState)
+	local total = #self._visitors
+	if total == 0 then
+		self._doorbellWin:hide()
+		return
+	end
+	self._visitorIndex = math.clamp(self._visitorIndex, 1, total)
+	self._doorbellText.Text = self._visitors[self._visitorIndex].name
+	self._requestNumber.Text = string.format("%d / %d", self._visitorIndex, total)
+	self._requestNumber.Visible = total > 1
+	self._previous.Visible = self._visitorIndex > 1
+	self._next.Visible = self._visitorIndex < total
+	self._doorbellWin:show()
+end
+
+local function answer(self: RoomSettingsState, admit: boolean)
+	local visitor = table.remove(self._visitors, self._visitorIndex)
+	if visitor then
+		self._callbacks.onDoorbellRespond(visitor.id, admit)
+	end
+	refreshVisitors(self)
 end
 
 function RoomSettingsWindow.new(
 	wm: WindowManager.WindowManagerInstance,
 	callbacks: RoomSettingsCallbacks
 ): RoomSettingsWindowInstance
-	local win = wm:createWindow("room_settings", "Room Settings & Rights", 316, 330, 148, 92)
+	local win = wm:createWindow("room_settings", "Room Settings", 363, 453, 148, 47, nil, true)
 	local body = win.body
-
-	local ownerNote = ClassicTheme.createLabel(
-		body,
-		"OwnerNote",
-		"Guest Room Access & Flat Rights",
-		UDim2.new(1, -12, 0, 16),
-		UDim2.fromOffset(6, 6),
-		11,
-		true,
-		ClassicTheme.Colors.TextDark
-	)
-	ownerNote:SetAttribute("ZOffset", 5)
-
-	-- 3 classic Habbo door access mode buttons with real hh_navigator.cst icons!
-	local function modeButton(name: string, label: string, x: number, iconKey: string): TextButton
-		local b = ClassicTheme.createButton(body, name, label, UDim2.fromOffset(96, 42), UDim2.fromOffset(x, 26))
-		b.TextSize = 10
-		b.TextYAlignment = Enum.TextYAlignment.Bottom
-		b:SetAttribute("ZOffset", 5)
-		local ic = Instance.new("ImageLabel")
-		ic.Size = UDim2.fromOffset(22, 22)
-		ic.Position = UDim2.fromOffset(37, 2)
-		ic.BackgroundTransparency = 1
-		ic.ResampleMode = Enum.ResamplerMode.Pixelated
-		ic:SetAttribute("ZOffset", 6)
-		RealV7SpriteCache.applySprite(ic, "ui_chrome", iconKey)
-		ic.Parent = b
-		return b
+	ClassicTheme.addDialogArt(body, "settings_panel", 343, 412)
+	local function label(name: string, text: string, x: number, y: number, w: number, h: number, bold: boolean): TextLabel
+		local field = ClassicTheme.createLabel(body, name, text, UDim2.fromOffset(w, h), UDim2.fromOffset(x, y), 9, bold)
+		field:SetAttribute("ZOffset", 6)
+		return field
 	end
-
-	local openBtn = modeButton("ModeOpen", "Open", 6, "door_open")
-	local bellBtn = modeButton("ModeBell", "Doorbell", 108, "door_closed")
-	local passBtn = modeButton("ModePass", "Password", 210, "door_password")
-
-	local passInput = ClassicTheme.createTextBox(
-		body,
-		"RoomPassInput",
-		"Enter new room password...",
-		UDim2.new(1, -92, 0, 24),
-		UDim2.fromOffset(6, 74)
-	)
-	passInput:SetAttribute("ZOffset", 5)
-	passInput.Visible = false
-
-	local applyAccessBtn = ClassicTheme.createButton(
-		body,
-		"ApplyAccess",
-		"Save Access",
-		UDim2.fromOffset(80, 24),
-		UDim2.new(1, -86, 0, 74),
-		ClassicTheme.Colors.ButtonPrimary,
-		ClassicTheme.Colors.TextLight
-	)
-	applyAccessBtn:SetAttribute("ZOffset", 5)
-
-	local peopleHdr = ClassicTheme.createLabel(
-		body,
-		"PeopleHdr",
-		"Habbos in Room (Grant Rights / Kick / Ban):",
-		UDim2.new(1, -12, 0, 14),
-		UDim2.fromOffset(6, 106),
-		10,
-		true,
-		ClassicTheme.Colors.TextMuted
-	)
-	peopleHdr:SetAttribute("ZOffset", 5)
+	local function radio(name: string, x: number, y: number): ImageLabel
+		local image = Instance.new("ImageLabel")
+		image.Name = name
+		image.BackgroundTransparency = 1
+		image.Position = UDim2.fromOffset(x, y)
+		image.Size = UDim2.fromOffset(12, 12)
+		image:SetAttribute("ZOffset", 6)
+		RealV7SpriteCache.applySprite(image, "controls", "radio_off")
+		image.Parent = body
+		return image
+	end
+	label("NameTitle", "Room name", 37, 12, 219, 13, true)
+	local ownerNote = label("OwnerNote", "", 44, 29, 210, 11, true)
+	label("DescriptionTitle", "Room description", 37, 48, 215, 13, true)
+	local description = label("Description", "", 41, 67, 220, 33, false)
+	description.TextWrapped = true
+	description.TextYAlignment = Enum.TextYAlignment.Top
+	label("CategoryTitle", "Category", 37, 113, 217, 12, true)
+	local category = label("Category", "", 35, 127, 242, 18, false)
+	label("OwnerTitle", "Show owner's name", 36, 154, 230, 12, true)
+	local showYes = radio("ShowYes", 59, 169)
+	local showNo = radio("ShowNo", 140, 169)
+	label("Yes", "Yes", 78, 170, 58, 12, false)
+	label("No", "No", 162, 170, 58, 12, false)
+	label("DoorTitle", "Door status", 38, 195, 225, 12, true)
+	local radios: { [string]: ImageLabel } = {}
+	local function modeButton(mode: string, name: string, text: string, y: number, width: number): TextButton
+		radios[mode] = radio(name .. "Radio", 58, y)
+		label(name .. "Label", text, 77, y + 1, width, 12, false)
+		local hit = Instance.new("TextButton")
+		hit.Name = name
+		hit.Text = ""
+		hit.BackgroundTransparency = 1
+		hit.Size = UDim2.fromOffset(width + 19, 14)
+		hit.Position = UDim2.fromOffset(58, y)
+		hit:SetAttribute("ZOffset", 7)
+		hit.Parent = body
+		return hit
+	end
+	local openBtn = modeButton("open", "ModeOpen", "Open", 212, 200)
+	local bellBtn = modeButton("doorbell", "ModeBell", "Locked (doorbell)", 229, 200)
+	local passBtn = modeButton("password", "ModePass", "Password protected", 246, 110)
+	label("RepeatLabel", "Repeat password", 76, 267, 107, 12, false)
+	local function passwordBox(name: string, y: number): TextBox
+		local box = ClassicTheme.createTextBox(body, name, "", UDim2.fromOffset(83, 13), UDim2.fromOffset(195, y))
+		box.Font = ClassicTheme.FontBold
+		box.BackgroundTransparency = 1
+		box.BorderSizePixel = 0
+		box:SetAttribute("ZOffset", 6)
+		box.Visible = false
+		return box
+	end
+	local passInput = passwordBox("RoomPassInput", 250)
+	local confirm = passwordBox("ConfirmPassword", 269)
+	local message = label("PeopleHdr", "Habbos in room and rights", 35, 289, 273, 12, true)
+	local applyAccessBtn = ClassicTheme.createButton(body, "ApplyAccess", "Save", UDim2.fromOffset(68, 23), UDim2.fromOffset(231, 375))
+	applyAccessBtn:SetAttribute("ZOffset", 6)
+	local cancel = ClassicTheme.createButton(body, "CancelBtn", "Cancel", UDim2.fromOffset(74, 18), UDim2.fromOffset(152, 378))
+	cancel:SetAttribute("ZOffset", 6)
+	cancel.MouseButton1Click:Connect(function() win:hide() end)
 
 	local peopleScroll = Instance.new("ScrollingFrame")
 	peopleScroll.Name = "PeopleList"
-	peopleScroll.Size = UDim2.new(1, -12, 1, -130)
-	peopleScroll.Position = UDim2.fromOffset(6, 124)
+	peopleScroll.Size = UDim2.fromOffset(303, 64)
+	peopleScroll.Position = UDim2.fromOffset(20, 304)
 	peopleScroll.BackgroundColor3 = ClassicTheme.Colors.PanelInset
 	peopleScroll.BorderSizePixel = 1
 	peopleScroll.BorderColor3 = ClassicTheme.Colors.BorderDark
@@ -165,107 +205,52 @@ function RoomSettingsWindow.new(
 
 	-- Doorbell Ringing Popup Window (verbatim 2005 external_texts: win_doorbell=Doorbell)
 	local selfRef: RoomSettingsState? = nil
-	local doorbellWin = wm:createWindow("doorbell_alert", "Doorbell", 264, 126, 260, 150, function()
-		if selfRef ~= nil and selfRef._pendingDoorbellUserId ~= nil then
-			local uid = selfRef._pendingDoorbellUserId
-			selfRef._pendingDoorbellUserId = nil
-			callbacks.onDoorbellRespond(uid, false)
-		end
-	end)
+	local function centered(parent: Frame, name: string, text: string, x: number, y: number, w: number, h: number, bold: boolean): TextLabel
+		local field = ClassicTheme.createLabel(parent, name, text, UDim2.fromOffset(w, h), UDim2.fromOffset(x, y), 9, bold, nil, Enum.TextXAlignment.Center)
+		field:SetAttribute("ZOffset", 6)
+		return field
+	end
+	local function action(parent: Frame, name: string, text: string, x: number, y: number, width: number, height: number): TextButton
+		local button = ClassicTheme.createButton(parent, name, text, UDim2.fromOffset(width, height), UDim2.fromOffset(x, y))
+		button:SetAttribute("ZOffset", 6)
+		return button
+	end
+	local doorbellWin = wm:createWindow("doorbell_alert", "Doorbell", 274, 152, 216, 185, function()
+		if selfRef then answer(selfRef, false) end
+	end, true)
 	local dbBody = doorbellWin.body
-	local bellIcon = Instance.new("ImageLabel")
-	bellIcon.Size = UDim2.fromOffset(30, 30)
-	bellIcon.Position = UDim2.fromOffset(10, 12)
-	bellIcon.BackgroundTransparency = 1
-	bellIcon.ResampleMode = Enum.ResamplerMode.Pixelated
-	bellIcon:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(bellIcon, "ui_chrome", "lock_doorbell")
-	bellIcon.Parent = dbBody
+	ClassicTheme.addDialogArt(dbBody, "bell_panel", 254, 89)
+	local doorbellText = centered(dbBody, "Msg", "", 40, 14, 171, 11, true)
+	centered(dbBody, "Question", "Rings the doorbell. Open the door?", 30, 33, 196, 23, false).TextWrapped = true
+	local letInBtn = action(dbBody, "LetIn", "Let in", 148, 57, 79, 18)
+	local ignoreBellBtn = action(dbBody, "IgnoreBell", "Ignore", 27, 57, 79, 18)
+	local previous = action(dbBody, "Previous", "Previous", 6, 93, 88, 18)
+	local nextBtn = action(dbBody, "Next", "Next", 164, 93, 83, 18)
+	local requestNumber = centered(dbBody, "RequestNumber", "", 29, 98, 196, 13, false)
 
-	local doorbellText = ClassicTheme.createLabel(
-		dbBody,
-		"Msg",
-		"A Habbo is ringing the doorbell!",
-		UDim2.new(1, -54, 0, 38),
-		UDim2.fromOffset(48, 10),
-		11,
-		true,
-		ClassicTheme.Colors.TextDark
-	)
-	doorbellText.TextWrapped = true
-	doorbellText:SetAttribute("ZOffset", 5)
-
-	local letInBtn = ClassicTheme.createButton(
-		dbBody,
-		"LetIn",
-		"Let In",
-		UDim2.fromOffset(104, 26),
-		UDim2.fromOffset(16, 60),
-		ClassicTheme.Colors.GreenOk,
-		ClassicTheme.Colors.TextLight
-	)
-	letInBtn:SetAttribute("ZOffset", 5)
-	local ignoreBellBtn = ClassicTheme.createButton(
-		dbBody,
-		"IgnoreBell",
-		"No Answer",
-		UDim2.fromOffset(104, 26),
-		UDim2.new(1, -120, 0, 60),
-		ClassicTheme.Colors.RedFull,
-		ClassicTheme.Colors.TextLight
-	)
-	ignoreBellBtn:SetAttribute("ZOffset", 5)
-
-	-- Password Prompt Modal Window (real lock_password icon!)
-	local passwordWin = wm:createWindow("room_password", "Room Password Required", 268, 128, 280, 170)
+	local passwordWin = wm:createWindow("room_password", "Navigator", 363, 453, 261, 18, nil, true)
 	local pwBody = passwordWin.body
+	ClassicTheme.addDialogArt(pwBody, "password_panel", 343, 412)
 	local lockIcon = Instance.new("ImageLabel")
-	lockIcon.Size = UDim2.fromOffset(26, 26)
-	lockIcon.Position = UDim2.fromOffset(10, 10)
+	lockIcon.Name = "PasswordDoor"
+	lockIcon.Size = UDim2.fromOffset(48, 64)
+	lockIcon.Position = UDim2.fromOffset(142, 76)
 	lockIcon.BackgroundTransparency = 1
-	lockIcon.ResampleMode = Enum.ResamplerMode.Pixelated
 	lockIcon:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(lockIcon, "ui_chrome", "lock_password")
+	RealV7SpriteCache.applySprite(lockIcon, "ui_chrome", "door_password")
 	lockIcon.Parent = pwBody
-
-	local pwHint = ClassicTheme.createLabel(
-		pwBody,
-		"PwHint",
-		"Enter the password to enter:",
-		UDim2.new(1, -46, 0, 20),
-		UDim2.fromOffset(42, 14),
-		11,
-		true,
-		ClassicTheme.Colors.TextDark
-	)
-	pwHint:SetAttribute("ZOffset", 5)
-
-	local passPromptInput = ClassicTheme.createTextBox(
-		pwBody,
-		"PwBox",
-		"Room password...",
-		UDim2.new(1, -20, 0, 26),
-		UDim2.fromOffset(10, 40)
-	)
-	passPromptInput:SetAttribute("ZOffset", 5)
-	local enterPassBtn = ClassicTheme.createButton(
-		pwBody,
-		"EnterPw",
-		"Enter Room",
-		UDim2.fromOffset(112, 24),
-		UDim2.fromOffset(10, 72),
-		ClassicTheme.Colors.GoldAccent
-	)
-	enterPassBtn:SetAttribute("ZOffset", 5)
-	local cancelPassBtn = ClassicTheme.createButton(
-		pwBody,
-		"CancelPw",
-		"Cancel",
-		UDim2.fromOffset(90, 24),
-		UDim2.new(1, -100, 0, 72),
-		ClassicTheme.Colors.ButtonBg
-	)
-	cancelPassBtn:SetAttribute("ZOffset", 5)
+	centered(pwBody, "Destination", "Going to Guest Room", 51, 153, 240, 12, true)
+	local passwordRoom = centered(pwBody, "RoomName", "", 46, 168, 250, 12, true)
+	centered(pwBody, "PwHint", "This room is password protected", 51, 188, 240, 12, false)
+	ClassicTheme.createPanel(pwBody, "PasswordBorder", UDim2.fromOffset(136, 24), UDim2.fromOffset(101, 208), Color3.fromRGB(255,255,255)):SetAttribute("ZOffset", 5)
+	local passPromptInput = ClassicTheme.createTextBox(pwBody, "PwBox", "", UDim2.fromOffset(132, 12), UDim2.fromOffset(104, 216))
+	passPromptInput.BackgroundTransparency = 1
+	passPromptInput.BorderSizePixel = 0
+	passPromptInput.Font = ClassicTheme.FontBold
+	passPromptInput.TextXAlignment = Enum.TextXAlignment.Center
+	passPromptInput:SetAttribute("ZOffset", 6)
+	local enterPassBtn = action(pwBody, "EnterPw", "OK", 174, 253, 65, 23)
+	local cancelPassBtn = action(pwBody, "CancelPw", "Cancel", 93, 256, 73, 18)
 
 	local self: RoomSettingsState = {
 		_win = win,
@@ -277,11 +262,23 @@ function RoomSettingsWindow.new(
 		_bellBtn = bellBtn,
 		_passBtn = passBtn,
 		_passInput = passInput,
+		_confirm = confirm,
+		_description = description,
+		_category = category,
+		_message = message,
+		_showYes = showYes,
+		_showNo = showNo,
+		_radios = radios,
 		_applyAccessBtn = applyAccessBtn,
 		_ownerNote = ownerNote,
 		_peopleScroll = peopleScroll,
 		_doorbellText = doorbellText,
-		_pendingDoorbellUserId = nil,
+		_visitors = {},
+		_visitorIndex = 1,
+		_requestNumber = requestNumber,
+		_previous = previous,
+		_next = nextBtn,
+		_passwordRoom = passwordRoom,
 		_pendingPassRoomId = nil,
 		_passPromptInput = passPromptInput,
 		_isOwner = false,
@@ -316,22 +313,25 @@ function RoomSettingsWindow.new(
 			return
 		end
 		local pw = if self._selectedMode == "password" then self._passInput.Text else nil
+		if pw ~= nil and (pw == "" or pw ~= confirm.Text) then
+			message.Text = "Enter the same password twice."
+			return
+		end
 		self._callbacks.onUpdateAccess(self._selectedMode, pw)
+		passInput.Text = ""
+		confirm.Text = ""
+		win:hide()
 	end)
 
-	letInBtn.MouseButton1Click:Connect(function()
-		if self._pendingDoorbellUserId ~= nil then
-			self._callbacks.onDoorbellRespond(self._pendingDoorbellUserId, true)
-			self._pendingDoorbellUserId = nil
-		end
-		self._doorbellWin:hide()
+	letInBtn.MouseButton1Click:Connect(function() answer(self, true) end)
+	ignoreBellBtn.MouseButton1Click:Connect(function() answer(self, false) end)
+	previous.MouseButton1Click:Connect(function()
+		self._visitorIndex -= 1
+		refreshVisitors(self)
 	end)
-	ignoreBellBtn.MouseButton1Click:Connect(function()
-		if self._pendingDoorbellUserId ~= nil then
-			self._callbacks.onDoorbellRespond(self._pendingDoorbellUserId, false)
-			self._pendingDoorbellUserId = nil
-		end
-		self._doorbellWin:hide()
+	nextBtn.MouseButton1Click:Connect(function()
+		self._visitorIndex += 1
+		refreshVisitors(self)
 	end)
 
 	local function submitPass()
@@ -363,7 +363,8 @@ function RoomSettingsWindow.setRoomContext(
 	accessMode: string,
 	rightsUserIds: { number },
 	avatars: { any },
-	localUserId: number
+	localUserId: number,
+	meta: any?
 )
 	local rightsMap: { [number]: boolean } = {}
 	for _, uid in rightsUserIds do
@@ -374,11 +375,17 @@ function RoomSettingsWindow.setRoomContext(
 	self._isOwner = isOwner
 	self._roomType = roomType
 	self._selectedMode = accessMode
-	self._ownerNote.Text = if roomType == "public"
-		then (roomName .. " (Public Space)")
-		elseif isOwner then (roomName .. " — You are Room Owner")
-		elseif hasLocalRights then (roomName .. " — You have Flat Rights")
-		else (roomName .. " — Access: " .. accessMode)
+	self._ownerNote.Text = roomName
+	self._description.Text = if meta then meta.description or "" else ""
+	self._category.Text = if meta then meta.category or "Guest Rooms" else "Guest Rooms"
+	local show = not meta or meta.showOwner ~= false
+	RealV7SpriteCache.applySprite(self._showYes, "controls", if show then "radio_on" else "radio_off")
+	RealV7SpriteCache.applySprite(self._showNo, "controls", if show then "radio_off" else "radio_on")
+	self._message.Text = if hasLocalRights then "Habbos in room and rights" else "Habbos in room"
+	if not self._win:isVisible() then
+		self._passInput.Text = ""
+		self._confirm.Text = ""
+	end
 	refreshModeButtons(self)
 
 	for _, child in self._peopleScroll:GetChildren() do
@@ -498,12 +505,15 @@ function RoomSettingsWindow.showDoorbell(
 	visitorUserId: number,
 	visitorName: string
 )
-	self._pendingDoorbellUserId = visitorUserId
-	self._doorbellText.Text = string.format("%s Rings the doorbell - Open the door?", visitorName)
-	self._doorbellWin:show()
+	for _, visitor in self._visitors do
+		if visitor.id == visitorUserId then return end
+	end
+	table.insert(self._visitors, { id = visitorUserId, name = visitorName })
+	refreshVisitors(self)
 end
 
-function RoomSettingsWindow.showPasswordPrompt(self: RoomSettingsState, roomId: string)
+function RoomSettingsWindow.showPasswordPrompt(self: RoomSettingsState, roomId: string, roomName: string?)
+	self._passwordRoom.Text = roomName or roomId
 	self._pendingPassRoomId = roomId
 	self._passPromptInput.Text = ""
 	self._passwordWin:show()
@@ -518,6 +528,11 @@ function RoomSettingsWindow.open(self: RoomSettingsState)
 end
 
 function RoomSettingsWindow.close(self: RoomSettingsState)
+	self._visitors = {}
+	self._pendingPassRoomId = nil
+	self._passPromptInput.Text = ""
+	self._doorbellWin:hide()
+	self._passwordWin:hide()
 	self._win:hide()
 end
 

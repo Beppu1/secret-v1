@@ -728,6 +728,83 @@ assert(stage ~= nil, "RoomStage missing!")
 local toolbar = vp:FindFirstChild("ClassicToolbar")
 assert(toolbar ~= nil, "ClassicToolbar missing!")
 
+-- Exercise dialog state on an isolated manager without issuing network requests.
+do
+	local ui = clientMain.Parent.UI
+	local font = robloxRequire(clientMain, clientMain.Parent.Render.VolterText)
+	assert(font.measureText("a…b—c", true, 1) == font.measureText("a...b-c", true, 1))
+	assert(font.measureText("abc", false, 2) == 2 * font.measureText("abc", false, 1))
+	local container = Instance.new("Frame")
+	container.Parent = vp
+	local manager = robloxRequire(clientMain, ui.WindowManager).new(container)
+	local event
+	local trade = robloxRequire(clientMain, ui.TradeWindow).new(manager, {
+		onAddItem = function(id) event = "add" .. id end,
+		onRemoveItem = function(id) event = "remove" .. id end,
+		onToggleAccept = function() event = "agree" end,
+		onCancel = function() event = "cancel" end,
+	})
+	trade:updateTradeState({phase="open", selfSide={items={{itemId="a", defId="chair"}}}, partnerSide={name="Guest", items={}}})
+	local root = container:FindFirstChild("Win_trade")
+	local panel = checkRect(root, "trade_panel", 0, 0, 353, 190)
+	checkRect(root, "PartnerSlot_1", 32, 43, 34, 34)
+	checkRect(root, "MySlot_6", 283, 97, 34, 34)
+	local check = checkRect(root, "MyCheck", 187, 146, 12, 12)
+	assert(check.ZIndex > panel.ZIndex)
+	trade:toggleHandItem("a")
+	assert(event == "removea")
+	trade:toggleHandItem("b")
+	assert(event == "addb")
+	root:FindFirstChild("AcceptBtn", true).MouseButton1Click:_fire()
+	assert(event == "agree")
+	checkRect(root, "CancelBtn", 281, 163, 60, 18).MouseButton1Click:_fire()
+	assert(event == "cancel")
+	trade:updateTradeState({phase="completed"})
+	assert(not trade:isOpen())
+	local settings = robloxRequire(clientMain, ui.RoomSettingsWindow).new(manager, {
+		onUpdateAccess = function(mode, pw) event = mode .. pw end,
+		onDoorbellRespond = function(uid, admit) event = tostring(uid) .. tostring(admit) end,
+		onSubmitRoomPassword = function(id, pw) event = id .. pw end,
+	})
+	settings:setRoomContext("Room", "private", true, "open", {}, {}, 1, {description="Example"})
+	settings:open()
+	local room = container:FindFirstChild("Win_room_settings")
+	checkRect(room, "settings_panel", 0, 0, 343, 412)
+	checkRect(room, "Description", 41, 67, 220, 33)
+	local radio = checkRect(room, "ModePassRadio", 58, 246, 12, 12)
+	local off = radio.ImageRectOffset
+	room:FindFirstChild("ModePass", true).MouseButton1Click:_fire()
+	assert(off.X ~= radio.ImageRectOffset.X or off.Y ~= radio.ImageRectOffset.Y)
+	local save = checkRect(room, "ApplyAccess", 231, 375, 68, 23)
+	local pw = room:FindFirstChild("RoomPassInput", true)
+	assert(pw.Visible)
+	pw.Text = "test"
+	save.MouseButton1Click:_fire()
+	assert(event == "cancel")
+	room:FindFirstChild("ConfirmPassword", true).Text = pw.Text
+	save.MouseButton1Click:_fire()
+	assert(event == "passwordtest" and pw.Text == "")
+	settings:setRoomContext("Room", "private", false, "open", {}, {}, 2)
+	assert(not save.Visible)
+	settings:showDoorbell("r", 42, "Ada")
+	settings:showDoorbell("r", 43, "Ben")
+	settings:showDoorbell("r", 42, "Ada")
+	local bell = container:FindFirstChild("Win_doorbell_alert")
+	checkRect(bell, "Next", 164, 93, 83, 18).MouseButton1Click:_fire()
+	checkRect(bell, "LetIn", 148, 57, 79, 18).MouseButton1Click:_fire()
+	assert(event == "43true" and bell.Visible)
+	checkRect(bell, "IgnoreBell", 27, 57, 79, 18).MouseButton1Click:_fire()
+	assert(event == "42false" and not bell.Visible)
+	settings:showPasswordPrompt("r", "Room")
+	local prompt = container:FindFirstChild("Win_room_password")
+	checkRect(prompt, "PasswordDoor", 142, 76, 48, 64)
+	checkRect(prompt, "PwBox", 104, 216, 132, 12).Text = "test"
+	checkRect(prompt, "EnterPw", 174, 253, 65, 23).MouseButton1Click:_fire()
+	assert(event == "rtest" and not prompt.Visible)
+	manager:destroy()
+	container:Destroy()
+end
+
 -- Verify game boots STRAIGHT INTO 1:1 HABBO HOTEL VIEW with Navigator open on the right (`image-11.png`)!
 do
 	local hvBoot = vp:FindFirstChild("HotelView")
