@@ -55,55 +55,16 @@ local function createPurseButton(
 	y: number,
 	zOff: number
 ): TextButton
-	local h = 18
-	local sh = Instance.new("Frame")
-	sh.Name = name .. "_Sh"
-	sh.Size = UDim2.fromOffset(w, h)
-	sh.Position = UDim2.fromOffset(x + 1, y + 1)
-	sh.BackgroundColor3 = Color3.fromRGB(72, 72, 72)
-	sh.BorderSizePixel = 0
-	sh:SetAttribute("ZOffset", zOff)
-	sh.Parent = parent
-
+	local h = if name == "HistoryTabBtn" or name == "VoucherTabBtn" then 20 else 18
 	local btn = Instance.new("TextButton")
 	btn.Name = name
 	btn.Text = ""
 	btn.AutoButtonColor = false
 	btn.Size = UDim2.fromOffset(w, h)
 	btn.Position = UDim2.fromOffset(x, y)
-	btn.BackgroundColor3 = Color3.fromRGB(232, 232, 232)
-	btn.BorderSizePixel = 0
 	btn:SetAttribute("ZOffset", zOff + 1)
 	btn.Parent = parent
-
-	local hi = Instance.new("Frame")
-	hi.Size = UDim2.new(1, -4, 0, 1)
-	hi.Position = UDim2.fromOffset(2, 1)
-	hi.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	hi.BorderSizePixel = 0
-	hi:SetAttribute("ZOffset", zOff + 2)
-	hi.Parent = btn
-
-	local lo = Instance.new("Frame")
-	lo.Size = UDim2.new(1, -4, 0, 1)
-	lo.Position = UDim2.new(0, 2, 1, -2)
-	lo.BackgroundColor3 = Color3.fromRGB(184, 184, 184)
-	lo.BorderSizePixel = 0
-	lo:SetAttribute("ZOffset", zOff + 2)
-	lo.Parent = btn
-
-	local borderOverlay = Instance.new("Frame")
-	borderOverlay.Name = "BorderOverlay"
-	borderOverlay.Size = UDim2.fromScale(1, 1)
-	borderOverlay.BackgroundTransparency = 1
-	borderOverlay.BorderSizePixel = 0
-	borderOverlay:SetAttribute("ZOffset", zOff + 3)
-	local bs = Instance.new("UIStroke")
-	bs.Color = Color3.fromRGB(0, 0, 0)
-	bs.Thickness = 1
-	bs.Parent = borderOverlay
-	borderOverlay.Parent = btn
-
+	ClassicTheme.skinButton(btn, if h == 20 then "c" else "b", zOff + 2)
 	local lbl = ClassicTheme.createLabel(
 		btn,
 		"Label",
@@ -117,15 +78,6 @@ local function createPurseButton(
 	)
 	lbl:SetAttribute("ZOffset", zOff + 4)
 
-	btn.MouseButton1Down:Connect(function()
-		btn.BackgroundColor3 = Color3.fromRGB(204, 204, 204)
-	end)
-	local function restore()
-		btn.BackgroundColor3 = Color3.fromRGB(232, 232, 232)
-	end
-	btn.MouseButton1Up:Connect(restore)
-	btn.MouseLeave:Connect(restore)
-
 	return btn
 end
 
@@ -136,86 +88,38 @@ local function refreshMode(self: PurseWindowState)
 	self._voucherPane.Visible = (self._mode == "vouchers")
 	self._historyPane.Visible = (self._mode == "history")
 
-	self._historyBtn.BackgroundColor3 = if self._mode == "history"
-		then Color3.fromRGB(255, 224, 130)
-		else Color3.fromRGB(232, 232, 232)
-	self._voucherBtn.BackgroundColor3 = if self._mode == "vouchers"
-		then Color3.fromRGB(255, 224, 130)
-		else Color3.fromRGB(232, 232, 232)
+	self._historyBtn:SetAttribute("Selected", self._mode == "history")
+	self._voucherBtn:SetAttribute("Selected", self._mode == "vouchers")
 end
 
 function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: PurseCallbacks): PurseWindowInstance
-	-- Exact 1:1 `image-18.png` dimensions: 332 x 251
-	local win = wm:createCustomWindow("purse", 332, 251, 96, 78)
+	local win = wm:createCustomWindow("purse", 337, 240, 96, 78)
 	local body = win.body
-
-	-- =========================================================================
-	-- SHAPED LEATHER PURSE BODY (`purse_a` 57 + `purse_b` 230 + `purse_c` 45 = 332x210 at y=41)
-	-- =========================================================================
-	local pouchL = Instance.new("ImageLabel")
-	pouchL.Name = "PurseLeft"
-	pouchL.Size = UDim2.fromOffset(57, 210)
-	pouchL.Position = UDim2.fromOffset(0, 41)
-	pouchL.BackgroundTransparency = 1
-	pouchL:SetAttribute("ZOffset", 2)
-	RealV7SpriteCache.applySprite(pouchL, "ui_chrome", "purse_a")
-	pouchL.Parent = body
-
-	local pouchM = Instance.new("ImageLabel")
-	pouchM.Name = "PurseMid"
-	pouchM.Size = UDim2.fromOffset(230, 210)
-	pouchM.Position = UDim2.fromOffset(57, 41)
-	pouchM.BackgroundTransparency = 1
-	pouchM.ScaleType = Enum.ScaleType.Stretch
-	pouchM:SetAttribute("ZOffset", 2)
-	RealV7SpriteCache.applySprite(pouchM, "ui_chrome", "purse_b")
-	pouchM.Parent = body
-
-	local pouchR = Instance.new("ImageLabel")
-	pouchR.Name = "PurseRight"
-	pouchR.Size = UDim2.fromOffset(45, 210)
-	pouchR.Position = UDim2.fromOffset(287, 41)
-	pouchR.BackgroundTransparency = 1
-	pouchR:SetAttribute("ZOffset", 2)
-	RealV7SpriteCache.applySprite(pouchR, "ui_chrome", "purse_c")
-	pouchR.Parent = body
-
-	-- =========================================================================
-	-- GOLD CLASP & DOTTED GOLD TITLE BAR (`purse_top2` + `purse_top`)
-	-- =========================================================================
-	local clasp = Instance.new("ImageLabel")
-	clasp.Name = "PurseClasp"
-	clasp.Size = UDim2.fromOffset(26, 19)
-	clasp.Position = UDim2.fromOffset(153, 0)
-	clasp.BackgroundTransparency = 1
-	clasp:SetAttribute("ZOffset", 4)
-	RealV7SpriteCache.applySprite(clasp, "ui_chrome", "purse_top2")
-	clasp.Parent = body
+	for index, key in {"leather_shadow", "leather"} do
+		local layer = Instance.new("ImageLabel")
+		layer.Name = key
+		layer.Size = UDim2.fromOffset(337, 240)
+		layer.BackgroundTransparency = 1
+		layer.ImageTransparency = if index == 1 then 0.7 else 0
+		layer:SetAttribute("ZOffset", index)
+		RealV7SpriteCache.applySprite(layer, "controls", key)
+		layer.Parent = body
+	end
 
 	local dragBar = Instance.new("Frame")
 	dragBar.Name = "PurseDragBar"
 	dragBar.Size = UDim2.fromOffset(260, 22)
-	dragBar.Position = UDim2.fromOffset(36, 19)
+	dragBar.Position = UDim2.fromOffset(37, 19)
 	dragBar.BackgroundTransparency = 1
 	dragBar.Active = true
 	dragBar:SetAttribute("ZOffset", 5)
 	dragBar.Parent = body
 	win:attachDragHandle(dragBar)
 
-	local topBarImg = Instance.new("ImageLabel")
-	topBarImg.Name = "PurseTopArt"
-	topBarImg.Size = UDim2.fromOffset(260, 22)
-	topBarImg.Position = UDim2.fromOffset(0, 0)
-	topBarImg.BackgroundTransparency = 1
-	topBarImg:SetAttribute("ZOffset", 5)
-	RealV7SpriteCache.applySprite(topBarImg, "ui_chrome", "purse_top")
-	topBarImg.Parent = dragBar
-
-	-- Seamless #FFCA42 title mask matching `purse_top` exact gold so dots break cleanly around text!
 	local titlePill = Instance.new("Frame")
 	titlePill.Name = "TitlePill"
-	titlePill.Size = UDim2.fromOffset(88, 15)
-	titlePill.Position = UDim2.fromOffset(86, 4)
+	titlePill.Size = UDim2.fromOffset(93, 15)
+	titlePill.Position = UDim2.fromOffset(85, 5)
 	titlePill.BackgroundColor3 = Color3.fromRGB(255, 202, 66)
 	titlePill.BorderSizePixel = 0
 	titlePill:SetAttribute("ZOffset", 6)
@@ -239,7 +143,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	closeBtn.Name = "CloseBtn"
 	closeBtn.Text = ""
 	closeBtn.Size = UDim2.fromOffset(15, 15)
-	closeBtn.Position = UDim2.fromOffset(273, 23)
+	closeBtn.Position = UDim2.fromOffset(273, 24)
 	closeBtn.BackgroundTransparency = 1
 	closeBtn.BorderSizePixel = 0
 	closeBtn:SetAttribute("ZOffset", 8)
@@ -265,8 +169,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		body,
 		"YouHave",
 		"You Have",
-		UDim2.fromOffset(90, 16),
-		UDim2.fromOffset(38, 57),
+		UDim2.fromOffset(105, 16),
+		UDim2.fromOffset(24, 64),
 		11,
 		true,
 		Color3.fromRGB(0, 0, 0),
@@ -278,8 +182,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		body,
 		"CreditsVal",
 		"200",
-		UDim2.fromOffset(66, 22),
-		UDim2.fromOffset(129, 53),
+		UDim2.fromOffset(60, 21),
+		UDim2.fromOffset(133, 55),
 		18,
 		true,
 		Color3.fromRGB(0, 0, 0),
@@ -292,8 +196,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 		body,
 		"HabboCredits",
 		"Habbo Credits",
-		UDim2.fromOffset(108, 16),
-		UDim2.fromOffset(195, 57),
+		UDim2.fromOffset(105, 16),
+		UDim2.fromOffset(194, 64),
 		11,
 		true,
 		Color3.fromRGB(0, 0, 0),
@@ -308,8 +212,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	local pocket = Instance.new("Frame")
 	pocket.Name = "PursePocket"
 	pocket.Size = UDim2.fromOffset(263, 115)
-	pocket.Position = UDim2.fromOffset(36, 80)
-	pocket.BackgroundColor3 = Color3.fromRGB(110, 99, 76)
+	pocket.Position = UDim2.fromOffset(36, 85)
+	pocket.BackgroundTransparency = 1
 	pocket.BorderSizePixel = 0
 	pocket.ClipsDescendants = true
 	pocket:SetAttribute("ZOffset", 4)
@@ -320,7 +224,7 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	upperFlap.Name = "UpperFlap"
 	upperFlap.Size = UDim2.fromOffset(263, 18)
 	upperFlap.Position = UDim2.fromOffset(0, 0)
-	upperFlap.BackgroundColor3 = Color3.fromRGB(205, 185, 140)
+	upperFlap.BackgroundTransparency = 1
 	upperFlap.BorderSizePixel = 0
 	upperFlap:SetAttribute("ZOffset", 5)
 	upperFlap.Parent = pocket
@@ -358,66 +262,16 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	buyUnderline:SetAttribute("ZOffset", 7)
 	buyUnderline.Parent = buyCreditsBtn
 
-	local flapLip = Instance.new("Frame")
-	flapLip.Name = "FlapLip"
-	flapLip.Size = UDim2.fromOffset(263, 1)
-	flapLip.Position = UDim2.fromOffset(0, 18)
-	flapLip.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-	flapLip.BorderSizePixel = 0
-	flapLip:SetAttribute("ZOffset", 6)
-	flapLip.Parent = pocket
-
 	local tray = Instance.new("Frame")
 	tray.Name = "CoinTray"
 	tray.Size = UDim2.fromOffset(263, 97)
 	tray.Position = UDim2.fromOffset(0, 18)
-	tray.BackgroundColor3 = Color3.fromRGB(110, 99, 76)
+	tray.BackgroundTransparency = 1
 	tray.BorderSizePixel = 0
 	tray.ClipsDescendants = true
 	tray:SetAttribute("ZOffset", 4)
 	tray.Parent = pocket
 
-	local gridL = Instance.new("ImageLabel")
-	gridL.Size = UDim2.fromOffset(14, 97)
-	gridL.Position = UDim2.fromOffset(0, 0)
-	gridL.BackgroundTransparency = 1
-	gridL:SetAttribute("ZOffset", 4)
-	RealV7SpriteCache.applySprite(gridL, "ui_chrome", "purse_grid1")
-	gridL.Parent = tray
-
-	for i = 0, 7 do
-		local gridM = Instance.new("ImageLabel")
-		gridM.Size = UDim2.fromOffset(28, 97)
-		gridM.Position = UDim2.fromOffset(14 + i * 28, 0)
-		gridM.BackgroundTransparency = 1
-		gridM:SetAttribute("ZOffset", 4)
-		RealV7SpriteCache.applySprite(gridM, "ui_chrome", "purse_grid2")
-		gridM.Parent = tray
-	end
-
-	local gridR = Instance.new("ImageLabel")
-	gridR.Size = UDim2.fromOffset(25, 97)
-	gridR.Position = UDim2.fromOffset(238, 0)
-	gridR.BackgroundTransparency = 1
-	gridR:SetAttribute("ZOffset", 4)
-	RealV7SpriteCache.applySprite(gridR, "ui_chrome", "purse_grid3")
-	gridR.Parent = tray
-
-	-- Crisp 1px black rounded outer outline over the pocket (`ZOffset = 8`)
-	local pocketBorder = Instance.new("Frame")
-	pocketBorder.Name = "PocketBorder"
-	pocketBorder.Size = UDim2.fromOffset(263, 115)
-	pocketBorder.Position = UDim2.fromOffset(36, 80)
-	pocketBorder.BackgroundTransparency = 1
-	pocketBorder.BorderSizePixel = 0
-	pocketBorder:SetAttribute("ZOffset", 8)
-	local pbStroke = Instance.new("UIStroke")
-	pbStroke.Color = Color3.fromRGB(0, 0, 0)
-	pbStroke.Thickness = 1
-	pbStroke.Parent = pocketBorder
-	pocketBorder.Parent = body
-
-	-- Gleaming Gold Coins pile FLUSH LEFT (0, 0) when credits > 0 (`purse_coins`, 166x96)!
 	local coinsArt = Instance.new("ImageLabel")
 	coinsArt.Name = "CoinsPile"
 	coinsArt.Size = UDim2.fromOffset(166, 96)
@@ -520,8 +374,8 @@ function PurseWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Pur
 	-- =========================================================================
 	-- EXACT 2 CLASSIC WHITE PURSE BUTTONS (y=220: [ View Transactions ] & [ Vouchers ])
 	-- =========================================================================
-	local historyBtn = createPurseButton(body, "HistoryTabBtn", "View Transactions", 128, 37, 220, 5)
-	local voucherBtn = createPurseButton(body, "VoucherTabBtn", "Vouchers", 75, 223, 220, 5)
+	local historyBtn = createPurseButton(body, "HistoryTabBtn", "View Transactions", 130, 36, 205, 5)
+	local voucherBtn = createPurseButton(body, "VoucherTabBtn", "Vouchers", 130, 169, 205, 5)
 
 	local self: PurseWindowState = {
 		_win = win,

@@ -121,8 +121,8 @@ local function refreshChatBarLayout(self: ToolbarState)
 		self._chatPill.Size = UDim2.new(1, -(200 + RIGHT_DOCK_W + 6), 0, 17)
 		self._chatInput.PlaceholderText = ""
 	else
-		self._chatPill.Position = UDim2.fromOffset(100, 14)
-		self._chatPill.Size = UDim2.new(1, -(100 + RIGHT_DOCK_W + 6), 0, 17)
+		self._chatPill.Position = UDim2.fromOffset(93, 14)
+		self._chatPill.Size = UDim2.new(1, -(93 + RIGHT_DOCK_W + 8), 0, 17)
 		self._chatInput.PlaceholderText = ""
 	end
 end
@@ -208,41 +208,13 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 	bar.ZIndex = 880100
 	bar.Parent = parent
 
-	local topBorder = Instance.new("Frame")
-	topBorder.Name = "TopBorder"
-	topBorder.Size = UDim2.new(1, 0, 0, 1)
-	topBorder.Position = UDim2.fromOffset(0, 0)
-	topBorder.BackgroundColor3 = Color3.fromRGB(0, 0, 0) -- row 0: #000000
-	topBorder.BorderSizePixel = 0
-	topBorder.ZIndex = 880101
-	topBorder.Parent = bar
-
-	local topHighlight = Instance.new("Frame")
-	topHighlight.Name = "TopHighlight"
-	topHighlight.Size = UDim2.new(1, 0, 0, 1)
-	topHighlight.Position = UDim2.fromOffset(0, 1)
-	topHighlight.BackgroundColor3 = Color3.fromRGB(140, 140, 140) -- row 1: #8C8C8C
-	topHighlight.BorderSizePixel = 0
-	topHighlight.ZIndex = 880101
-	topHighlight.Parent = bar
-
-	local topBevel = Instance.new("Frame")
-	topBevel.Name = "TopBevel"
-	topBevel.Size = UDim2.new(1, 0, 0, 1)
-	topBevel.Position = UDim2.fromOffset(0, 2)
-	topBevel.BackgroundColor3 = Color3.fromRGB(102, 102, 102) -- row 2: #666666
-	topBevel.BorderSizePixel = 0
-	topBevel.ZIndex = 880101
-	topBevel.Parent = bar
-
-	local bottomBorder = Instance.new("Frame")
-	bottomBorder.Name = "BottomBorder"
-	bottomBorder.Size = UDim2.new(1, 0, 0, 1)
-	bottomBorder.Position = UDim2.new(0, 0, 1, -1)
-	bottomBorder.BackgroundColor3 = Color3.fromRGB(0, 0, 0) -- row 53: #000000
-	bottomBorder.BorderSizePixel = 0
-	bottomBorder.ZIndex = 880101
-	bottomBorder.Parent = bar
+	local background = Instance.new("ImageLabel")
+	background.Name = "BarArtwork"
+	background.BackgroundTransparency = 1
+	background.Size = UDim2.fromScale(1, 1)
+	background.ZIndex = 880101
+	RealV7SpriteCache.applySprite(background, "controls", "room_bar")
+	background.Parent = bar
 
 	-- Subtle status/toast line directly above the toolbar center
 	local noticeLabel = ClassicTheme.createLabel(
@@ -262,17 +234,26 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 	noticeLabel.ZIndex = 880120
 
 	-- =========================================================================
-	-- 3. LEFT: 80x17 `int_speechmode_dropmenu` (`field_l`/`field_m`/`field_r`, x=12, y=14)
+	-- 3. LEFT: 72x17 `int_speechmode_dropmenu` (`field_l`/`field_m`/`field_r`, x=12, y=14)
 	-- =========================================================================
 	local modePillFrame = Instance.new("Frame")
 	modePillFrame.Name = "ModePillFrame"
-	modePillFrame.Size = UDim2.fromOffset(80, 17)
+	modePillFrame.Size = UDim2.fromOffset(72, 17)
 	modePillFrame.Position = UDim2.fromOffset(12, 14)
 	modePillFrame.BackgroundTransparency = 1
 	modePillFrame.BorderSizePixel = 0
 	modePillFrame.ZIndex = 880103
 	modePillFrame.Parent = bar
-	addFieldSprites(modePillFrame, 880103)
+	local function menuArt(parent: Frame, key: string)
+		local artwork = Instance.new("ImageLabel")
+		artwork.Name = "MenuArtwork"
+		artwork.Size = UDim2.fromScale(1, 1)
+		artwork.BackgroundTransparency = 1
+		artwork.ZIndex = parent.ZIndex
+		RealV7SpriteCache.applySprite(artwork, "controls", key)
+		artwork.Parent = parent
+	end
+	menuArt(modePillFrame, "dropmenu")
 
 	local modeBtn = Instance.new("TextButton")
 	modeBtn.Name = "ModeBtn"
@@ -298,43 +279,23 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 	)
 	modeText.ZIndex = 880105
 
-	local modeDivider = Instance.new("Frame")
-	modeDivider.Name = "Divider"
-	modeDivider.Size = UDim2.fromOffset(1, 15)
-	modeDivider.Position = UDim2.fromOffset(62, 1)
-	modeDivider.BackgroundColor3 = Color3.fromRGB(160, 160, 160)
-	modeDivider.BorderSizePixel = 0
-	modeDivider.ZIndex = 880104
-	modeDivider.Parent = modePillFrame
-
-	local dropArrow = ClassicTheme.createLabel(
-		modeBtn,
-		"DropArrow",
-		"▾",
-		UDim2.fromOffset(16, 17),
-		UDim2.fromOffset(63, 0),
-		11,
-		true,
-		Color3.fromRGB(0, 0, 0),
-		Enum.TextXAlignment.Center
-	)
-	dropArrow.ZIndex = 880105
-
 	-- Upward popup dropdown menu (`room_bar.window` #keylist: ["say", "whisper", "shout"])
 	local modeMenu = Instance.new("Frame")
 	modeMenu.Name = "ModeDropdownMenu"
-	modeMenu.Size = UDim2.fromOffset(80, 53)
+	modeMenu.Size = UDim2.fromOffset(72, 53)
 	modeMenu.Position = UDim2.fromOffset(12, -41)
 	modeMenu.BackgroundColor3 = Color3.fromRGB(239, 239, 239)
 	modeMenu.BorderColor3 = Color3.fromRGB(0, 0, 0)
-	modeMenu.BorderSizePixel = 1
+	modeMenu.BorderSizePixel = 0
+	modeMenu.BackgroundTransparency = 1
 	modeMenu.Visible = false
 	modeMenu.ZIndex = 880130
 	modeMenu.Parent = bar
+	menuArt(modeMenu, "choices")
 
 	local optSay = Instance.new("TextButton")
 	optSay.Name = "OptSay"
-	optSay.Size = UDim2.fromOffset(78, 17)
+	optSay.Size = UDim2.fromOffset(66, 17)
 	optSay.Position = UDim2.fromOffset(1, 1)
 	optSay.BackgroundColor3 = Color3.fromRGB(239, 239, 239)
 	optSay.BorderSizePixel = 0
@@ -348,7 +309,7 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 
 	local optWhisper = Instance.new("TextButton")
 	optWhisper.Name = "OptWhisper"
-	optWhisper.Size = UDim2.fromOffset(78, 17)
+	optWhisper.Size = UDim2.fromOffset(66, 17)
 	optWhisper.Position = UDim2.fromOffset(1, 18)
 	optWhisper.BackgroundColor3 = Color3.fromRGB(239, 239, 239)
 	optWhisper.BorderSizePixel = 0
@@ -362,7 +323,7 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 
 	local optShout = Instance.new("TextButton")
 	optShout.Name = "OptShout"
-	optShout.Size = UDim2.fromOffset(78, 17)
+	optShout.Size = UDim2.fromOffset(66, 17)
 	optShout.Position = UDim2.fromOffset(1, 35)
 	optShout.BackgroundColor3 = Color3.fromRGB(239, 239, 239)
 	optShout.BorderSizePixel = 0
@@ -373,6 +334,15 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 	optShout.Text = "  Shout"
 	optShout.ZIndex = 880131
 	optShout.Parent = modeMenu
+	for _, option in {optSay, optWhisper, optShout} do
+		option.Position = UDim2.fromOffset(3, option.Position.Y.Offset)
+		option.AutoButtonColor = false
+		option.BackgroundTransparency = 1
+		option.BackgroundColor3 = Color3.fromRGB(195, 195, 195)
+		option.MouseEnter:Connect(function() option.BackgroundTransparency = 0 end)
+		option.MouseLeave:Connect(function() option.BackgroundTransparency = 1 end)
+		option.MouseButton1Click:Connect(function() option.BackgroundTransparency = 1 end)
+	end
 
 	local whisperChip = Instance.new("TextButton")
 	whisperChip.Name = "WhisperChip"
@@ -402,8 +372,8 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 
 	local chatPill = Instance.new("Frame")
 	chatPill.Name = "ChatInputPill"
-	chatPill.Size = UDim2.new(1, -(100 + RIGHT_DOCK_W + 6), 0, 17)
-	chatPill.Position = UDim2.fromOffset(100, 14)
+	chatPill.Size = UDim2.new(1, -(93 + RIGHT_DOCK_W + 8), 0, 17)
+	chatPill.Position = UDim2.fromOffset(93, 14)
 	chatPill.BackgroundTransparency = 1
 	chatPill.BorderSizePixel = 0
 	chatPill.ZIndex = 880103
@@ -412,8 +382,8 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 
 	local chatInput = Instance.new("TextBox")
 	chatInput.Name = "ChatInput"
-	chatInput.Size = UDim2.new(1, -14, 1, 0)
-	chatInput.Position = UDim2.fromOffset(7, 0)
+	chatInput.Size = UDim2.new(1, -15, 0, 10)
+	chatInput.Position = UDim2.fromOffset(7, 4)
 	chatInput.BackgroundTransparency = 1
 	chatInput.BorderSizePixel = 0
 	chatInput.Font = Enum.Font.Code
@@ -430,8 +400,8 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 		bar,
 		"RoomRollover",
 		"",
-		UDim2.new(1, -(104 + RIGHT_DOCK_W + 6), 0, 13),
-		UDim2.fromOffset(104, 35),
+		UDim2.new(1, -(97 + RIGHT_DOCK_W + 11), 0, 14),
+		UDim2.fromOffset(97, 36),
 		10,
 		false,
 		Color3.fromRGB(216, 216, 216),

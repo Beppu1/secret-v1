@@ -190,6 +190,73 @@ function ClassicTheme.createContentBox(
 end
 
 -- Exact 1:1 hh_interface.cst 3-slice rounded 3D classic Habbo button (`button.a.*`, height 23)
+-- The cast can change cap widths on press. Keep the two ends at native
+-- resolution and stretch only the single-column middle.
+function ClassicTheme.skinButton(btn: TextButton, model: string, z: number, absolute: boolean?, tint: Color3?)
+	btn.AutoButtonColor = false
+	btn.BackgroundTransparency = 1
+	btn.BorderSizePixel = 0
+	local function piece(name: string): ImageLabel
+		local image = Instance.new("ImageLabel")
+		image.Name = name
+		image.BackgroundTransparency = 1
+		image.BorderSizePixel = 0
+		if absolute then image.ZIndex = z else image:SetAttribute("ZOffset", z) end
+		image.Parent = btn
+		return image
+	end
+	local left, middle, right = piece("CapLeft"), piece("Fill"), piece("CapRight")
+	local function draw(state: string)
+		local key = model .. "_" .. state .. "_"
+		local l = RealV7SpriteCache.applySprite(left, "controls", key .. "l", tint)
+		local r = RealV7SpriteCache.applySprite(right, "controls", key .. "r", tint)
+		local m = RealV7SpriteCache.applySprite(middle, "controls", key .. "m", tint)
+		if not (l and r and m) then
+			btn.BackgroundTransparency = 0
+			return
+		end
+		btn.BackgroundTransparency = 1
+		local y = math.floor((btn.Size.Y.Offset - m.h) / 2)
+		left.Size = UDim2.fromOffset(l.w, l.h)
+		left.Position = UDim2.fromOffset(0, y)
+		middle.Size = UDim2.new(1, -l.w - r.w, 0, m.h)
+		middle.Position = UDim2.fromOffset(l.w, y)
+		right.Size = UDim2.fromOffset(r.w, r.h)
+		right.Position = UDim2.new(1, -r.w, 0, y)
+	end
+	local function release() draw("up") end
+	release()
+	btn.MouseButton1Down:Connect(function() draw("down") end)
+	btn.MouseButton1Up:Connect(release)
+	btn.MouseLeave:Connect(release)
+end
+
+function ClassicTheme.scrollArrow(button: TextButton, direction: string, z: number): (boolean) -> ()
+	local image = Instance.new("ImageLabel")
+	image.Name = "Arrow"
+	image.Size = UDim2.fromOffset(15, 14)
+	image.BackgroundTransparency = 1
+	image:SetAttribute("ZOffset", z)
+	image.Parent = button
+	local enabled = true
+	local function draw(state: string)
+		RealV7SpriteCache.applySprite(image, "controls", "scroll_" .. direction .. "_" .. state)
+	end
+	local function reset() draw(if enabled then "active" else "passive") end
+	reset()
+	button.MouseButton1Down:Connect(function()
+		if enabled then draw("pressed") end
+	end)
+	button.MouseButton1Up:Connect(reset)
+	button.MouseLeave:Connect(reset)
+	return function(active: boolean)
+		if enabled ~= active then
+			enabled = active
+			reset()
+		end
+	end
+end
+
 function ClassicTheme.createRealButton(
 	parent: Instance,
 	name: string,
@@ -224,34 +291,7 @@ function ClassicTheme.createRealButton(
 	applyLayer(btn, 0)
 	btn.Parent = parent
 
-	local imgL = Instance.new("ImageLabel")
-	imgL.Name = "BtnL"
-	imgL.Size = UDim2.fromOffset(5, 23)
-	imgL.Position = UDim2.fromOffset(0, 0)
-	imgL.BackgroundTransparency = 1
-	applyLayer(imgL, 0)
-	RealV7SpriteCache.applySprite(imgL, "ui_chrome", "btn_a_l", imgTint)
-	imgL.Parent = btn
-
-	local imgM = Instance.new("ImageLabel")
-	imgM.Name = "BtnM"
-	imgM.Size = UDim2.new(1, -11, 0, 23)
-	imgM.Position = UDim2.fromOffset(5, 0)
-	imgM.BackgroundTransparency = 1
-	applyLayer(imgM, 0)
-	RealV7SpriteCache.applySprite(imgM, "ui_chrome", "btn_a_m", imgTint)
-	imgM.ScaleType = Enum.ScaleType.Stretch
-	imgM.Parent = btn
-
-	local imgR = Instance.new("ImageLabel")
-	imgR.Name = "BtnR"
-	imgR.Size = UDim2.fromOffset(6, 23)
-	imgR.Position = UDim2.new(1, -6, 0, 0)
-	imgR.BackgroundTransparency = 1
-	applyLayer(imgR, 0)
-	RealV7SpriteCache.applySprite(imgR, "ui_chrome", "btn_a_r", imgTint)
-	imgR.Parent = btn
-
+	ClassicTheme.skinButton(btn, "a", zVal, isAbsoluteZ, imgTint)
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "Label"
 	lbl.BackgroundTransparency = 1
@@ -265,25 +305,6 @@ function ClassicTheme.createRealButton(
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	applyLayer(lbl, 1)
 	lbl.Parent = btn
-
-	btn.MouseButton1Down:Connect(function()
-		RealV7SpriteCache.applySprite(imgL, "ui_chrome", "btn_a_l_dn", imgTint)
-		RealV7SpriteCache.applySprite(imgM, "ui_chrome", "btn_a_m_dn", imgTint)
-		-- hh_interface.cst button1.element #down uses horizontally flipped button.a.left.pressed for right cap
-		local dnRect = RealV7SpriteCache.getRect("ui_chrome", "btn_a_l_dn")
-		if dnRect ~= nil then
-			RealV7SpriteCache.applyAtlasRect(imgR, "ui_chrome", dnRect.x + dnRect.w, dnRect.y, -dnRect.w, dnRect.h, imgTint)
-		end
-		lbl.Position = UDim2.fromOffset(5, 1)
-	end)
-	local function release()
-		RealV7SpriteCache.applySprite(imgL, "ui_chrome", "btn_a_l", imgTint)
-		RealV7SpriteCache.applySprite(imgM, "ui_chrome", "btn_a_m", imgTint)
-		RealV7SpriteCache.applySprite(imgR, "ui_chrome", "btn_a_r", imgTint)
-		lbl.Position = UDim2.fromOffset(4, 0)
-	end
-	btn.MouseButton1Up:Connect(release)
-	btn.MouseLeave:Connect(release)
 
 	return btn
 end
@@ -311,39 +332,11 @@ function ClassicTheme.createPillButton(
 	btn.ZIndex = z0
 	btn.Parent = parent
 
-	-- Real 3-slice Shockwave `button.e.*` rounded white pill chrome (6px left + stretch middle + 6px mirrored right!)
-	local capL = Instance.new("ImageLabel")
-	capL.Name = "PillL"
-	capL.Size = UDim2.fromOffset(6, 17)
-	capL.Position = UDim2.fromOffset(0, 0)
-	capL.BackgroundTransparency = 1
-	capL.ZIndex = z0
-	RealV7SpriteCache.applySprite(capL, "ui_chrome", "btn_e_l")
-	capL.Parent = btn
-
-	local capM = Instance.new("ImageLabel")
-	capM.Name = "PillM"
-	capM.Size = UDim2.new(1, -12, 0, 17)
-	capM.Position = UDim2.fromOffset(6, 0)
-	capM.BackgroundTransparency = 1
-	capM.ScaleType = Enum.ScaleType.Stretch
-	capM.ZIndex = z0
-	RealV7SpriteCache.applySprite(capM, "ui_chrome", "btn_e_m")
-	capM.Parent = btn
-
-	local capR = Instance.new("ImageLabel")
-	capR.Name = "PillR"
-	capR.Size = UDim2.fromOffset(6, 17)
-	capR.Position = UDim2.new(1, -6, 0, 0)
-	capR.BackgroundTransparency = 1
-	capR.ZIndex = z0
-	RealV7SpriteCache.applySprite(capR, "ui_chrome", "btn_e_r")
-	capR.Parent = btn
-
+	ClassicTheme.skinButton(btn, "e", z0, true)
 	local textLeft = 5
 	if iconKey ~= nil and iconKey ~= "" then
 		local ico = Instance.new("ImageLabel")
-		ico.Name = "PillIcon"
+		ico.Name = "Icon"
 		ico.BackgroundTransparency = 1
 		ico.ZIndex = z0 + 2
 		local rect = RealV7SpriteCache.applySprite(ico, "ui_chrome", iconKey)
@@ -368,23 +361,6 @@ function ClassicTheme.createPillButton(
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl.ZIndex = z0 + 2
 	lbl.Parent = btn
-
-	local pressTint = Color3.fromRGB(220, 224, 232)
-	local normalTint = Color3.fromRGB(255, 255, 255)
-	btn.MouseButton1Down:Connect(function()
-		capL.ImageColor3 = pressTint
-		capM.ImageColor3 = pressTint
-		capR.ImageColor3 = pressTint
-		lbl.Position = UDim2.fromOffset(textLeft, 1)
-	end)
-	local function up()
-		capL.ImageColor3 = normalTint
-		capM.ImageColor3 = normalTint
-		capR.ImageColor3 = normalTint
-		lbl.Position = UDim2.fromOffset(textLeft, 0)
-	end
-	btn.MouseButton1Up:Connect(up)
-	btn.MouseLeave:Connect(up)
 
 	return btn
 end
@@ -472,6 +448,29 @@ function ClassicTheme.createButton(
 	btn.AutoButtonColor = true
 	btn.Parent = parent
 	VolterText.attach(btn)
+
+	-- Leave icon-only inventory cells and large access selectors on their own backgrounds.
+	if text ~= "" and size.Y.Scale == 0 and size.Y.Offset >= 18 and size.Y.Offset <= 26 then
+		local model = if size.Y.Offset >= 23 and name ~= "CancelBtn" then "a" else "b"
+		ClassicTheme.skinButton(btn, model, 4)
+		local function updateSkin()
+			local layer = (btn:GetAttribute("ZOffset") or 5) - 1
+			for _, child in btn:GetChildren() do
+				if child:IsA("ImageLabel") and (child.Name == "CapLeft" or child.Name == "Fill" or child.Name == "CapRight") then
+					child:SetAttribute("ZOffset", layer)
+					child.ImageColor3 = if btn.BackgroundColor3 == ClassicTheme.Colors.ButtonBg
+						then Color3.fromRGB(255, 255, 255) else btn.BackgroundColor3
+				end
+			end
+		end
+		btn.MouseButton1Down:Connect(updateSkin)
+		btn.MouseButton1Up:Connect(updateSkin)
+		btn.MouseLeave:Connect(updateSkin)
+		btn:GetAttributeChangedSignal("ZOffset"):Connect(updateSkin)
+		btn:GetPropertyChangedSignal("BackgroundColor3"):Connect(updateSkin)
+		updateSkin()
+		return btn
+	end
 
 	-- Crisp 1px white top highlight + 2px bottom bevel shadow (classic Habbo button.a look)
 	local hi = Instance.new("Frame")

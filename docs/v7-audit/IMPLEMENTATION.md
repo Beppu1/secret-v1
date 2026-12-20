@@ -37,3 +37,19 @@ The regeneration check produced byte-identical outputs. The walkthrough now chec
 - The added rooms provide scenery and movement. Room-specific game logic, swimming, diving, Wobble Squabble, board games, seasonal variants and several other templates remain incomplete. Geometry without a matching door or reliable art was left out.
 - Pets, camera and photo storage, gifting, membership renewal and campaign messaging remain incomplete. Roblox provides player identity.
 - Navigator history, exact window dimensions, font outlines, some furniture states and exact avatar alignment need further comparison. See the original audit for the specific reference files. The archive alone does not establish the original live server configuration.
+
+## UI artwork and geometry follow-up
+
+Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 91-region controls atlas. Only the generated Luau module is needed at runtime.
+
+| Surface | Source and rendering choices |
+| --- | --- |
+| Rounded controls | Five exported button element definitions supply up and down states. The caps retain their native dimensions while the centre stretches to fit the label. |
+| Navigator | Five window definitions supply tab and footer artwork. Rows are 311 × 16 on an 18-pixel pitch. The Own Rooms modify button is 130 pixels wide. Removing a favourite uses 160 pixels when there is no adjacent modify action. |
+| Catalogue | Exported drawer edges, empty slots, arrows, scrollbar and purchase buttons. Page contents still depend on the live item list. |
+| Purse | The 337 × 240 composition separates the leather from its translucent shadow. |
+| Room UI | Exported speech selector, nameplates, action buttons and Room-O-Matic controls. |
+
+The Luau suite checks decoded sprites, transparency, mirrored ends and atlas bounds. The mock walkthroughs check UI geometry and interactions. They do not render Roblox pixels.
+
+For visual verification, capture matching states in Studio and the original client at native scale with the same strings, room list and catalogue page. Align on the window frame and compare the RGBA crops, including pressed and disabled states. Text spacing, layering, transparency and viewport scaling still need this comparison. The trade shelf, extra room settings and responsive layouts remain client-specific.

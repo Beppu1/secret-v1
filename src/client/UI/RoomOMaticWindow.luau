@@ -139,9 +139,6 @@ type RoomOMaticState = {
 	_goRoomBtn: TextButton,
 }
 
-local function addCorner(parent: GuiObject, radius: number)
-end
-
 local function addStroke(parent: GuiObject, color: Color3, thickness: number)
 	local s = Instance.new("UIStroke")
 	s.Color = color
@@ -229,22 +226,20 @@ local function createCrtButton(
 	btn.BackgroundTransparency = 1
 	btn.BorderSizePixel = 0
 	btn.ZIndex = z
-	addCorner(btn, 4)
-	addStroke(btn, COL.Phosphor, 1)
 	btn.Parent = parent
+	local side = if iconKey == "rom_ico_x" then "cancel" elseif iconKey == "rom_ico_left" then "back" else "fwd"
+	for index, key in {"kiosk_left_" .. side, "kiosk_middle", "kiosk_right"} do
+		local tile = Instance.new("ImageLabel")
+		tile.Name = key
+		tile.BackgroundTransparency = 1
+		tile.Size = UDim2.fromOffset(if index == 1 then 14 elseif index == 2 then w - 17 else 3, 17)
+		tile.Position = UDim2.fromOffset(if index == 1 then 0 elseif index == 2 then 14 else w - 3, 0)
+		tile.ZIndex = z
+		RealV7SpriteCache.applySprite(tile, "controls", key)
+		tile.Parent = btn
+	end
 
-	local icoW = if iconKey == "rom_ico_x" then 9 else 10
-	local ico = Instance.new("ImageLabel")
-	ico.Name = "Icon"
-	ico.Size = UDim2.fromOffset(icoW, 9)
-	ico.Position = UDim2.fromOffset(6, 4)
-	ico.BackgroundTransparency = 1
-	ico.ResampleMode = Enum.ResamplerMode.Pixelated
-	ico.ZIndex = z + 1
-	applyRomSprite(self, ico, iconKey)
-	ico.Parent = btn
-
-	local textAreaX = 20
+	local textAreaX = 16
 	local textAreaW = w - textAreaX - 4
 	local textW = VolterText.measureText(labelText, false, 1)
 	local textX = textAreaX + math.max(0, math.floor((textAreaW - textW) * 0.5))
@@ -589,7 +584,6 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	catBtn.BackgroundColor3 = COL.DropdownBg
 	catBtn.BorderSizePixel = 0
 	catBtn.ZIndex = BASE_Z + 5
-	addCorner(catBtn, 6)
 	addStroke(catBtn, COL.Black, 1)
 	catBtn.Parent = p1
 
@@ -641,7 +635,6 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	catPopup.CanvasSize = UDim2.fromOffset(0, #CATEGORY_CHOICES * 16 + 4)
 	catPopup.Visible = false
 	catPopup.ZIndex = BASE_Z + 20
-	addCorner(catPopup, 4)
 	addStroke(catPopup, COL.Black, 1)
 	catPopup.Parent = p1
 	self._catPopup = (catPopup :: any) :: Frame

@@ -1141,6 +1141,52 @@ t:suite("Server Room Building & Persistence (M3)", function()
 		t:assertEqual(timing.step(2), 21, "full pitch")
 	end)
 
+	t:test("V7 controls preserve cast pixels, cap mirroring and native sizes", function()
+		local pack = require("../src/shared/Assets/V7Controls")
+		local decoded = require("../src/shared/Assets/SpriteCodec").decodeAtlas(pack.dataB64)
+		local rects: any = pack.rects
+		local function pixel(key: string, x: number, y: number): number
+			local r = rects[key]
+			return buffer.readu32(decoded.pixels, ((r.y + y) * decoded.width + r.x + x) * 4)
+		end
+		for key, r in rects do
+			t:assertTrue(r.x >= 0 and r.y >= 0 and r.x + r.w <= decoded.width and r.y + r.h <= decoded.height, key)
+			for other, s in rects do
+				if key < other then
+					t:assertTrue(r.x + r.w <= s.x or s.x + s.w <= r.x or r.y + r.h <= s.y or s.y + s.h <= r.y, key .. " / " .. other)
+				end
+			end
+		end
+		for model, height in {a=23, b=18, c=18, d=18, e=17} do
+			for _, state in {"up", "down"} do
+				local prefix = model .. "_" .. state .. "_"
+				t:assertEqual(rects[prefix .. "m"].w, 1, prefix .. "middle column")
+				for _, side in {"l","m","r"} do
+					t:assertEqual(rects[prefix .. side].h, height, prefix .. side)
+				end
+				if model == "d" or model == "e" or (model == "a" and state == "down") then
+					local w = rects[prefix .. "l"].w
+					for x = 0, w - 1 do
+						for y = 0, height - 1 do
+							t:assertEqual(pixel(prefix .. "l", x, y), pixel(prefix .. "r", w - x - 1, y), prefix)
+						end
+					end
+				end
+			end
+		end
+		t:assertEqual(pixel("info_name", 0, 0), 0, "clear matte outside")
+		t:assertEqual(pixel("info_name", 10, 1), 0xffffffff, "white keyline inside")
+		t:assertEqual(pixel("e_up_m", 0, 8), 0xffefefef, "pill face")
+		t:assertEqual(pixel("e_down_m", 0, 8), 0xffbdbdbd, "pressed pill face")
+		t:assertEqual(pixel("tabs_pr", 30, 30), 0xffe1ddd4, "active blue tab")
+		t:assertEqual(pixel("tabs_gr0", 30, 30), 0xffbdad88, "inactive blue tab")
+		for x = 0, 14 do
+			for y = 0, 13 do
+				t:assertEqual(pixel("scroll_up_pressed", x, y), pixel("scroll_down_pressed", x, 13-y), "scrollbarv1")
+			end
+		end
+	end)
+
 	t:test("Each public scene has an in-bounds preview and extra figure frames decode", function()
 		local pack = require("../src/shared/Assets/V7Supplement")
 		local codec = require("../src/shared/Assets/SpriteCodec")
