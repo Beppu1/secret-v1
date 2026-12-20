@@ -385,6 +385,7 @@ function RoomState.buildRoomSnapshot(self: RoomStateInternal, availableRooms: { 
 		roomId = self.roomId,
 		name = self.name,
 		description = self.description,
+		category = self.category,
 		ownerUserId = self.ownerUserId,
 		ownerName = self.ownerName,
 		showOwner = self.showOwner,

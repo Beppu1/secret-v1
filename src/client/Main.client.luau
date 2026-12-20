@@ -266,7 +266,8 @@ local function refreshRoomSettings()
 		currentRoomMeta.accessMode or "open",
 		if type(currentRoomMeta.rightsUserIds) == "table" then currentRoomMeta.rightsUserIds else {},
 		renderer:getAvatarList(),
-		localPlayer.UserId
+		localPlayer.UserId,
+		currentRoomMeta
 	)
 end
 
@@ -525,6 +526,10 @@ badgeWindow = BadgeWindow.new(windowManager, {
 handWindow = HandWindow.new(viewport, {
 	onRequestPage = function(page: number) net:requestInventory(page) end,
 	onStartPlace = function(itemId: string, defId: string)
+		if tradeWindow:isOpen() then
+			tradeWindow:toggleHandItem(tostring(itemId))
+			return
+		end
 		local styleKind, styleId = RoomStyles.parseHandStyleDefId(defId)
 		if styleKind ~= nil and styleId ~= nil then
 			if currentRoomId == nil or not canModifyCurrentRoom() then
@@ -965,7 +970,6 @@ net = ClientNet.new({
 	onInventorySnapshot = function(packet: any)
 		if type(packet) == "table" and type(packet.items) == "table" then
 			handWindow:setItems(packet.items, packet.page, packet.pages)
-			if packet.tradeItems then tradeWindow:setHandItems(packet.tradeItems) end
 			if not packet.pageRequest and pendingCatalogNotice ~= nil then
 				toolbar:showNotice(pendingCatalogNotice)
 				pendingCatalogNotice = nil
@@ -1020,8 +1024,9 @@ net = ClientNet.new({
 		end
 	end,
 	onTradeStateUpdated = function(packet: any)
-		if packet.handItems then tradeWindow:setHandItems(packet.handItems) end
+		local wasTrading = tradeWindow:isOpen()
 		tradeWindow:updateTradeState(packet)
+		if not wasTrading and tradeWindow:isOpen() then handWindow:show() end
 		if type(packet) == "table" then
 			local phase = tostring(packet.phase or packet.state or "")
 			local reason = packet.reason or packet.cancelReason
@@ -1106,7 +1111,14 @@ net = ClientNet.new({
 			pendingCatalogNotice = nil
 			if string.sub(code, 1, 18) == "PASSWORD_REQUIRED:" then
 				local targetRoomId = string.sub(code, 19)
-				roomSettingsWindow:showPasswordPrompt(targetRoomId)
+				local destination = targetRoomId
+				for _, room in cachedRooms do
+					if room.roomId == targetRoomId then
+						destination = room.name or targetRoomId
+						break
+					end
+				end
+				roomSettingsWindow:showPasswordPrompt(targetRoomId, destination)
 			end
 			if type(packet.message) == "string" then
 				toolbar:showNotice(packet.message)

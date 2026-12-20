@@ -13,6 +13,7 @@
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 local VolterText = require(script.Parent.Parent.Render.VolterText)
 
+local DialogBands = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Assets.V7Controls).bands
 local ClassicTheme = {}
 
 ClassicTheme.Colors = table.freeze({
@@ -115,6 +116,25 @@ function ClassicTheme.addBevel(frame: GuiObject, inset: boolean?, baseZOffset: n
 	right.BorderSizePixel = 0
 	right:SetAttribute("ZOffset", zAdd)
 	right.Parent = frame
+end
+
+function ClassicTheme.addDialogArt(body: Frame, key: string, width: number, height: number)
+	local art = Instance.new("Frame")
+	art.Name = key
+	art.Position = UDim2.fromOffset(0, 0)
+	art.BackgroundTransparency = 1
+	art.Size = UDim2.fromOffset(width, height)
+	art:SetAttribute("ZOffset", 4)
+	art.Parent = body
+	for _, band in DialogBands[key] do
+		local strip = Instance.new("ImageLabel")
+		strip.Name = band.sprite
+		strip.BackgroundTransparency = 1
+		strip.Size = UDim2.fromOffset(width, band.height)
+		strip.Position = UDim2.fromOffset(0, band.y)
+		RealV7SpriteCache.applySprite(strip, "controls", band.sprite)
+		strip.Parent = art
+	end
 end
 
 function ClassicTheme.createPanel(

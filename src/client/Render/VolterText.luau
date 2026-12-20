@@ -23,8 +23,9 @@ local LINE_SPACING = 2 -- 11px total line pitch matching Sulake Shockwave
 type TextGui = TextLabel | TextButton | TextBox
 
 local function isBoldFont(guiObj: TextGui): boolean
-	if guiObj:GetAttribute("VolterBold") == true then
-		return true
+	local override = guiObj:GetAttribute("VolterBold")
+	if type(override) == "boolean" then
+		return override
 	end
 	local f = guiObj.Font
 	return f == Enum.Font.GothamBold or f == Enum.Font.SourceSansBold
@@ -35,10 +36,7 @@ local function getScale(guiObj: TextGui): number
 	if type(attrScale) == "number" and attrScale >= 1 then
 		return math.floor(attrScale)
 	end
-	if (guiObj.TextSize or 11) >= 18 then
-		return 2
-	end
-	return 1
+	return math.max(1, math.floor((guiObj.TextSize or 11) / LINE_HEIGHT))
 end
 
 local function splitUtf8Chars(str: string): { string }
@@ -69,13 +67,26 @@ local function getGlyph(tbl: { [string]: VolterFontMeta.GlyphRect }, ch: string)
 	return tbl["?"] or tbl[" "]
 end
 
+local function normalize(txt: string): string
+	-- Normalize common UTF-8 punctuation to crisp Volter ASCII equivalents (never render stray '?')
+	txt = string.gsub(txt, "\226\128\148", "-") -- em dash
+	txt = string.gsub(txt, "\226\128\147", "-") -- en dash
+	txt = string.gsub(txt, "\226\128\152", "'") -- left single quote
+	txt = string.gsub(txt, "\226\128\153", "'") -- right single quote
+	txt = string.gsub(txt, "\226\128\156", '"') -- left double quote
+	txt = string.gsub(txt, "\226\128\157", '"') -- right double quote
+	txt = string.gsub(txt, "\226\128\166", "...") -- ellipsis
+	txt = string.gsub(txt, "\226\128\162", "-") -- bullet
+	return txt
+end
+
 function VolterText.measureText(text: string, bold: boolean?, scale: number?): (number, number)
 	local tbl = if bold then VolterFontMeta.Bold else VolterFontMeta.Regular
-	local sc = scale or 1
+	local sc = math.max(1, math.floor(scale or 1))
 	local maxW = 0
 	local curW = 0
 	local lines = 1
-	local chars = splitUtf8Chars(text)
+	local chars = splitUtf8Chars(normalize(text))
 	for _, ch in chars do
 		if ch == "\n" then
 			if curW > maxW then
@@ -249,15 +260,7 @@ function VolterText.attach(guiObj: TextGui)
 			return
 		end
 
-		-- Normalize common UTF-8 punctuation to crisp Volter ASCII equivalents (never render stray '?')
-		txt = string.gsub(txt, "\226\128\148", "-") -- em dash
-		txt = string.gsub(txt, "\226\128\147", "-") -- en dash
-		txt = string.gsub(txt, "\226\128\152", "'") -- left single quote
-		txt = string.gsub(txt, "\226\128\153", "'") -- right single quote
-		txt = string.gsub(txt, "\226\128\156", '"') -- left double quote
-		txt = string.gsub(txt, "\226\128\157", '"') -- right double quote
-		txt = string.gsub(txt, "\226\128\166", "...") -- ellipsis
-		txt = string.gsub(txt, "\226\128\162", "-") -- bullet
+		txt = normalize(txt)
 
 		-- Hide native blurry Roblox text while preserving .Text for logic & tests
 		if (guiObj.TextTransparency or 0) < 1 then
@@ -269,8 +272,12 @@ function VolterText.attach(guiObj: TextGui)
 		local scale = getScale(guiObj)
 		local rawW, rawH = getBoxSize(guiObj)
 		local padL, padR, padT, padB = getPadding(guiObj)
-		local boxW = math.max(0, rawW - padL - padR)
-		local boxH = math.max(0, rawH - padT - padB)
+		-- UIPadding already offsets the child container. Only deduct its insets once.
+		local boxW = math.max(0, math.floor(rawW - padL - padR))
+		local boxH = math.max(0, math.floor(rawH - padT - padB))
+		if boxH > 0 and guiObj:GetAttribute("VolterScale") == nil then
+			scale = math.min(scale, math.max(1, math.floor(boxH / LINE_HEIGHT)))
+		end
 		local wrapped = guiObj.TextWrapped == true
 		local truncate = (not isBox) and (guiObj.TextTruncate == Enum.TextTruncate.AtEnd)
 		local tint = if usePlaceholder
@@ -284,27 +291,27 @@ function VolterText.attach(guiObj: TextGui)
 		local pitch = (LINE_HEIGHT + LINE_SPACING) * scale
 		local totalH = (#lines * LINE_HEIGHT + math.max(0, #lines - 1) * LINE_SPACING) * scale
 
-		local startY = padT
+		local startY = 0
 		if guiObj.TextYAlignment == Enum.TextYAlignment.Center then
-			startY = padT + math.floor((boxH - totalH) * 0.5)
+			startY = math.floor((boxH - totalH) * 0.5)
 		elseif guiObj.TextYAlignment == Enum.TextYAlignment.Bottom then
-			startY = padT + math.floor(boxH - totalH)
+			startY = math.floor(boxH - totalH)
 		end
 		if boxH <= 0 then
-			startY = padT
+			startY = 0
 		end
 
 		local used = 0
 		for lineIdx, line in lines do
 			local lineY = startY + (lineIdx - 1) * pitch
-			local startX = padL
+			local startX = 0
 			if isBox and not wrapped and boxW > 0 and line.width > boxW then
 				-- Keep active typing tail visible when single-line TextBox input exceeds visible width
-				startX = padL + math.floor(boxW - line.width)
+				startX = math.floor(boxW - line.width)
 			elseif guiObj.TextXAlignment == Enum.TextXAlignment.Center and boxW > 0 then
-				startX = padL + math.floor((boxW - line.width) * 0.5)
+				startX = math.floor((boxW - line.width) * 0.5)
 			elseif guiObj.TextXAlignment == Enum.TextXAlignment.Right and boxW > 0 then
-				startX = padL + math.floor(boxW - line.width)
+				startX = math.floor(boxW - line.width)
 			end
 
 			local curX = startX
@@ -356,6 +363,8 @@ function VolterText.attach(guiObj: TextGui)
 	guiObj:GetPropertyChangedSignal("TextYAlignment"):Connect(render)
 	guiObj:GetPropertyChangedSignal("TextWrapped"):Connect(render)
 	guiObj:GetAttributeChangedSignal("VolterBold"):Connect(render)
+	guiObj:GetAttributeChangedSignal("VolterItalic"):Connect(render)
+	guiObj:GetPropertyChangedSignal("TextTruncate"):Connect(render)
 	guiObj:GetAttributeChangedSignal("VolterScale"):Connect(render)
 	if guiObj:IsA("TextBox") then
 		guiObj:GetPropertyChangedSignal("PlaceholderText"):Connect(render)

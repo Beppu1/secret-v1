@@ -1141,6 +1141,21 @@ t:suite("Server Room Building & Persistence (M3)", function()
 		t:assertEqual(timing.step(2), 21, "full pitch")
 	end)
 
+	t:test("Exported dialog bands cover native bounds without gaps or scaling detailed rows", function()
+		local pack = require("../src/shared/Assets/V7Controls")
+		for key, size in {trade_panel = {353,190}, settings_panel = {343,412}, bell_panel = {254,89}, password_panel = {343,412}} do
+			local y = 0
+			for _, band in pack.bands[key] do
+				local rect = pack.rects[band.sprite]
+				t:assertEqual(band.y, y, key)
+				t:assertEqual(rect.w, size[1], key)
+				t:assertTrue(rect.h == 1 or rect.h == band.height, key)
+				y += band.height
+			end
+			t:assertEqual(y, size[2], key)
+		end
+	end)
+
 	t:test("V7 controls preserve cast pixels, cap mirroring and native sizes", function()
 		local pack = require("../src/shared/Assets/V7Controls")
 		local decoded = require("../src/shared/Assets/SpriteCodec").decodeAtlas(pack.dataB64)

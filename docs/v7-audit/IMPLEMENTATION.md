@@ -40,7 +40,7 @@ The regeneration check produced byte-identical outputs. The walkthrough now chec
 
 ## UI artwork and geometry follow-up
 
-Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 91-region controls atlas. Only the generated Luau module is needed at runtime.
+Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 112-region controls atlas. Only the generated Luau module is needed at runtime.
 
 | Surface | Source and rendering choices |
 | --- | --- |
@@ -52,4 +52,20 @@ Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow in
 
 The Luau suite checks decoded sprites, transparency, mirrored ends and atlas bounds. The mock walkthroughs check UI geometry and interactions. They do not render Roblox pixels.
 
-For visual verification, capture matching states in Studio and the original client at native scale with the same strings, room list and catalogue page. Align on the window frame and compare the RGBA crops, including pressed and disabled states. Text spacing, layering, transparency and viewport scaling still need this comparison. The trade shelf, extra room settings and responsive layouts remain client-specific.
+For visual verification, capture matching states in Studio and the original client at native scale with the same strings, room list and catalogue page. Align on the window frame and compare the RGBA crops, including pressed and disabled states. Text spacing, layering, transparency and viewport scaling still need this comparison. The moderation list and responsive layouts remain client-specific.
+
+
+## Dialogs and text after #66
+
+| Source in exported-v7 | Implemented content |
+| --- | --- |
+| `habbo_trading.window` | 353 × 190 panel, partner on the left, local player on the right, 34 × 34 slots at 42 × 54 pitch, 12 × 12 agreement marks. Use the paged Hand to add or remove items and the local agreement row to toggle acceptance. |
+| `nav_gr_mod.window` | 343 × 412 panel, name, description, category, owner visibility, access radios, repeated password and bottom actions. Room metadata is read-only. Access changes and the existing rights, kick and ban commands remain active for authorized players. |
+| `nav_gr_password.window` | 343 × 412 panel with the 48 × 64 door, destination, password field and actions. |
+| `habbo_doorbell.window` | 254 × 89 inset in a 254 × 111 body. Repeated rings from one visitor share one entry. Next and Previous select the visitor to answer. |
+
+The builder composites bitmap members using their exported positions, flips, ink and blend. It stores repeated rows once and checks that expanding each strip reproduces the full composite byte for byte. The runtime skips the generic inset behind these panels and places the content, controls and click targets on separate layers.
+
+The exported text fields use 9-pixel regular and bold Volter with an 11-pixel line pitch. Text measurement and rendering use the same punctuation substitutions. Title positions snap to whole pixels. The mock tests cover measurement, selected dialog rectangles, button state, callback routing and the image budget.
+
+The panel check compares the generated strips to the composite produced by the builder. A rendered reference from Director and a matching Studio capture are still required to assess the final pixels. The settings window keeps the moderation list in the lower section. The original room deletion, bulk rights removal and furniture movement controls are absent. Client-specific labels and the viewport can also differ.
