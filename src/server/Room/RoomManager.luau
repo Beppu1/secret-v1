@@ -51,6 +51,7 @@ export type ManagerDeps = {
 export type HandItem = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 }
 
 type PlayerSession = {
@@ -63,7 +64,10 @@ type PlayerSession = {
 	badgeVisible: boolean,
 	ownedBadges: { string },
 	inventory: { HandItem },
+	handPage: number,
+	tradeId: string?,
 	ownedRoomIds: { string },
+	favourites: { string },
 	roomId: string?,
 	profileLoaded: boolean,
 }
@@ -109,6 +113,7 @@ export type RoomManagerInstance = {
 	handleWalkRequest: (self: RoomManagerInstance, userId: number, x: any, y: any, nowSec: number) -> boolean,
 	handleSwitchRoomRequest: (self: RoomManagerInstance, userId: number, roomId: any, nowSec: number, passwordAttempt: any?) -> boolean,
 	handleLeaveRoomRequest: (self: RoomManagerInstance, userId: number, nowSec: number?) -> boolean,
+	handleFavourite: (self: RoomManagerInstance, userId: number, roomId: any, selected: any, nowSec: number) -> boolean,
 	handleNavigatorListRequest: (self: RoomManagerInstance, userId: number, nowSec: number) -> boolean,
 	handleCreateRoomRequest: (
 		self: RoomManagerInstance,
@@ -126,8 +131,8 @@ export type RoomManagerInstance = {
 	handleAvatarActionRequest: (self: RoomManagerInstance, userId: number, actionType: any, param: any, nowSec: number) -> boolean,
 	handleLookAtRequest: (self: RoomManagerInstance, userId: number, x: any, y: any, nowSec: number) -> boolean,
 	handleSnapshotRequest: (self: RoomManagerInstance, userId: number, nowSec: number?) -> boolean,
-	handleInventoryRequest: (self: RoomManagerInstance, userId: number, nowSec: number?) -> boolean,
-	handleCatalogAcquireRequest: (self: RoomManagerInstance, userId: number, defId: any, nowSec: number) -> (boolean, string?),
+	handleInventoryRequest: (self: RoomManagerInstance, userId: number, nowSec: number?, page: any?) -> boolean,
+	handleCatalogAcquireRequest: (self: RoomManagerInstance, userId: number, defId: any, nowSec: number, dedication: string?) -> (boolean, string?),
 	handlePlaceFurniRequest: (
 		self: RoomManagerInstance,
 		userId: number,
@@ -263,13 +268,27 @@ local function persistRoomConfig(self: RoomManagerState, room: RoomState.RoomSta
 	})
 end
 
-local function sendInventory(self: RoomManagerState, session: PlayerSession)
-	local copy: { HandItem } = table.create(#session.inventory) :: any
-	for i, item in session.inventory do
-		copy[i] = { itemId = item.itemId, defId = item.defId }
+local function copyItems(session: PlayerSession, first: number, last: number): { HandItem }
+	local copy: { HandItem } = {}
+	for i = first, last do
+		local item = session.inventory[i]
+		table.insert(copy, { itemId = item.itemId, defId = item.defId, dedication = item.dedication })
 	end
+	return copy
+end
+
+local function sendInventory(self: RoomManagerState, session: PlayerSession, requested: number?)
+	local size = self._deps.Constants.HAND_PAGE_SIZE
+	local count = #session.inventory
+	local pages = math.max(1, math.ceil(count / size))
+	local page = math.clamp(requested or session.handPage, 1, pages)
+	session.handPage = page
 	self._transport.sendToUser(session.userId, self._deps.PacketSchemas.RemoteNames.InventorySnapshot, {
-		items = copy,
+		page = page,
+		pages = pages,
+		pageRequest = requested ~= nil,
+		items = copyItems(session, (page - 1) * size + 1, math.min(count, page * size)),
+		tradeItems = if session.tradeId and not requested then copyItems(session, 1, count) else nil,
 	})
 end
 
@@ -290,7 +309,7 @@ local function savePlayerProfile(self: RoomManagerState, session: PlayerSession,
 	local friendsList, incomingList = self._friends:exportUserSocial(session.userId)
 	local invCopy: { Migrations.SavedInventoryItem } = table.create(#session.inventory) :: any
 	for i, item in session.inventory do
-		invCopy[i] = { itemId = item.itemId, defId = item.defId }
+		invCopy[i] = { itemId = item.itemId, defId = item.defId, dedication = item.dedication }
 	end
 	local profile: Migrations.PlayerProfileData = {
 		schemaVersion = Migrations.PLAYER_SCHEMA_VERSION,
@@ -309,6 +328,7 @@ local function savePlayerProfile(self: RoomManagerState, session: PlayerSession,
 		friends = friendsList,
 		incomingFriendRequests = incomingList,
 		ownedRoomIds = session.ownedRoomIds,
+		favourites = table.clone(session.favourites),
 	}
 	return self._profileStore:saveProfile(profile, wallNow)
 end
@@ -491,11 +511,12 @@ function RoomManager.new(
 			if (#nextA + #itemsFromB) > MAX_INVENTORY_ITEMS or (#nextB + #itemsFromA) > MAX_INVENTORY_ITEMS then
 				return false
 			end
-			for _, it in itemsFromB do
-				table.insert(nextA, { itemId = it.itemId, defId = it.defId })
+			-- Transfer the authoritative objects, including their filtered inscriptions.
+			for _, it in pB.inventory do
+				if removeB[it.itemId] then table.insert(nextA, it) end
 			end
-			for _, it in itemsFromA do
-				table.insert(nextB, { itemId = it.itemId, defId = it.defId })
+			for _, it in pA.inventory do
+				if removeA[it.itemId] then table.insert(nextB, it) end
 			end
 			pA.inventory = nextA
 			pB.inventory = nextB
@@ -507,6 +528,13 @@ function RoomManager.new(
 			return true
 		end,
 		onTradeStateChanged = function(uid: number, packet: any)
+			local session = self._players[uid]
+			if session then
+				if packet.active and session.tradeId ~= packet.tradeId then
+					packet.handItems = copyItems(session, 1, #session.inventory)
+				end
+				session.tradeId = if packet.active then packet.tradeId else nil
+			end
 			self._transport.sendToUser(uid, self._deps.PacketSchemas.RemoteNames.TradeStateUpdated, packet)
 		end,
 	})
@@ -547,7 +575,7 @@ function RoomManager.new(
 		self,
 		"pub_sun_terrace",
 		"Habbo Lido",
-		"Lido pool deck with changing booths. Source: pool_a template from hh_room_pool.cct.",
+		"Lido pool deck with changing booths.",
 		0,
 		"Hotel Staff",
 		"public_terrace",
@@ -557,7 +585,7 @@ function RoomManager.new(
 		self,
 		"pub_theatredrome",
 		"Theatredrome",
-		"Auditorium with a stage. Source: theater template from hh_room_theater.cct.",
+		"Auditorium with a stage.",
 		0,
 		"Hotel Staff",
 		"public_theatredrome",
@@ -567,7 +595,7 @@ function RoomManager.new(
 		self,
 		"pub_pool_b",
 		"Lido B",
-		"Lido deep end with the diving tower and FUSE screen. Source: pool_b template from hh_room_pool.cct.",
+		"Lido deep end with the diving tower and FUSE screen.",
 		0,
 		"Hotel Staff",
 		"public_pool_b",
@@ -577,7 +605,7 @@ function RoomManager.new(
 		self,
 		"pub_park_a",
 		"The Park",
-		"Main park area with buses and kiosks. Source: park_a template from hh_room_park.cct.",
+		"Main park area with buses and kiosks.",
 		0,
 		"Hotel Staff",
 		"public_park_a",
@@ -587,7 +615,7 @@ function RoomManager.new(
 		self,
 		"pub_park_b",
 		"The Infobus",
-		"Inside the park bus. Source: park_b template from hh_room_park.cct.",
+		"Inside the park bus.",
 		0,
 		"Hotel Staff",
 		"public_park_b",
@@ -597,7 +625,7 @@ function RoomManager.new(
 		self,
 		"pub_terrace_md",
 		"Rooftop Rumble",
-		"Rooftop pool with the Wobble Squabble bridge and waterfalls. Source: md_a template from hh_room_terrace.cct.",
+		"Rooftop pool with the Wobble Squabble bridge and waterfalls.",
 		0,
 		"Hotel Staff",
 		"public_sun_terrace",
@@ -607,12 +635,16 @@ function RoomManager.new(
 		self,
 		"pub_cinema",
 		"Cinema",
-		"Cinema with screen and fountain. Source: cinema_a template from hh_room_cinema.cct.",
+		"Cinema with screen and fountain.",
 		0,
 		"Hotel Staff",
 		"public_cinema",
 		30
 	)
+
+	for _, row in self._deps.RoomModels.ExportRooms do
+		RoomManager.createRoomFromModel(self, row.roomId, row.displayName, "", 0, "Hotel Staff", row.id, row.maxUsers)
+	end
 
 	-- Classic Starter Guest Rooms (open sandbox rooms for building + M1 compatibility)
 	RoomManager.createRoomFromModel(
@@ -954,6 +986,7 @@ end
 
 local function buildSelfProfilePayload(session: PlayerSession): { [string]: any }
 	return {
+		favourites = table.clone(session.favourites),
 		userId = session.userId,
 		name = session.name,
 		figure = session.figure,
@@ -1033,7 +1066,7 @@ function RoomManager.onPlayerAdded(
 		savedIncoming = profile.incomingFriendRequests
 		for _, it in profile.inventory do
 			bumpItemSeqFromId(self, it.itemId)
-			table.insert(playerHand, { itemId = it.itemId, defId = it.defId })
+			table.insert(playerHand, { itemId = it.itemId, defId = it.defId, dedication = it.dedication })
 		end
 	end
 
@@ -1057,7 +1090,10 @@ function RoomManager.onPlayerAdded(
 		badgeVisible = badgeVisible,
 		ownedBadges = playerBadges,
 		inventory = playerHand,
+		handPage = 1,
+		tradeId = nil,
 		ownedRoomIds = ownedRooms,
+		favourites = if loadedOk and profile then table.clone(profile.favourites or {}) else {},
 		roomId = nil,
 		profileLoaded = loadedOk,
 	}
@@ -1187,6 +1223,28 @@ function RoomManager.handleLeaveRoomRequest(self: RoomManagerState, userId: numb
 	return RoomManager.leaveRoom(self, userId)
 end
 
+function RoomManager.handleFavourite(self: RoomManagerState, userId: number, roomId: any, selected: any, nowSec: number): boolean
+	local session = self._players[userId]
+	if not session or type(roomId) ~= "string" or type(selected) ~= "boolean" then return false end
+	local ids = session.favourites
+	local index = table.find(ids, roomId)
+	local room = self._rooms[roomId]
+	local allowed = self._rateLimiter:consume(userId, "navigator", nowSec, 1)
+		and (not selected or (room ~= nil and (index ~= nil or #ids < 100)))
+	if allowed then
+		if selected and not index then
+			table.insert(ids, roomId)
+		elseif not selected and index then
+			table.remove(ids, index)
+		end
+	end
+	self._transport.sendToUser(userId, self._deps.PacketSchemas.RemoteNames.NavigatorList, {
+		favourites = table.clone(ids),
+	})
+	-- The normal autosave and session-close paths persist the updated list.
+	return allowed
+end
+
 function RoomManager.handleNavigatorListRequest(self: RoomManagerState, userId: number, nowSec: number): boolean
 	if not self._rateLimiter:consume(userId, "navigator", nowSec, 1) then
 		return false
@@ -1240,6 +1298,12 @@ function RoomManager.handleCreateRoomRequest(
 		return false, nil
 	end
 
+	local password = ""
+	if type(options) == "table" and options.accessMode == "password" then
+		password = Validator.validateRoomPasswordAttempt(options.password) or ""
+		if password == "" then return false, nil end
+	end
+
 	local finalName = cleanName
 	local finalDesc = cleanDesc
 	if self._hooks.filterPersistentText ~= nil then
@@ -1247,6 +1311,11 @@ function RoomManager.handleCreateRoomRequest(
 		if finalDesc ~= "" then
 			finalDesc = self._hooks.filterPersistentText(cleanDesc, userId)
 		end
+	end
+
+	-- TextService can yield while the owner leaves or another request completes.
+	if self._players[userId] ~= session or #session.ownedRoomIds >= MAX_OWNED_ROOMS or finalName == "" then
+		return false, nil
 	end
 
 	local ownedSet: { [string]: boolean } = {}
@@ -1298,12 +1367,7 @@ function RoomManager.handleCreateRoomRequest(
 		if options.accessMode == "doorbell" then
 			created.permissions:setAccessMode("doorbell", nil)
 		elseif options.accessMode == "password" then
-			local rawPw = if type(options.password) == "string" then Validator.sanitizePlainText(options.password, 32) else ""
-			if #rawPw > 0 then
-				created.permissions:setAccessMode("password", rawPw)
-			else
-				created.permissions:setAccessMode("open", nil)
-			end
+			created.permissions:setAccessMode("password", password)
 		else
 			created.permissions:setAccessMode("open", nil)
 		end
@@ -1321,6 +1385,7 @@ function RoomManager.handleCreateRoomRequest(
 		self._transport.sendToUser(userId, self._deps.PacketSchemas.RemoteNames.NavigatorList, {
 			rooms = RoomManager.getRoomSummaries(self),
 			createdRoomId = newRoomId,
+			requestId = if type(options) == "table" and type(options.requestId) == "number" then options.requestId else nil,
 			createdRoomName = finalName,
 		})
 	end
@@ -1501,7 +1566,7 @@ function RoomManager.handleLookAtRequest(
 	if not ok or gx == nil or gy == nil then
 		return false
 	end
-	return room:lookAtTile(userId, gx, gy)
+	return room:lookAtTile(userId, gx, gy, nowSec)
 end
 
 function RoomManager.handleSnapshotRequest(self: RoomManagerState, userId: number, nowSec: number?): boolean
@@ -1538,7 +1603,7 @@ end
 -- Milestone 3: Hand Inventory, Catalogue & Room Building Handlers
 -- =========================================================================
 
-function RoomManager.handleInventoryRequest(self: RoomManagerState, userId: number, nowSec: number?): boolean
+function RoomManager.handleInventoryRequest(self: RoomManagerState, userId: number, nowSec: number?, page: any?): boolean
 	if not self._rateLimiter:consume(userId, "inventory", nowSec or os.clock(), 1) then
 		return false
 	end
@@ -1546,7 +1611,8 @@ function RoomManager.handleInventoryRequest(self: RoomManagerState, userId: numb
 	if session == nil then
 		return false
 	end
-	sendInventory(self, session)
+	if page ~= nil and (type(page) ~= "number" or page < 1 or page % 1 ~= 0) then return false end
+	sendInventory(self, session, page or 1)
 	return true
 end
 
@@ -1554,7 +1620,8 @@ function RoomManager.handleCatalogAcquireRequest(
 	self: RoomManagerState,
 	userId: number,
 	defId: any,
-	nowSec: number
+	nowSec: number,
+	dedication: any?
 ): (boolean, string?)
 	if not self._rateLimiter:consume(userId, "catalog", nowSec, 1) then
 		return false, nil
@@ -1592,6 +1659,24 @@ function RoomManager.handleCatalogAcquireRequest(
 		price = styleInfo.priceCredits or 0
 	end
 
+	local note: string? = nil
+	if dedication ~= nil and dedication ~= "" then
+		local filter = self._hooks.filterPersistentText
+		if not def or def.shape ~= "trophy" or type(dedication) ~= "string" or #dedication > 120
+			or not utf8.len(dedication) or not filter then
+			self._transport.sendToUser(userId, self._deps.PacketSchemas.RemoteNames.SystemError, {
+				code = "INVALID_DEDICATION", message = "Check the trophy note (120 bytes maximum).",
+			})
+			return false, nil
+		end
+		local clean = Validator.sanitizePlainText(dedication, 120)
+		if clean ~= "" then
+			note = filter(clean, userId)
+			-- Filtering can yield. A different session must never receive the result.
+			if self._players[userId] ~= session or #session.inventory >= MAX_INVENTORY_ITEMS then return false, nil end
+		end
+	end
+
 	-- Milestone 4: Atomic credits deduction from authoritative EconomyService
 	if price > 0 then
 		local okCharge, reason = self._economy:charge(userId, price, "Catalogue: " .. itemName, nowSec)
@@ -1608,6 +1693,7 @@ function RoomManager.handleCatalogAcquireRequest(
 	table.insert(session.inventory, {
 		itemId = newId,
 		defId = cleanDefId,
+		dedication = note,
 	})
 	sendInventory(self, session)
 	sendPurse(self, userId, nowSec)
@@ -1665,7 +1751,7 @@ function RoomManager.handlePlaceFurniRequest(
 		return false
 	end
 
-	local okPlace, _, reason = room:placeFurni(cleanId, handItem.defId, userId, session.name, gx, gy, gdir, false)
+	local okPlace, _, reason = room:placeFurni(cleanId, handItem.defId, userId, session.name, gx, gy, gdir, false, handItem.dedication)
 	if not okPlace then
 		self._transport.sendToUser(userId, self._deps.PacketSchemas.RemoteNames.SystemError, {
 			code = reason or "PLACE_FAILED",
@@ -1783,6 +1869,7 @@ function RoomManager.handlePickupFurniRequest(
 	table.insert(preTargetSession.inventory, {
 		itemId = removed.itemId,
 		defId = removed.defId,
+		dedication = removed.dedication,
 	})
 	sendInventory(self, preTargetSession)
 	savePlayerProfile(self, preTargetSession, nowSec)

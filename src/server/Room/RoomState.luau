@@ -70,6 +70,7 @@ export type NpcBotSpec = {
 export type PlacedFurni = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 	ownerUserId: number,
 	ownerName: string,
 	x: number,
@@ -218,7 +219,8 @@ export type RoomStateInstance = {
 		x: number,
 		y: number,
 		dir: number,
-		bypassOwnership: boolean?
+		bypassOwnership: boolean?,
+		dedication: string?
 	) -> (boolean, PlacedFurni?, string?),
 	moveFurni: (
 		self: RoomStateInstance,
@@ -315,6 +317,7 @@ local function cloneFurniPacket(f: PlacedFurni): any
 	return {
 		itemId = f.itemId,
 		defId = f.defId,
+		dedication = f.dedication,
 		ownerUserId = f.ownerUserId,
 		ownerName = f.ownerName,
 		x = f.x,
@@ -876,7 +879,8 @@ function RoomState.placeFurni(
 	x: number,
 	y: number,
 	dir: number,
-	bypassOwnership: boolean?
+	bypassOwnership: boolean?,
+	dedication: string?
 ): (boolean, PlacedFurni?, string?)
 	if not bypassOwnership and not RoomState.canModifyRoom(self, ownerUserId) then
 		return false, nil, "NO_ROOM_RIGHTS"
@@ -912,6 +916,7 @@ function RoomState.placeFurni(
 	local placed: PlacedFurni = {
 		itemId = itemId,
 		defId = defId,
+		dedication = dedication,
 		ownerUserId = ownerUserId,
 		ownerName = ownerName,
 		x = x,
@@ -1590,6 +1595,7 @@ function RoomState.loadSavedLayout(
 			self.placedFurni[rec.itemId] = {
 				itemId = rec.itemId,
 				defId = rec.defId,
+				dedication = rec.dedication,
 				ownerUserId = rec.ownerUserId or self.ownerUserId,
 				ownerName = rec.ownerName or self.ownerName,
 				x = rec.x,

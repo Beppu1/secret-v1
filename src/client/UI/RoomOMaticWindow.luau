@@ -5,7 +5,7 @@
 	Matches reference screenshots `image-45.png` .. `image-49.png` across all 5 pages:
 	  Page 0: Welcome / Intro (wireframe Habbo guy & girl + PinkFruit quote + Cancel / Start)
 	  Page 1 (1/3): Create Your Own Room (Room name, Owner, Category dropdown, Show owner Yes/No, Description)
-	  Page 2 (2/3): Choose the layout of your room (ALL 20 classic guest room models model_a..model_t
+	  Page 2 (2/3): Choose the layout of your room (eight classic guest room models model_a..model_h
 	                with crisp phosphor-green 3D isometric wireframes & exact tile counts!)
 	  Page 3 (3/3): Security (Door open / Doorbell / Password + Allow others to move furniture checkbox)
 	  Page 4: Congratulations! ("Room name: <name>" + Done / Go to your room)
@@ -28,6 +28,7 @@ export type RoomCreateOptions = {
 	password: string?,
 	allowOthersMove: boolean,
 	autoEnter: boolean,
+	requestId: number,
 }
 
 export type RoomOMaticCallbacks = {
@@ -41,7 +42,7 @@ export type RoomOMaticInstance = {
 	open: (self: RoomOMaticInstance) -> (),
 	close: (self: RoomOMaticInstance) -> (),
 	isOpen: (self: RoomOMaticInstance) -> boolean,
-	setCreatedRoom: (self: RoomOMaticInstance, roomId: string, roomName: string?) -> (),
+	setCreatedRoom: (self: RoomOMaticInstance, roomId: string?, roomName: string?, requestId: number) -> (),
 	getStep: (self: RoomOMaticInstance) -> number,
 	getSelectedModelId: (self: RoomOMaticInstance) -> string,
 	destroy: (self: RoomOMaticInstance) -> (),
@@ -63,7 +64,7 @@ local CATEGORY_CHOICES: { CategoryChoice } = {
 	{ id = "maze", label = "Embassies: Represent your country" },
 	{ id = "restaurants", label = "Music & Clubs: Discos & lounges" },
 	{ id = "giveaways", label = "Donations & Giveaways: Junk disposal area" },
-	{ id = "trade", label = "Trading: Exchange or gamble" },
+	{ id = "trade", label = "Trading: Exchange items" },
 }
 
 -- Exact authentic Habbo Room-o-Matic phosphor-green CRT palette (`image-45..49.png`)
@@ -127,10 +128,14 @@ type RoomOMaticState = {
 	_secPasswordImg: ImageLabel,
 	_passwordRow: Frame,
 	_passwordInput: TextBox,
+	_confirm: TextBox,
+	_serial: number,
+	_pending: number?,
 	_step3Err: TextLabel,
 	_allowMoveImg: ImageLabel,
 	-- Step 4 controls
 	_doneRoomNameLbl: TextLabel,
+	_doneRoomIdLbl: TextLabel,
 	_goRoomBtn: TextButton,
 }
 
@@ -282,7 +287,7 @@ local function refreshStep1Widgets(self: RoomOMaticState)
 end
 
 local function refreshStep2Layout(self: RoomOMaticState)
-	local ids = RoomModels.GuestModelIds
+	local ids = RoomModels.KioskModelIds
 	local total = #ids
 	if self._modelIndex < 1 then
 		self._modelIndex = total
@@ -430,9 +435,13 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 		_secPasswordImg = nil :: any,
 		_passwordRow = nil :: any,
 		_passwordInput = nil :: any,
+		_confirm = nil :: any,
+		_serial = 0,
+		_pending = nil,
 		_step3Err = nil :: any,
 		_allowMoveImg = nil :: any,
 		_doneRoomNameLbl = nil :: any,
+		_doneRoomIdLbl = nil :: any,
 		_goRoomBtn = nil :: any,
 	}
 
@@ -947,29 +956,33 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	self._passwordRow = pwRow
 
 	createCrtLabel(pwRow, "PwLbl", "Password:", 58, 14, 0, 2, false, Enum.TextXAlignment.Left, BASE_Z + 5)
-	local pwInput = Instance.new("TextBox")
-	pwInput.Name = "RomPasswordInput"
-	pwInput.Size = UDim2.fromOffset(146, 16)
-	pwInput.Position = UDim2.fromOffset(60, 1)
-	pwInput.BackgroundColor3 = COL.InputBg
-	pwInput.BorderSizePixel = 0
-	pwInput.Font = ClassicTheme.FontMain
-	pwInput.TextSize = 11
-	pwInput.TextColor3 = COL.Black
-	pwInput.TextXAlignment = Enum.TextXAlignment.Left
-	pwInput.TextYAlignment = Enum.TextYAlignment.Center
-	pwInput.ClearTextOnFocus = false
-	pwInput.Text = ""
-	pwInput.PlaceholderText = ""
-	pwInput.ZIndex = BASE_Z + 6
-	addStroke(pwInput, COL.Black, 1)
-	local pwpad = Instance.new("UIPadding")
-	pwpad.PaddingLeft = UDim.new(0, 3)
-	pwpad.Parent = pwInput
-	pwInput.Parent = pwRow
-	self._passwordInput = pwInput
-
-	local step3Err = createCrtLabel(p3, "Step3Err", "", 220, 14, 24, 126, true, Enum.TextXAlignment.Left, BASE_Z + 5)
+	local function passwordField(name: string, y: number): TextBox
+		local pwInput = Instance.new("TextBox")
+		pwInput.Name = name
+		pwInput.Size = UDim2.fromOffset(146, 16)
+		pwInput.Position = UDim2.fromOffset(60, y)
+		pwInput.BackgroundColor3 = COL.InputBg
+		pwInput.BorderSizePixel = 0
+		pwInput.Font = ClassicTheme.FontMain
+		pwInput.TextSize = 11
+		pwInput.TextColor3 = COL.Black
+		pwInput.TextXAlignment = Enum.TextXAlignment.Left
+		pwInput.TextYAlignment = Enum.TextYAlignment.Center
+		pwInput.ClearTextOnFocus = false
+		pwInput.Text = ""
+		pwInput.PlaceholderText = ""
+		pwInput.ZIndex = BASE_Z + 6
+		addStroke(pwInput, COL.Black, 1)
+		local pwpad = Instance.new("UIPadding")
+		pwpad.PaddingLeft = UDim.new(0, 3)
+		pwpad.Parent = pwInput
+		pwInput.Parent = pwRow
+		return pwInput
+	end
+	self._passwordInput = passwordField("RomPasswordInput", 1)
+	createCrtLabel(pwRow, "Repeat", "Repeat:", 58, 14, 0, 23, false, Enum.TextXAlignment.Left, BASE_Z + 5)
+	self._confirm = passwordField("ConfirmPassword", 22)
+	local step3Err = createCrtLabel(p3, "Step3Err", "", 220, 14, 24, 147, true, Enum.TextXAlignment.Left, BASE_Z + 5)
 	step3Err.TextColor3 = COL.ErrorCol
 	self._step3Err = step3Err
 
@@ -1016,10 +1029,11 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 	end)
 
 	createCrtButton(self, p3, "RomStep3PrevBtn", "rom_ico_left", "Previous", 7, 232, 98, BASE_Z + 5, function()
-		showStep(self, 2)
+		if not self._pending then showStep(self, 2) end
 	end)
 	createCrtLabel(p3, "Step3PageNum", "3/3", 40, 12, 116, 235, false, Enum.TextXAlignment.Center, BASE_Z + 4)
 	createCrtButton(self, p3, "RomStep3DoneBtn", "rom_ico_right", "Done", 176, 232, 90, BASE_Z + 5, function()
+		if self._pending then return end
 		local roomName = string.gsub(self._nameInput.Text or "", "^%s*(.-)%s*$", "%1")
 		if #roomName < 2 then
 			showStep(self, 1)
@@ -1033,16 +1047,35 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 				self._step3Err.Text = "Enter a room password!"
 				return
 			end
+			if #trimmedPw > 32 then
+				self._step3Err.Text = "Password exceeds 32 bytes."
+				return
+			end
+			if trimmedPw ~= string.gsub(self._confirm.Text, "^%s*(.-)%s*$", "%1") then
+				self._step3Err.Text = "Passwords do not match."
+				return
+			end
 			cleanPassword = trimmedPw
 		end
 		self._step3Err.Text = ""
 		local roomDesc = string.gsub(self._descInput.Text or "", "^%s*(.-)%s*$", "%1")
-		local modelId = RoomModels.GuestModelIds[self._modelIndex] or "model_a"
+		local modelId = RoomModels.KioskModelIds[self._modelIndex] or "model_a"
 		local cat = CATEGORY_CHOICES[self._categoryIdx] or CATEGORY_CHOICES[1]
 		self._pendingRoomName = roomName
 		self._createdRoomId = nil
 
+		self._serial += 1
+		local requestId = self._serial
+		self._pending = requestId
+		self._step3Err.Text = "Creating room..."
+		task.delay(20, function()
+			if self._pending == requestId and self.root.Parent then
+				self._pending = nil
+				self._step3Err.Text = "Check Own Rooms before retrying."
+			end
+		end)
 		callbacks.onCreateRoom(roomName, roomDesc, modelId, 25, {
+			requestId = requestId,
 			category = cat.id,
 			showOwner = self._showOwner,
 			accessMode = self._accessMode,
@@ -1050,7 +1083,6 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 			allowOthersMove = self._allowOthersMove,
 			autoEnter = false,
 		})
-		showStep(self, 4)
 	end)
 
 	-- =========================================================================
@@ -1086,6 +1118,7 @@ function RoomOMaticWindow.new(parent: GuiObject, callbacks: RoomOMaticCallbacks)
 		BASE_Z + 4
 	)
 	self._doneRoomNameLbl = doneRoomNameLbl
+	self._doneRoomIdLbl = createCrtLabel(p4, "RoomNumber", "", 244, 16, 14, 141, false, Enum.TextXAlignment.Center, BASE_Z + 4)
 
 	createCrtButton(self, p4, "RomDoneCloseBtn", "rom_ico_x", "Done", 7, 232, 78, BASE_Z + 5, closeSelf)
 	self._goRoomBtn = createCrtButton(self, p4, "RomGoToRoomBtn", "rom_ico_right", "Go to your room", 132, 232, 134, BASE_Z + 5, function()
@@ -1102,6 +1135,11 @@ end
 
 function RoomOMaticWindow.open(self: RoomOMaticState)
 	ensureHydrated(self)
+	if self._pending then
+		self._backdrop.Visible = true
+		self.root.Visible = true
+		return
+	end
 	self._step = 0
 	self._modelIndex = 1
 	self._categoryIdx = 1
@@ -1113,6 +1151,8 @@ function RoomOMaticWindow.open(self: RoomOMaticState)
 	self._nameInput.Text = ""
 	self._descInput.Text = ""
 	self._passwordInput.Text = ""
+	self._confirm.Text = ""
+	self._pending = nil
 	self._step1Err.Text = ""
 	self._step3Err.Text = ""
 	self.root.Position = UDim2.new(0.5, -math.floor(KIOSK_W * 0.5), 1, -KIOSK_BOTTOM_OFFSET)
@@ -1131,8 +1171,17 @@ function RoomOMaticWindow.isOpen(self: RoomOMaticState): boolean
 	return self.root.Visible
 end
 
-function RoomOMaticWindow.setCreatedRoom(self: RoomOMaticState, roomId: string, roomName: string?)
+function RoomOMaticWindow.setCreatedRoom(self: RoomOMaticState, roomId: string?, roomName: string?, requestId: number)
+	if self._pending == nil or requestId ~= self._pending then return end
+	self._pending = nil
+	if not self.root.Visible then return end
+	if not roomId or roomId == "" then
+		self._step3Err.Text = "Room creation failed."
+		return
+	end
 	self._createdRoomId = roomId
+	self._doneRoomIdLbl.Text = "Room ID: " .. roomId
+	showStep(self, 4)
 	if roomName ~= nil and roomName ~= "" then
 		self._pendingRoomName = roomName
 		if self._step == 4 then
@@ -1146,7 +1195,7 @@ function RoomOMaticWindow.getStep(self: RoomOMaticState): number
 end
 
 function RoomOMaticWindow.getSelectedModelId(self: RoomOMaticState): string
-	return RoomModels.GuestModelIds[self._modelIndex] or "model_a"
+	return RoomModels.KioskModelIds[self._modelIndex] or "model_a"
 end
 
 function RoomOMaticWindow.destroy(self: RoomOMaticState)

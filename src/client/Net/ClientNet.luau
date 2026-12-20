@@ -43,6 +43,7 @@ export type ClientNetInstance = {
 	sendSwitchRoom: (self: ClientNetInstance, roomId: string, passwordAttempt: string?) -> (),
 	sendLeaveRoom: (self: ClientNetInstance) -> (),
 	requestRoomSnapshot: (self: ClientNetInstance) -> (),
+	sendFavourite: (self: ClientNetInstance, roomId: string, selected: boolean) -> (),
 	requestNavigatorList: (self: ClientNetInstance) -> (),
 	sendCreateRoom: (self: ClientNetInstance, name: string, description: string, modelId: string, maxUsers: number, options: any?) -> (),
 	sendUpdateLook: (self: ClientNetInstance, figure: string, gender: "M" | "F") -> (),
@@ -50,8 +51,8 @@ export type ClientNetInstance = {
 	sendSetBadge: (self: ClientNetInstance, badgeCode: string, visible: boolean) -> (),
 	sendAvatarAction: (self: ClientNetInstance, actionType: string, param: number?) -> (),
 	sendLookAt: (self: ClientNetInstance, x: number, y: number) -> (),
-	requestInventory: (self: ClientNetInstance) -> (),
-	sendCatalogAcquire: (self: ClientNetInstance, defId: string) -> (),
+	requestInventory: (self: ClientNetInstance, page: number?) -> (),
+	sendCatalogAcquire: (self: ClientNetInstance, defId: string, dedication: string?) -> (),
 	sendPlaceFurni: (self: ClientNetInstance, itemId: string, x: number, y: number, dir: number) -> (),
 	sendMoveFurni: (self: ClientNetInstance, itemId: string, x: number, y: number, dir: number) -> (),
 	sendPickupFurni: (self: ClientNetInstance, itemId: string) -> (),
@@ -174,6 +175,10 @@ function ClientNet.requestRoomSnapshot(self: ClientNetState)
 	self._remotes[PacketSchemas.RemoteNames.RequestRoomSnapshot]:FireServer()
 end
 
+function ClientNet.sendFavourite(self: ClientNetState, roomId: string, selected: boolean)
+	self._remotes[PacketSchemas.RemoteNames.RequestFavourite]:FireServer(roomId, selected)
+end
+
 function ClientNet.requestNavigatorList(self: ClientNetState)
 	self._remotes[PacketSchemas.RemoteNames.RequestNavigatorList]:FireServer()
 end
@@ -210,12 +215,12 @@ function ClientNet.sendLookAt(self: ClientNetState, x: number, y: number)
 end
 
 -- Milestone 3 senders
-function ClientNet.requestInventory(self: ClientNetState)
-	self._remotes[PacketSchemas.RemoteNames.RequestInventory]:FireServer()
+function ClientNet.requestInventory(self: ClientNetState, page: number?)
+	self._remotes[PacketSchemas.RemoteNames.RequestInventory]:FireServer(page)
 end
 
-function ClientNet.sendCatalogAcquire(self: ClientNetState, defId: string)
-	self._remotes[PacketSchemas.RemoteNames.RequestCatalogAcquire]:FireServer(defId)
+function ClientNet.sendCatalogAcquire(self: ClientNetState, defId: string, dedication: string?)
+	self._remotes[PacketSchemas.RemoteNames.RequestCatalogAcquire]:FireServer(defId, dedication)
 end
 
 function ClientNet.sendPlaceFurni(self: ClientNetState, itemId: string, x: number, y: number, dir: number)

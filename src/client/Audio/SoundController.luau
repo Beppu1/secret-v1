@@ -8,9 +8,11 @@
 ]]
 
 local SoundService = game:GetService("SoundService")
+local SoundAssets = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Config.SoundAssets)
 
 export type SoundEvent =
 	"console_msg"
+	| "console_sent"
 	| "doorbell"
 	| "cash_register"
 	| "furni_place"
@@ -55,6 +57,12 @@ SoundController.__index = SoundController
 
 -- Roblox built-in safe audio IDs tuned in pitch/volume to evoke crisp 2005 Habbo UI SFX
 local SOUND_SPECS: { [string]: SoundSpec } = {
+	console_sent = {
+		soundId = "rbxasset://sounds/electronicpingshort.wav",
+		volume = 0.38,
+		playbackSpeed = 1.05,
+		cooldownSec = 0.25,
+	},
 	console_msg = {
 		soundId = "rbxasset://sounds/electronicpingshort.wav",
 		volume = 0.42,
@@ -145,9 +153,10 @@ function SoundController.new(): SoundControllerInstance
 			pcall(function()
 				local snd = Instance.new("Sound")
 				snd.Name = "SFX_" .. eventName
-				snd.SoundId = spec.soundId
+				local original = SoundAssets[eventName]
+				snd.SoundId = original or spec.soundId
 				snd.Volume = spec.volume
-				snd.PlaybackSpeed = spec.playbackSpeed
+				snd.PlaybackSpeed = if original then 1 else spec.playbackSpeed
 				snd.Parent = createdFolder
 				sounds[eventName] = snd
 			end)

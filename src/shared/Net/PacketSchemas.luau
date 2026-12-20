@@ -29,6 +29,7 @@ export type AvatarSnapshot = {
 export type PlacedFurniPacket = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 	ownerUserId: number,
 	ownerName: string,
 	x: number,
@@ -41,6 +42,7 @@ export type PlacedFurniPacket = {
 export type HandItemPacket = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 }
 
 export type RoomAccessMode = "open" | "doorbell" | "password"
@@ -130,12 +132,19 @@ export type LeftRoomPacket = {
 }
 
 export type NavigatorListPacket = {
-	rooms: { RoomSummary },
+	rooms: { RoomSummary }?,
+	requestId: number?,
+	creationFailed: boolean?,
+	favourites: {string}?,
 	createdRoomId: string?,
 	createdRoomName: string?,
 }
 
 export type InventorySnapshotPacket = {
+	page: number,
+	pages: number,
+	pageRequest: boolean,
+	tradeItems: { HandItemPacket }?,
 	items: { HandItemPacket },
 }
 
@@ -175,6 +184,7 @@ export type TradeOfferSide = {
 }
 
 export type TradeStateUpdatedPacket = {
+	handItems: { HandItemPacket }?,
 	active: boolean,
 	tradeId: string?,
 	phase: "open" | "confirming" | "completed" | "cancelled",
@@ -256,6 +266,7 @@ PacketSchemas.RemoteNames = table.freeze({
 	-- Client -> Server (Milestone 2)
 	RequestLeaveRoom = "RequestLeaveRoom",
 	RequestNavigatorList = "RequestNavigatorList",
+	RequestFavourite = "RequestFavourite",
 	RequestCreateRoom = "RequestCreateRoom",
 	RequestUpdateLook = "RequestUpdateLook",
 	RequestUpdateMotto = "RequestUpdateMotto",

@@ -10,6 +10,7 @@
 export type SavedFurniRecord = {
 	itemId: string,
 	defId: string,
+	dedication: string?,
 	ownerUserId: number,
 	ownerName: string,
 	x: number,
@@ -87,6 +88,7 @@ local function cloneConfig(cfg: SavedRoomConfig): SavedRoomConfig
 		furniCopy[i] = {
 			itemId = rec.itemId,
 			defId = rec.defId,
+			dedication = rec.dedication,
 			ownerUserId = rec.ownerUserId,
 			ownerName = rec.ownerName,
 			x = rec.x,
@@ -150,6 +152,7 @@ function RoomConfigStore.serializeFurniMap(_self: StoreState, furniMap: { [strin
 		table.insert(out, {
 			itemId = f.itemId,
 			defId = f.defId,
+			dedication = f.dedication,
 			ownerUserId = f.ownerUserId,
 			ownerName = f.ownerName,
 			x = f.x,

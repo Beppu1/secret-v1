@@ -111,6 +111,11 @@ local runtimePublicModelStatus: { [string]: string } = {
 	public_sun_terrace = "SPRITES_AND_MODEL:md_a",
 	public_cinema = "SPRITES_AND_MODEL:cinema_a",
 }
+local exportTemplates: {[string]: string} = {}
+for _, room in require("./ExportRooms") do
+	runtimePublicModelStatus[room.id] = "SPRITES_AND_MODEL:" .. room.template
+	exportTemplates[room.template] = room.source
+end
 table.freeze(runtimePublicModelStatus)
 
 local PublicRoomSourceEvidence = table.freeze({
@@ -120,6 +125,7 @@ local PublicRoomSourceEvidence = table.freeze({
 	pixelComparisonAgainstRuntimeAssets = "NOT_PERFORMED",
 	directorRuntimeComparison = "NOT_PERFORMED",
 	templates = templates,
+	exportTemplates = table.freeze(exportTemplates),
 	runtimePublicModelStatus = runtimePublicModelStatus,
 })
 

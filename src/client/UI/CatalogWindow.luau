@@ -30,7 +30,7 @@ local WindowManager = require(script.Parent.WindowManager)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 
 export type CatalogCallbacks = {
-	onAcquireFurni: (defId: string) -> (),
+	onAcquireFurni: (defId: string, dedication: string?) -> (),
 	onApplyWall: (wallId: string) -> (),
 	onApplyFloor: (floorId: string) -> (),
 }
@@ -2407,7 +2407,7 @@ function CatalogWindow.new(
 		if def ~= nil and not checkCanAfford(def.name, def.priceCredits) then
 			return
 		end
-		self._callbacks.onAcquireFurni(defId)
+		self._callbacks.onAcquireFurni(defId, self._trophyNoteBox.Text)
 	end)
 
 	self:_selectTab("Frontpage")

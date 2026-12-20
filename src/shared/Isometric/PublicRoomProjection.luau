@@ -81,9 +81,9 @@ function PublicRoomProjection.world(p: Projection, heightAt: HeightQuery, stageX
 end
 
 -- Human Class EX draws the avatar canvas at the screen coordinate; with pLocFix (-1, 2) and the -10
--- part offset the parts' foot point sits at (locH + factorx/2 - 1, locV - 8).
+-- part offset and canvas registration H - 8, the parts' foot point sits at (locH + factorx/2 - 1, locV - 10).
 function PublicRoomProjection.avatarRoot(p: Projection, locH: number, locV: number): (number, number)
-	return locH + p.factorX * 0.5 - 1, locV - 8
+	return locH + p.factorX * 0.5 - 1, locV - 10
 end
 
 -- Human Class EX: locZ = screen locZ + 2, plus height * 1000 only for `h` figures (pCorrectLocZ).

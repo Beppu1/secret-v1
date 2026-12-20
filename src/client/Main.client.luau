@@ -129,6 +129,7 @@ local renderer = RoomRenderer.new(viewport, camera)
 renderer:setVisible(false)
 local windowManager = WindowManager.new(viewport, 600000)
 local chatBubbles = ChatBubbles.new(viewport)
+local net: ClientNet.ClientNetInstance
 local roomTransition = RoomTransition.new(viewport, function()
 	if net ~= nil then
 		net:sendLeaveRoom()
@@ -137,7 +138,6 @@ end)
 local sfx = SoundController.new()
 local lastCreditsCount: number? = nil
 
-local net: ClientNet.ClientNetInstance
 local hotelView: HotelView.HotelViewInstance
 local navigator: NavigatorWindow.NavigatorInstance
 local wardrobe: WardrobeWindow.WardrobeInstance
@@ -165,6 +165,7 @@ local function applySelfProfile(profile: any)
 	if type(profile) ~= "table" then
 		return
 	end
+	if type(profile.favourites) == "table" then navigator:setFavourites(profile.favourites) end
 	if cachedSelfProfile == nil then
 		cachedSelfProfile = {
 			userId = localPlayer.UserId,
@@ -469,6 +470,7 @@ local roomOMatic = RoomOMaticWindow.new(viewport, {
 })
 
 navigator = NavigatorWindow.new(windowManager, {
+	onFavourite = function(id, selected) net:sendFavourite(id, selected) end,
 	localUserId = localPlayer.UserId,
 	localUserName = localPlayer.Name,
 	onEnterRoom = function(roomId: string)
@@ -521,6 +523,7 @@ badgeWindow = BadgeWindow.new(windowManager, {
 })
 
 handWindow = HandWindow.new(viewport, {
+	onRequestPage = function(page: number) net:requestInventory(page) end,
 	onStartPlace = function(itemId: string, defId: string)
 		local styleKind, styleId = RoomStyles.parseHandStyleDefId(defId)
 		if styleKind ~= nil and styleId ~= nil then
@@ -556,9 +559,9 @@ handWindow = HandWindow.new(viewport, {
 local pendingCatalogNotice: string? = nil
 
 catalogWindow = CatalogWindow.new(windowManager, {
-	onAcquireFurni = function(defId: string)
+	onAcquireFurni = function(defId: string, dedication: string?)
 		pendingCatalogNotice = "Added to your Hand! Open 'Hand' to place it in a Guest Room."
-		net:sendCatalogAcquire(defId)
+		net:sendCatalogAcquire(defId, dedication)
 	end,
 	onApplyWall = function(wallId: string)
 		local wpDef = RoomStyles.WallStyles[wallId]
@@ -912,12 +915,17 @@ net = ClientNet.new({
 		enterHotelView(rooms, selfProf)
 	end,
 	onNavigatorList = function(packet: any)
+		if type(packet) == "table" and type(packet.favourites) == "table" then navigator:setFavourites(packet.favourites) end
+		if type(packet) == "table" and packet.creationFailed then
+			roomOMatic:setCreatedRoom(nil, nil, packet.requestId)
+			return
+		end
 		if type(packet) == "table" and type(packet.rooms) == "table" then
 			cachedRooms = packet.rooms
 			navigator:setRooms(packet.rooms, currentRoomId)
 			updateHotelStatsFromRooms(packet.rooms)
 			if type(packet.createdRoomId) == "string" then
-				roomOMatic:setCreatedRoom(packet.createdRoomId, packet.createdRoomName)
+				roomOMatic:setCreatedRoom(packet.createdRoomId, packet.createdRoomName, packet.requestId)
 			end
 		end
 	end,
@@ -956,9 +964,9 @@ net = ClientNet.new({
 	end,
 	onInventorySnapshot = function(packet: any)
 		if type(packet) == "table" and type(packet.items) == "table" then
-			handWindow:setItems(packet.items)
-			tradeWindow:setHandItems(packet.items)
-			if pendingCatalogNotice ~= nil then
+			handWindow:setItems(packet.items, packet.page, packet.pages)
+			if packet.tradeItems then tradeWindow:setHandItems(packet.tradeItems) end
+			if not packet.pageRequest and pendingCatalogNotice ~= nil then
 				toolbar:showNotice(pendingCatalogNotice)
 				pendingCatalogNotice = nil
 			end
@@ -1012,6 +1020,7 @@ net = ClientNet.new({
 		end
 	end,
 	onTradeStateUpdated = function(packet: any)
+		if packet.handItems then tradeWindow:setHandItems(packet.handItems) end
 		tradeWindow:updateTradeState(packet)
 		if type(packet) == "table" then
 			local phase = tostring(packet.phase or packet.state or "")
@@ -1038,7 +1047,9 @@ net = ClientNet.new({
 		local unread = consoleWindow:getUnreadCount()
 		toolbar:setConsoleUnread(unread)
 		syncHotelConsoleCounts()
-		if type(packet) == "table" and packet.fromUserId ~= localPlayer.UserId then
+		if type(packet) == "table" and packet.fromUserId == localPlayer.UserId then
+			sfx:play("console_sent")
+		elseif type(packet) == "table" then
 			sfx:play("console_msg")
 			toolbar:showNotice("Console PM from " .. tostring(packet.fromName or "Habbo") .. "!")
 		end

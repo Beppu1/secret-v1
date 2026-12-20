@@ -1048,11 +1048,12 @@ for name, rects in AvatarSmallAtlasMeta do
 	Atlases[name] = rects :: any
 end
 
+Atlases.supplement = require("./V7Supplement").rects :: any
 local RealV7AtlasMeta = {}
 RealV7AtlasMeta.Atlases = table.freeze(Atlases)
 
 local FALLTHROUGH: { [string]: { string } } = {
-	avatars = { "avatars", "avatars_2" },
+	avatars = { "avatars", "avatars_2", "supplement" },
 	furni = { "furni", "furni_2", "furni_3" },
 	ui_chrome = { "ui_chrome", "cat_pages" },
 }

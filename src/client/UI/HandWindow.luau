@@ -26,6 +26,7 @@ local ClassicTheme = require(script.Parent.ClassicTheme)
 local RealV7SpriteCache = require(script.Parent.Parent.Render.RealV7SpriteCache)
 
 export type HandCallbacks = {
+	onRequestPage: (page: number) -> (),
 	onStartPlace: (itemId: string, defId: string) -> (),
 	onOpenCatalog: (() -> ())?,
 	onVisibilityChanged: ((isOpen: boolean) -> ())?,
@@ -33,7 +34,7 @@ export type HandCallbacks = {
 
 export type HandWindowInstance = {
 	root: Frame,
-	setItems: (self: HandWindowInstance, items: { any }) -> (),
+	setItems: (self: HandWindowInstance, items: { any }, page: number, pages: number) -> (),
 	toggle: (self: HandWindowInstance) -> (),
 	show: (self: HandWindowInstance) -> (),
 	hide: (self: HandWindowInstance) -> (),
@@ -72,6 +73,7 @@ type HandState = {
 	_callbacks: HandCallbacks,
 	_items: { any },
 	_page: number,
+	_pages: number,
 	_slots: { SlotWidget },
 	_animMode: AnimMode,
 	_animProgress: number,
@@ -83,7 +85,7 @@ HandWindow.__index = HandWindow
 
 local HAND_W = 297
 local HAND_H = 178
-local SLOTS_PER_PAGE = 9
+local SLOTS_PER_PAGE = require(Shared.Config.Constants).HAND_PAGE_SIZE
 local ANIM_DURATION = 0.28 -- Crisp ~9-frame Shockwave pop-out/retract duration
 local BASE_Z = 920000
 
@@ -234,7 +236,7 @@ local function applyAnimFrame(self: HandState)
 end
 
 local function refreshPaginationButtons(self: HandState)
-	local totalPages = math.max(1, math.ceil(#self._items / SLOTS_PER_PAGE))
+	local totalPages = self._pages
 	local canPrev = (self._page > 1)
 	local canNext = (self._page < totalPages)
 
@@ -247,18 +249,9 @@ local function refreshPaginationButtons(self: HandState)
 end
 
 local function refreshGrid(self: HandState)
-	local totalPages = math.max(1, math.ceil(#self._items / SLOTS_PER_PAGE))
-	if self._page > totalPages then
-		self._page = totalPages
-	end
-	if self._page < 1 then
-		self._page = 1
-	end
-
-	local startIdx = (self._page - 1) * SLOTS_PER_PAGE + 1
 	for i = 1, SLOTS_PER_PAGE do
 		local slot = self._slots[i]
-		local item = self._items[startIdx + i - 1]
+		local item = self._items[i]
 		if item ~= nil then
 			local def = FurniCatalog.get(item.defId)
 			slot.itemId = item.itemId
@@ -485,6 +478,7 @@ function HandWindow.new(parent: GuiObject, callbacks: HandCallbacks): HandWindow
 		_callbacks = callbacks,
 		_items = {},
 		_page = 1,
+		_pages = 1,
 		_slots = slots,
 		_animMode = "closed",
 		_animProgress = 0,
@@ -526,16 +520,14 @@ function HandWindow.new(parent: GuiObject, callbacks: HandCallbacks): HandWindow
 
 	prevBtn.MouseButton1Click:Connect(function()
 		if self._page > 1 then
-			self._page -= 1
-			refreshGrid(self)
+			callbacks.onRequestPage(self._page - 1)
 		end
 	end)
 
 	nextBtn.MouseButton1Click:Connect(function()
-		local totalPages = math.max(1, math.ceil(#self._items / SLOTS_PER_PAGE))
+		local totalPages = self._pages
 		if self._page < totalPages then
-			self._page += 1
-			refreshGrid(self)
+			callbacks.onRequestPage(self._page + 1)
 		end
 	end)
 
@@ -549,7 +541,8 @@ function HandWindow.new(parent: GuiObject, callbacks: HandCallbacks): HandWindow
 	return (self :: any) :: HandWindowInstance
 end
 
-function HandWindow.setItems(self: HandState, items: { any })
+function HandWindow.setItems(self: HandState, items: { any }, page: number, pages: number)
+	self._page, self._pages = page, pages
 	self._items = items
 	refreshGrid(self)
 end
@@ -560,6 +553,7 @@ function HandWindow.show(self: HandState)
 	end
 	self.root.Visible = true
 	self._animMode = "opening"
+	self._callbacks.onRequestPage(1)
 	applyAnimFrame(self)
 	if self._callbacks.onVisibilityChanged ~= nil then
 		self._callbacks.onVisibilityChanged(true)
