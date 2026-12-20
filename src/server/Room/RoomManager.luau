@@ -64,6 +64,7 @@ type PlayerSession = {
 	badgeVisible: boolean,
 	ownedBadges: { string },
 	inventory: { HandItem },
+	retiredItems: { HandItem },
 	handPage: number,
 	tradeId: string?,
 	ownedRoomIds: { string },
@@ -243,12 +244,16 @@ local function persistRoomConfig(self: RoomManagerState, room: RoomState.RoomSta
 		return false
 	end
 	local permSnap = room.permissions:exportState()
+	local savedFurni = self._configStore:serializeFurniMap(room:getAllFurniMap())
+	for _, record in room.retiredFurni do
+		table.insert(savedFurni, record)
+	end
 	return self._configStore:saveRoom({
 		schemaVersion = 2,
 		roomId = room.roomId,
 		wallId = room.wallId,
 		floorId = room.floorId,
-		furni = self._configStore:serializeFurniMap(room:getAllFurniMap()),
+		furni = savedFurni,
 		meta = {
 			name = room.name,
 			description = room.description,
@@ -311,6 +316,10 @@ local function savePlayerProfile(self: RoomManagerState, session: PlayerSession,
 	local invCopy: { Migrations.SavedInventoryItem } = table.create(#session.inventory) :: any
 	for i, item in session.inventory do
 		invCopy[i] = { itemId = item.itemId, defId = item.defId, dedication = item.dedication }
+	end
+	-- Retain unsupported items outside the active Hand and trade inventory.
+	for _, item in session.retiredItems do
+		table.insert(invCopy, item)
 	end
 	local profile: Migrations.PlayerProfileData = {
 		schemaVersion = Migrations.PLAYER_SCHEMA_VERSION,
@@ -1051,6 +1060,7 @@ function RoomManager.onPlayerAdded(
 	local badgeVisible = true
 	local playerBadges = owned
 	local playerHand: { HandItem } = {}
+	local retiredItems: { HandItem } = {}
 	local ownedRooms: { string } = {}
 	local credits = EconomyService.STARTING_CREDITS
 	local lastDaily = 0
@@ -1073,7 +1083,8 @@ function RoomManager.onPlayerAdded(
 		savedIncoming = profile.incomingFriendRequests
 		for _, it in profile.inventory do
 			bumpItemSeqFromId(self, it.itemId)
-			table.insert(playerHand, { itemId = it.itemId, defId = it.defId, dedication = it.dedication })
+			local active = self._deps.FurniCatalog.get(it.defId) or self._deps.RoomStyles.getHandStyleDisplayInfo(it.defId)
+			table.insert(if active then playerHand else retiredItems, { itemId = it.itemId, defId = it.defId, dedication = it.dedication })
 		end
 	end
 
@@ -1097,6 +1108,7 @@ function RoomManager.onPlayerAdded(
 		badgeVisible = badgeVisible,
 		ownedBadges = playerBadges,
 		inventory = playerHand,
+		retiredItems = retiredItems,
 		handPage = 1,
 		tradeId = nil,
 		ownedRoomIds = ownedRooms,
@@ -2443,6 +2455,13 @@ local function deleteGuestRoom(self: RoomManagerState, session: PlayerSession, r
 		return false, "Only your own saved Guest Rooms can be deleted."
 	end
 	local returned: { HandItem } = {}
+	local archived: { HandItem } = {}
+	for _, item in room.retiredFurni do
+		if item.ownerUserId and item.ownerUserId ~= 0 and item.ownerUserId ~= session.userId then
+			return false, "This room contains retired furniture owned by another Habbo."
+		end
+		table.insert(archived, {itemId = item.itemId, defId = item.defId, dedication = item.dedication})
+	end
 	for _, item in room:getAllFurniMap() do
 		if item.ownerUserId ~= session.userId and item.ownerUserId ~= 0 then
 			return false, "Return other Habbos' furniture before deleting the room."
@@ -2459,7 +2478,9 @@ local function deleteGuestRoom(self: RoomManagerState, session: PlayerSession, r
 	table.remove(self._roomOrder, index)
 	table.remove(session.ownedRoomIds, owned)
 	for _, item in returned do table.insert(session.inventory, item) end
+	for _, item in archived do table.insert(session.retiredItems, item) end
 	if not savePlayerProfile(self, session, nowSec) then
+		for _ = 1, #archived do table.remove(session.retiredItems) end
 		for _, item in returned do
 			local i = table.find(session.inventory, item)
 			if i then table.remove(session.inventory, i) end

@@ -1,7 +1,7 @@
 --!strict
 --[[
 	FurniCatalog.luau
-	Structured 2005-2006 classic Habbo Hotel furniture definitions (Plasto, Mode, Area, Iced, Deco & Rugs).
+	Private-room furniture. See tools/v7_floor_classes.csv and tools/build_v7_floor.py.
 	Defines exact grid footprints (width x length), stack heights, sit/lay/walk/stack flags,
 	interactive states, allowed isometric rotations, and pixel-exact visual descriptors.
 ]]
@@ -9,11 +9,13 @@
 export type FurniShape = "chair" | "sofa" | "table" | "rug" | "lamp" | "divider" | "bed" | "plant" | "gate" | "tv" | "dice" | "fireplace" | "dispenser" | "trophy"
 export type InteractionType = "none" | "toggle" | "gate" | "dice" | "dispenser" | "roller" | "teleport"
 
+type Category = "Plasto" | "Mode" | "Area" | "Iced" | "Lodge" | "Candy" | "Habbo Club" | "Rares" | "Bathroom" | "Rugs" | "Plants" | "Deco" | "Trophies" | "Sports" | "Rollers" | "Pura" | "Love" | "Teleports"
+
 export type FurniDef = {
 	read defId: string,
 	read name: string,
 	read description: string,
-	read category: "Plasto" | "Mode" | "Area" | "Iced" | "Lodge" | "Candy" | "Habbo Club" | "Rares" | "Bathroom" | "Asian" | "Rugs" | "Plants" | "Deco" | "Trophies" | "Sports" | "Rollers" | "Pura" | "Love" | "Teleports",
+	read category: Category,
 	read priceCredits: number,
 	read width: number, -- X footprint at dir=0/4
 	read length: number, -- Y footprint at dir=0/4
@@ -2328,99 +2330,11 @@ local Definitions: { [string]: FurniDef } = {
 		secondaryRGB = table.freeze({ 118, 118, 118 }),
 		accentRGB = table.freeze({ 222, 222, 222 }),
 	}),
-	asian_sofa = makeDef({
-		defId = "asian_sofa",
-		name = "Chinese Sofa",
-		description = "Ornate crimson-and-gold lacquer Oriental sofa.",
-		category = "Asian",
-		priceCredits = 9,
-		width = 2,
-		length = 1,
-		stackHeight = 1,
-		canSit = true,
-		canLay = false,
-		canWalk = false,
-		canStack = false,
-		isRug = false,
-		allowedDirs = DIRS_TWO,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "sofa",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	asian_chair = makeDef({
-		defId = "asian_chair",
-		name = "Chinese Chair",
-		description = "Carved red lacquer Oriental dining chair.",
-		category = "Asian",
-		priceCredits = 4,
-		width = 1,
-		length = 1,
-		stackHeight = 1,
-		canSit = true,
-		canLay = false,
-		canWalk = false,
-		canStack = false,
-		isRug = false,
-		allowedDirs = DIRS_ALL,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "chair",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	asian_lamp = makeDef({
-		defId = "asian_lamp",
-		name = "Chinese Lantern",
-		description = "Glowing red silk lantern — click Use to light!",
-		category = "Asian",
-		priceCredits = 4,
-		width = 1,
-		length = 1,
-		stackHeight = 1,
-		canSit = false,
-		canLay = false,
-		canWalk = false,
-		canStack = false,
-		isRug = false,
-		allowedDirs = DIRS_ONE,
-		stateCount = 2,
-		interactionType = "toggle",
-		shape = "lamp",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	asian_shelf = makeDef({
-		defId = "asian_shelf",
-		name = "Chinese Shelf",
-		description = "Tall red-lacquer curio cabinet with porcelain.",
-		category = "Asian",
-		priceCredits = 6,
-		width = 2,
-		length = 1,
-		stackHeight = 1.9,
-		canSit = false,
-		canLay = false,
-		canWalk = false,
-		canStack = false,
-		isRug = false,
-		allowedDirs = DIRS_TWO,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "divider",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
 	oriental_screen = makeDef({
 		defId = "oriental_screen",
 		name = "Oriental Screen",
 		description = "Hand-painted wooden folding room screen.",
-		category = "Asian",
+		category = "Deco",
 		priceCredits = 7,
 		width = 2,
 		length = 1,
@@ -2532,28 +2446,6 @@ local Definitions: { [string]: FurniDef } = {
 		description = "Classic 2x2 forest-green standard room carpet.",
 		category = "Rugs",
 		priceCredits = 4,
-		width = 2,
-		length = 2,
-		stackHeight = 0.05,
-		canSit = false,
-		canLay = false,
-		canWalk = true,
-		canStack = true,
-		isRug = true,
-		allowedDirs = DIRS_ONE,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "rug",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	snow_rug = makeDef({
-		defId = "snow_rug",
-		name = "Snow Patch",
-		description = "Rare sparkling 2x2 winter snow floor patch!",
-		category = "Rugs",
-		priceCredits = 15,
 		width = 2,
 		length = 2,
 		stackHeight = 0.05,
@@ -3827,72 +3719,6 @@ local Definitions: { [string]: FurniDef } = {
 		secondaryRGB = table.freeze({ 118, 118, 118 }),
 		accentRGB = table.freeze({ 222, 222, 222 }),
 	}),
-	sport_track = makeDef({
-		defId = "sport_track",
-		name = "Running Track",
-		description = "2x2 red athletics running track floor lane.",
-		category = "Sports",
-		priceCredits = 4,
-		width = 2,
-		length = 2,
-		stackHeight = 0.05,
-		canSit = false,
-		canLay = false,
-		canWalk = true,
-		canStack = true,
-		isRug = true,
-		allowedDirs = DIRS_TWO,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "rug",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	sport_corner = makeDef({
-		defId = "sport_corner",
-		name = "Track Corner",
-		description = "2x2 curved athletics running track corner.",
-		category = "Sports",
-		priceCredits = 4,
-		width = 2,
-		length = 2,
-		stackHeight = 0.05,
-		canSit = false,
-		canLay = false,
-		canWalk = true,
-		canStack = true,
-		isRug = true,
-		allowedDirs = DIRS_TWO,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "rug",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	sport_finish = makeDef({
-		defId = "sport_finish",
-		name = "Finish Line",
-		description = "2x2 checkered athletics race finish line!",
-		category = "Sports",
-		priceCredits = 4,
-		width = 2,
-		length = 2,
-		stackHeight = 0.05,
-		canSit = false,
-		canLay = false,
-		canWalk = true,
-		canStack = true,
-		isRug = true,
-		allowedDirs = DIRS_TWO,
-		stateCount = 1,
-		interactionType = "none",
-		shape = "rug",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
 	sport_court = makeDef({
 		defId = "sport_court",
 		name = "Basketball Court",
@@ -3933,28 +3759,6 @@ local Definitions: { [string]: FurniDef } = {
 		stateCount = 1,
 		interactionType = "none",
 		shape = "sofa",
-		primaryRGB = table.freeze({ 168, 168, 168 }),
-		secondaryRGB = table.freeze({ 118, 118, 118 }),
-		accentRGB = table.freeze({ 222, 222, 222 }),
-	}),
-	football_lamp = makeDef({
-		defId = "football_lamp",
-		name = "Football Lamp",
-		description = "Glowing classic soccer-ball table lamp!",
-		category = "Sports",
-		priceCredits = 4,
-		width = 1,
-		length = 1,
-		stackHeight = 0.9,
-		canSit = false,
-		canLay = false,
-		canWalk = false,
-		canStack = false,
-		isRug = false,
-		allowedDirs = DIRS_ONE,
-		stateCount = 2,
-		interactionType = "toggle",
-		shape = "lamp",
 		primaryRGB = table.freeze({ 168, 168, 168 }),
 		secondaryRGB = table.freeze({ 118, 118, 118 }),
 		accentRGB = table.freeze({ 222, 222, 222 }),
@@ -4227,9 +4031,7 @@ local Definitions: { [string]: FurniDef } = {
 
 -- =========================================================================
 -- AUTHENTIC HABBO SHOCKWAVE INK-41 COLOR & METAL VARIANTS
--- Every variant maps to an exact native 1:1 Shockwave spriteId + Ink-41 tintRGB
--- so Plasto (6 shapes x 12 colors), Trophies (8 models x 3 metals), Rollers (8 colors),
--- Pura Lamps, Iced Colors, Rugs/Doormats & Classic Rare Recolors are 100% playable!
+-- The Plasto and engraved trophy builders share exported base sprites.
 -- =========================================================================
 local variantOrderedIds: { string } = {}
 
@@ -4329,41 +4131,23 @@ for _, tm in ipairs(TROPHY_EXTRA_MODELS) do
 	addColorVariant(tm.base, tm.base .. "_bronze", "Bronze " .. tm.title, "Engraved bronze " .. string.lower(tm.title) .. ".", { 222, 152, 98 }, 10)
 end
 
--- 3. ROLLERS: Complete classic Habbo Roller rainbow (all functional interactionType = "roller"!)
-addColorVariant("roller_red", "roller_pink", "Pink Roller", "Keep Habbo rooms moving in bright pink!", { 255, 174, 228 })
-addColorVariant("roller_blue", "roller_navy", "Navy Roller", "Classic deep navy Habbo roller.", { 126, 148, 216 })
-addColorVariant("roller_blue", "roller_aqua", "Aqua Roller", "Crisp aqua-blue Habbo roller.", { 132, 248, 255 })
-addColorVariant("roller_green", "roller_gold", "Gold HC Roller", "Exclusive golden Habbo Club roller.", { 255, 226, 118 }, 12)
-
--- 4. PURA: Classic colored Pura Lamps & Pura Minibar!
-addColorVariant("classic_lamp", "pura_lamp_blue", "Blue Pura Lamp", "Cool blue glowing Pura table lamp.", { 142, 198, 255 })
-addColorVariant("classic_lamp", "pura_lamp_pink", "Pink Pura Lamp", "Soft rose-pink glowing Pura table lamp.", { 255, 168, 212 })
-addColorVariant("classic_lamp", "pura_lamp_yellow", "Yellow Pura Lamp", "Warm sunny-yellow glowing Pura table lamp.", { 255, 238, 128 })
-addColorVariant("classic_lamp", "pura_lamp_green", "Green Pura Lamp", "Fresh mint-green glowing Pura table lamp.", { 154, 242, 164 })
-addColorVariant("mode_minibar", "pura_minibar", "Pura Minibar", "Crisp white Pura minibar serving chilled drinks.", { 244, 248, 252 }, 6, "Pura")
-
--- 5. ICED: Iconic Habbo Iced Pink & Aqua color editions!
-addColorVariant("iced_sofa", "iced_sofa_pink", "Pink Iced Sofa", "Soft pink cushioned Iced sofa.", { 255, 196, 224 })
-addColorVariant("iced_sofa", "iced_sofa_aqua", "Aqua Iced Sofa", "Frosty aqua cushioned Iced sofa.", { 176, 238, 248 })
-addColorVariant("iced_armchair", "iced_armchair_pink", "Pink Iced Armchair", "Soft pink cushioned Iced armchair.", { 255, 196, 224 })
-addColorVariant("iced_armchair", "iced_armchair_aqua", "Aqua Iced Armchair", "Frosty aqua cushioned Iced armchair.", { 176, 238, 248 })
-addColorVariant("iced_bar_desk", "iced_bar_desk_pink", "Pink Iced Bar Desk", "Glossy pink Iced bar counter.", { 255, 196, 224 })
-addColorVariant("iced_bar_desk", "iced_bar_desk_aqua", "Aqua Iced Bar Desk", "Frosty aqua Iced bar counter.", { 176, 238, 248 })
-
--- 6. RUGS & DOORMATS: Classic Habbo doormat & fluffy rug colors!
-addColorVariant("doormat_green", "doormat_red", "Red Doormat", "Classic crimson Habbo welcome doormat.", { 248, 138, 138 })
-addColorVariant("doormat_green", "doormat_blue", "Blue Doormat", "Classic cobalt-blue Habbo welcome doormat.", { 146, 188, 255 })
-addColorVariant("doormat_green", "doormat_yellow", "Yellow Doormat", "Bright sunny Habbo welcome doormat.", { 255, 238, 124 })
-addColorVariant("fluffy_rug", "rug_purple", "Purple Fluffy Rug", "Plush royal-purple fluffy floor rug.", { 202, 152, 248 })
-addColorVariant("fluffy_rug", "rug_yellow", "Yellow Fluffy Rug", "Soft golden-yellow fluffy floor rug.", { 255, 234, 126 })
-
--- 7. RARES: Iconic classic Habbo Rare color collectibles!
-addColorVariant("pillow_white", "pillow_gold", "Golden Silk Pillow", "Ultra-rare shimmering gold silk floor pillow.", { 252, 214, 96 })
-addColorVariant("pillow_white", "pillow_turquoise", "Turquoise Silk Pillow", "Rare shimmering turquoise silk floor pillow.", { 112, 236, 228 })
-addColorVariant("parasol_yellow", "parasol_violet", "Violet Parasol", "Rare classic violet Habbo beach parasol.", { 216, 154, 255 })
-addColorVariant("fan_red", "fan_pink", "Pink Habbo Fan", "Rare pastel-pink spinning Habbo fan.", { 255, 174, 226 })
-addColorVariant("amber_lamp", "amber_lamp_blue", "Blue Amber Lamp", "Rare sapphire-blue glowing Habbo Amber Lamp.", { 128, 204, 255 })
-addColorVariant("dragon_lamp", "dragon_lamp_gold", "Gold Dragon Lamp", "Ultra-rare gilded fire-breathing Dragon Lamp.", { 255, 224, 108 }, 35)
+-- Exported floor objects without legacy catalog ids.
+local extraIds: { string } = {}
+local neutral = table.freeze({255, 255, 255})
+for _, item in require("./V7FloorObjects") do
+	local isBed = item.shape == "bed"
+	local isTable = item.shape == "table"
+	Definitions[item.id] = makeDef({
+		defId = item.id, name = item.name, description = item.name,
+		category = item.category :: Category, priceCredits = item.price,
+		width = item.width, length = item.length, allowedDirs = item.dirs,
+		stackHeight = if isBed or isTable then 1 else 0.5,
+		canLay = isBed, canWalk = false, canSit = false, isRug = false,
+		canStack = isTable, stateCount = 1, interactionType = "none",
+		shape = item.shape :: FurniShape, primaryRGB = neutral, secondaryRGB = neutral, accentRGB = neutral,
+	})
+	table.insert(extraIds, item.id)
+end
 
 local FurniCatalog = {}
 FurniCatalog.Definitions = table.freeze(Definitions)
@@ -4379,7 +4163,6 @@ FurniCatalog.Categories = table.freeze({
 	"Pura",
 	"Love",
 	"Bathroom",
-	"Asian",
 	"Rugs",
 	"Plants",
 	"Deco",
@@ -4491,17 +4274,12 @@ local baseOrderedIds: { string } = {
 	"bath_tile_pink",
 	"bath_tile_yellow",
 	"rubber_duck",
-	"asian_sofa",
-	"asian_chair",
-	"asian_lamp",
-	"asian_shelf",
 	"oriental_screen",
 	"lodge_rug",
 	"polar_rug",
 	"fluffy_rug",
 	"rug_blue",
 	"rug_green",
-	"snow_rug",
 	"daffodil_rug",
 	"doormat_green",
 	"pineapple_plant",
@@ -4559,12 +4337,8 @@ local baseOrderedIds: { string } = {
 	"trophy_habbo",
 	"trophy_duo",
 	"trophy_football",
-	"sport_track",
-	"sport_corner",
-	"sport_finish",
 	"sport_court",
 	"stadium_bench",
-	"football_lamp",
 	"hockey_light",
 	"hockey_scoreboard",
 	"roller_blue",
@@ -4578,6 +4352,9 @@ local baseOrderedIds: { string } = {
 	"scifi_port",
 	"scifi_rocket",
 }
+for _, id in extraIds do
+	table.insert(baseOrderedIds, id)
+end
 for _, vid in ipairs(variantOrderedIds) do
 	table.insert(baseOrderedIds, vid)
 end

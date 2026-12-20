@@ -159,6 +159,7 @@ type RoomStateInternal = {
 	avatars: { [number]: ServerAvatar },
 	occupantCount: number,
 	placedFurni: { [string]: PlacedFurni },
+	retiredFurni: { any },
 	furniCount: number,
 	permissions: RoomPermissions.RoomPermissionsInstance,
 	_nextRollerTickAt: number,
@@ -189,6 +190,7 @@ export type RoomStateInstance = {
 	heightmap: any,
 	occupancy: any,
 	occupantCount: number,
+	retiredFurni: { any },
 	furniCount: number,
 	permissions: RoomPermissions.RoomPermissionsInstance,
 	canModifyRoom: (self: RoomStateInstance, userId: number) -> boolean,
@@ -291,6 +293,7 @@ function RoomState.new(
 		avatars = {},
 		occupantCount = 0,
 		placedFurni = {},
+		retiredFurni = {},
 		furniCount = 0,
 		permissions = RoomPermissions.new(config.ownerUserId, config.roomType),
 		_nextRollerTickAt = 0,
@@ -1592,6 +1595,7 @@ function RoomState.loadSavedLayout(
 	end
 	table.clear(self.placedFurni)
 	self.furniCount = 0
+	table.clear(self.retiredFurni)
 	for _, rec in furniList do
 		if self._deps.FurniCatalog.get(rec.defId) ~= nil then
 			self.placedFurni[rec.itemId] = {
@@ -1607,6 +1611,8 @@ function RoomState.loadSavedLayout(
 				state = rec.state or 0,
 			}
 			self.furniCount += 1
+		else
+			table.insert(self.retiredFurni, rec)
 		end
 	end
 	self.occupancy:rebuildFurniture(self.placedFurni)

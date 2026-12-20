@@ -820,16 +820,19 @@ end)
 -- 12. Milestone 3: Furniture Catalog & Classic Room Styles
 -- =========================================================================
 t:suite("FurniCatalog & RoomStyles (M3)", function()
-	t:test("catalog defines all 282 official Habbo items across 19 lines and valid rotation helpers", function()
-		t:assertEqual(#FurniCatalog.Categories, 19, "19 official 2005-2007 Habbo furniture lines")
+	t:test("catalog defines v7 floor objects across 18 lines and valid rotation helpers", function()
+		t:assertEqual(#FurniCatalog.Categories, 18, "18 v7 Habbo furniture lines")
 		local total = 0
 		for _, cat in FurniCatalog.Categories do
 			local list = FurniCatalog.getByCategory(cat)
 			t:assertTrue(#list >= 4, "each line has items: " .. cat)
 			total += #list
 		end
-		t:assertEqual(total, #FurniCatalog.OrderedIds, "all OrderedIds belong to one of the 19 canonical categories")
-		t:assertTrue(total >= 270, "at least 270 official 2005-2007 Habbo furni items & color variants defined")
+		t:assertEqual(total, #FurniCatalog.OrderedIds, "all OrderedIds belong to one of the 18 categories")
+		t:assertEqual(total, 301, "179 legacy sprites, 54 restored objects and 68 builder variants")
+		for _, id in {"asian_chair","asian_sofa","asian_lamp","asian_shelf","sport_track","sport_finish","sport_corner","football_lamp","snow_rug","roller_gold","iced_sofa_pink"} do
+			t:assertTrue(FurniCatalog.get(id) == nil, id)
+		end
 		t:assertEqual(#FurniCatalog.StarterHandItems, 10, "10 starter Hand items")
 
 		for _, defId in FurniCatalog.StarterHandItems do
@@ -890,6 +893,28 @@ end)
 -- 13. Milestone 3: Multi-Tile Placement, Stacking & Bounds Validation
 -- =========================================================================
 t:suite("FurniPlacement (M3)", function()
+	t:test("every catalog item has a legal placement in each v7 private layout at every supported rotation", function()
+		for _, modelId in RoomModels.KioskModelIds do
+			local model = assert(RoomModels.get(modelId))
+			local hm = HeightmapParser.parse(model.heightmap)
+			for id, def in FurniCatalog.Definitions do
+				for _, dir in def.allowedDirs do
+					local fits = false
+					for y = 0, hm.height - 1 do
+						for x = 0, hm.width - 1 do
+							if FurniPlacement.validatePlacement(hm, {}, nil, def, x, y, dir, model.doorX, model.doorY) then
+								fits = true
+								break
+							end
+						end
+						if fits then break end
+					end
+					t:assertTrue(fits, modelId .. ": " .. id .. " dir " .. dir)
+				end
+			end
+		end
+	end)
+
 	t:test("multi-tile footprints rotate correctly and block doorways, void, stairs & avatars", function()
 		local modelG = RoomModels.get("model_g")
 		assert(modelG ~= nil)
@@ -1025,6 +1050,60 @@ t:suite("Server Room Building & Persistence (M3)", function()
 			PacketSchemas = PacketSchemas,
 		}
 	end
+
+	t:test("private rooms reload restored objects and keep retired objects out of occupancy", function()
+		local m = assert(RoomModels.get("model_a"))
+		local room = RoomState.new(makeDeps(), {
+			roomId = "v7_test", name = "Test", description = "", ownerUserId = 1, ownerName = "Owner",
+			roomType = "private", modelId = m.id, doorX = m.doorX, doorY = m.doorY, doorDir = m.doorDir,
+			doorZ = m.doorZ, floorId = m.defaultFloorId, wallId = m.defaultWallId, heightmapRaw = m.heightmap, maxUsers = 25,
+		}, {})
+		local old = {itemId = "legacy", defId = "asian_sofa", x = 6, y = 5, z = 0, dir = 0}
+		room:loadSavedLayout(m.defaultWallId, m.defaultFloorId, {old})
+		t:assertNil(room:getFurni("legacy"))
+		t:assertEqual(#room.retiredFurni, 1)
+		t:assertTrue(not room:placeFurni("bad", "asian_sofa", 1, "Owner", 6, 5, 0))
+		local ok, placed = room:placeFurni("new", "smooth_table_polyfon", 1, "Owner", 6, 5, 0)
+		assert(ok and placed)
+		local stacked, lamp = room:placeFurni("light", "rcandle", 1, "Owner", 7, 6, 0)
+		assert(stacked and lamp)
+		room:loadSavedLayout(m.defaultWallId, m.defaultFloorId, {old, lamp, placed})
+		t:assertNear(assert(room:getFurni("light")).z, 1, 0.001)
+		t:assertTrue(room:moveFurni(1, "new", 4, 5, 0))
+		t:assertNear(assert(room:getFurni("light")).z, 0, 0.001)
+	end)
+
+	t:test("retired inventory survives saves without appearing in the Hand or being purchasable", function()
+		local mem: {[string]: any} = {}
+		local hooks = {profileBackend = {
+			getAsync = function(k: string) return true, mem[k] end,
+			setAsync = function(k: string, data: any) mem[k] = data return true end,
+			updateAsync = function(k: string, fn: any)
+				mem[k] = fn(mem[k])
+				return true, mem[k]
+			end,
+		}}
+		local transport = {sendToUser = function() end, broadcastToUsers = function() end}
+		local first = RoomManager.new(makeDeps(), transport, hooks)
+		first:onPlayerAdded(42, "Owner", true)
+		first:onPlayerRemoving(42)
+		mem.Player_42.inventory = {
+			{itemId="legacy_1", defId="sport_track"},
+			{itemId="style_2", defId="wall_208"},
+			{itemId="tree_3", defId="tree1"},
+		}
+		local second = RoomManager.new(makeDeps(), transport, hooks)
+		second:onPlayerAdded(42, "Owner", true)
+		local hand = second:getPlayerInventory(42)
+		t:assertEqual(#hand, 2)
+		t:assertEqual(hand[1].defId, "wall_208")
+		t:assertEqual(hand[2].defId, "tree1")
+		t:assertTrue(not second:handleCatalogAcquireRequest(42, "sport_track", 1))
+		t:assertTrue(second:handleCatalogAcquireRequest(42, "rcandle", 3))
+		second:onPlayerRemoving(42)
+		t:assertEqual(#mem.Player_42.inventory, 4)
+		t:assertEqual(mem.Player_42.inventory[4].itemId, "legacy_1")
+	end)
 
 	t:test("Hand strips follow server inventory changes and trade shelves keep all items", function()
 		local messages: {[string]: any} = {}
@@ -2066,7 +2145,7 @@ end)
 --     Drink Dispensers, NPC Bots, Real Pixel Badges & Extensible Hooks
 -- =========================================================================
 t:suite("22. Milestone 5 Historical Fidelity & Content", function()
-	t:test("All 188 official 2005-2007 furni items, 188 small icons, 18 Catalogue headlines & 8 pixel badges have real V7/V9 atlas sprites", function()
+	t:test("All v7 furniture and Hand icons, 18 Catalogue headlines & 8 pixel badges have real V7/V9 atlas sprites", function()
 		local AtlasMeta = require("../src/shared/Assets/RealV7AtlasMeta")
 		local uiRects = AtlasMeta.Atlases.ui_chrome
 
@@ -3058,7 +3137,9 @@ t:suite("Room Furniture Alignment, Heights & Atlas Parity", function()
 		local PackFurni3 = require("../src/shared/Assets/RealV7Pack_Furni3")
 		local PackFurniSmall = require("../src/shared/Assets/RealV7Pack_FurniSmall")
 		local PackCatPages = require("../src/shared/Assets/RealV7Pack_CatPages")
+		local extraPack = require("../src/shared/Assets/V7FloorSprites")
 		local furniPacks = {
+			{ rects = RealV7AtlasMeta.Atlases.floor_objects, pack = extraPack },
 			{ rects = RealV7AtlasMeta.Atlases.furni, pack = PackFurni },
 			{ rects = RealV7AtlasMeta.Atlases.furni_2, pack = PackFurni2 },
 			{ rects = RealV7AtlasMeta.Atlases.furni_3, pack = PackFurni3 },
@@ -3085,11 +3166,12 @@ t:suite("Room Furniture Alignment, Heights & Atlas Parity", function()
 					end
 				end
 				-- Verify official small Hand icon lies strictly inside furni_small pack bounds
-				local sRect = RealV7AtlasMeta.Atlases.furni_small[spriteBase .. "_small"]
+				local sRect = RealV7AtlasMeta.getRect("furni_small", spriteBase .. "_small")
+				local iconPack = if extraPack.rects[spriteBase .. "_small"] then extraPack else PackFurniSmall
 				t:assertNotNil(sRect, "small Hand icon exists for " .. def.defId)
 				if sRect ~= nil then
-					t:assertTrue(sRect.x >= 0 and sRect.x + sRect.w <= PackFurniSmall.width, "small X in bounds: " .. def.defId)
-					t:assertTrue(sRect.y >= 0 and sRect.y + sRect.h <= PackFurniSmall.height, "small Y in bounds: " .. def.defId)
+					t:assertTrue(sRect.x >= 0 and sRect.x + sRect.w <= iconPack.width, "small X in bounds: " .. def.defId)
+					t:assertTrue(sRect.y >= 0 and sRect.y + sRect.h <= iconPack.height, "small Y in bounds: " .. def.defId)
 				end
 			end
 		end
@@ -3391,13 +3473,13 @@ t:suite("Pixel-Perfect Habbo Rooms, Complete Furni Colors, Rollers & Teleporters
 		end
 	end)
 
-	t:test("Complete Plasto (6x12=72), Trophies (8x3=24), Rollers (8), Teleports & exact sprite-direction parity", function()
+	t:test("Complete Plasto (6x12=72), Trophies (8x3=24), Rollers (4), Teleports & exact sprite-direction parity", function()
 		t:assertEqual(#FurniCatalog.getByCategory("Plasto"), 72, "Plasto has all 6 shapes x 12 colors = 72 items")
 		t:assertEqual(#FurniCatalog.getByCategory("Trophies"), 24, "Trophies has all 8 models x 3 metals = 24 items")
-		t:assertEqual(#FurniCatalog.getByCategory("Rollers"), 8, "Rollers has all 8 classic colors cleanly separated from Teleports")
+		t:assertEqual(#FurniCatalog.getByCategory("Rollers"), 4, "Rollers has all 4 classic colors cleanly separated from Teleports")
 		t:assertEqual(#FurniCatalog.getByCategory("Teleports"), 6, "Teleports has all 6 classic teleporter/sci-fi items")
-		t:assertEqual(#FurniCatalog.getByCategory("Love"), 7, "Love has all 7 classic Valentine/Love items")
-		t:assertEqual(#FurniCatalog.getByCategory("Pura"), 9, "Pura has all 9 classic Pura items including colored lamps")
+		t:assertEqual(#FurniCatalog.getByCategory("Love"), 8, "Love has all 8 classic Valentine/Love items")
+		t:assertEqual(#FurniCatalog.getByCategory("Pura"), 10, "Pura includes exported beds and minibar")
 
 		-- Verify mode_hatch & red_tv directions match their exact atlas sprites
 		local hatch = FurniCatalog.get("mode_hatch")
@@ -3409,7 +3491,7 @@ t:suite("Pixel-Perfect Habbo Rooms, Complete Furni Colors, Rollers & Teleporters
 		t:assertEqual(tv.allowedDirs[1], 2, "red_tv dir 2")
 		t:assertEqual(tv.allowedDirs[2], 4, "red_tv dir 4")
 
-		-- Verify all 8 Rollers have interactionType = "roller"
+		-- Verify all 4 Rollers have interactionType = "roller"
 		for _, rDef in ipairs(FurniCatalog.getByCategory("Rollers")) do
 			t:assertEqual(rDef.interactionType, "roller", rDef.defId .. " has roller interaction")
 		end
@@ -3457,11 +3539,11 @@ t:suite("Pixel-Perfect Habbo Rooms, Complete Furni Colors, Rollers & Teleporters
 
 		-- Place roller at (6, 5) facing +X (dir = 2) and another roller at (7, 5) facing +X
 		local ok1 = room:placeFurni("r1", "roller_blue", 1, "Owner", 6, 5, 2)
-		local ok2 = room:placeFurni("r2", "roller_pink", 1, "Owner", 7, 5, 2)
+		local ok2 = room:placeFurni("r2", "roller_red", 1, "Owner", 7, 5, 2)
 		t:assertTrue(ok1 and ok2, "placed two rollers cleanly")
 
 		-- Place a lamp stacked on top of roller r2 at (7, 5) -> should slide to (8, 5)!
-		local okLamp = room:placeFurni("lamp1", "pura_lamp_blue", 1, "Owner", 7, 5, 0)
+		local okLamp = room:placeFurni("lamp1", "classic_lamp", 1, "Owner", 7, 5, 0)
 		t:assertTrue(okLamp, "stacked lamp on top of roller")
 
 		-- Spawn avatar and position on roller r1 at (6, 5)

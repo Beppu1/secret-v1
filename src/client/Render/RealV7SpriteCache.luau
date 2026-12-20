@@ -47,6 +47,7 @@ local PACK_DATA: { [string]: AtlasPack } = {
 	furni = PackFurni,
 	furni_2 = PackFurni2,
 	furni_3 = PackFurni3,
+	floor_objects = require(Shared.Assets.V7FloorSprites),
 	furni_small = PackFurniSmall,
 	cat_pages = PackCatPages,
 	room_o_matic = PackRoomOMatic,
@@ -80,7 +81,8 @@ local EVICTABLE_ORDER: { string } = {
 
 local FALLTHROUGH_ATLASES: { [string]: { string } } = {
 	avatars = { "avatars", "avatars_2", "supplement" },
-	furni = { "furni", "furni_2", "furni_3" },
+	furni = { "furni", "furni_2", "furni_3", "floor_objects" },
+	furni_small = { "furni_small", "floor_objects" },
 	ui_chrome = { "ui_chrome", "cat_pages" },
 }
 
@@ -91,6 +93,7 @@ local DYNAMIC_PACK_SET: { [string]: boolean } = {
 	furni = true,
 	furni_2 = true,
 	furni_3 = true,
+	floor_objects = true,
 	avatars_2 = true,
 	controls = true,
 	supplement = true,
@@ -354,7 +357,7 @@ function RealV7SpriteCache.preloadAll(): number
 			loaded += 1
 		end
 	end
-	-- Pre-allocate the single unified 1024x1024 dynamic furni EditableImage (serves ALL 188 official furni!)
+	-- Pre-allocate the single unified 1024x1024 dynamic furni EditableImage
 	if #_dynPages == 0 then
 		if createDynamicPage(1024) ~= nil then
 			loaded += 1

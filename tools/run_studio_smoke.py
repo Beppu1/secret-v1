@@ -1410,10 +1410,10 @@ do
 	testHolder:Destroy()
 end
 do
-	-- Verify all 18 official Habbo Catalogue pages & authentic V9 items load cleanly, AND dynamic furni atlas renders furni_2 & furni_3!
+	-- Verify catalog tabs and dynamic furniture sprites.
 	local catWin = vp:FindFirstChild("Win_catalog", true)
 	assert(catWin ~= nil, "Win_catalog missing!")
-	for _, tabCheck in { "Habbo Club", "Bathroom", "Asian", "Rugs", "Plants", "Trophies", "Sports", "Rollers" } do
+	for _, tabCheck in { "Habbo Club", "Bathroom", "Rugs", "Plants", "Trophies", "Sports", "Rollers" } do
 		local tBtn = catWin:FindFirstChild("Tab_" .. tabCheck, true)
 		assert(tBtn ~= nil, "Official Catalogue tab missing: " .. tabCheck)
 		tBtn.MouseButton1Click:_fire()
@@ -1569,7 +1569,7 @@ do
 	-- Exact `ctlg_spaces.window` geometry & Sulake chrome (zero wall/floor seam gap, zero UICorner clipping!)
 	assert(catWin:FindFirstChild("RoomFloor", true).Position.Y.Offset == 58, "Spaces RoomFloor must sit at exact y=58 inside 132x132 preview!")
 	assert(catWin:FindFirstChild("SpBgLeft", true) ~= nil and catWin:FindFirstChild("RoomPrevMask", true) ~= nil, "Spaces missing authentic Sulake chrome!")
-	-- Authentic 15px pixel scrollbar & all 21 classic tabs (including Pura, Love, Teleports!)
+	-- Authentic 15px pixel scrollbar & all 20 classic tabs (including Pura, Love, Teleports!)
 	local tabScroll = catWin:FindFirstChild("TabScrollbar", true)
 	assert(tabScroll ~= nil and tabScroll.Visible == true, "Catalogue missing authentic 15px TabScrollbar!")
 	checkRect(catWin, "TabScrollbar", 424, 40, 15, 378)
@@ -1592,10 +1592,10 @@ do
 	local trBox = catWin:FindFirstChild("TrophyInscription", true)
 	assert(trBox ~= nil and trBox:GetAttribute("_VolterAttached") == true and trBox.TextTransparency == 1,
 		"TrophyInscription TextBox must render strictly in Volter (Goldfish)!")
-	-- Verify EVERY visible ImageLabel/ImageButton across ALL 21 Catalogue tabs has a real loaded sprite!
+	-- Verify EVERY visible ImageLabel/ImageButton across ALL 20 Catalogue tabs has a real loaded sprite!
 	for _, checkTab in {
 		"Frontpage", "Rares", "Spaces", "Habbo Club", "Area", "Candy", "Iced",
-		"Lodge", "Mode", "Plasto", "Pura", "Love", "Bathroom", "Asian",
+		"Lodge", "Mode", "Plasto", "Pura", "Love", "Bathroom",
 		"Plants", "Rugs", "Deco", "Trophies", "Sports", "Teleports", "Rollers",
 	} do
 		catWin:FindFirstChild("Tab_" .. checkTab, true).MouseButton1Click:_fire()
@@ -1640,13 +1640,17 @@ do
 	catWin:FindFirstChild("TrophyMetal_silver", true).MouseButton1Click:_fire()
 	assert(catWin:FindFirstChild("TrophyModelLbl", true).Text == "Silver Habbo Tower Trophy",
 		"Trophies builder failed to select Silver Habbo Tower Trophy!")
+	assert(not catWin:FindFirstChild("Tab_Asian", true))
+	catWin:FindFirstChild("Tab_Sports", true).MouseButton1Click:_fire()
+	assert(not catWin:FindFirstChild("Slot_sport_track", true))
+	assert(catWin:FindFirstChild("Slot_hockey_light", true))
 	-- Rollers & Pura clean category separation
 	catWin:FindFirstChild("Tab_Rollers", true).MouseButton1Click:_fire()
-	assert(catWin:FindFirstChild("Slot_roller_pink", true) ~= nil, "Rollers tab missing Pink Roller!")
-	assert(catWin:FindFirstChild("Slot_roller_gold", true) ~= nil, "Rollers tab missing Gold HC Roller!")
+	assert(catWin:FindFirstChild("Slot_roller_red", true) ~= nil, "Rollers tab missing Red Roller!")
+	assert(catWin:FindFirstChild("Slot_roller_gold", true) == nil, "Unverified roller recolor!")
 	assert(catWin:FindFirstChild("Slot_tele_phonebox", true) == nil, "Rollers tab should not contain teleporters!")
 	catWin:FindFirstChild("Tab_Pura", true).MouseButton1Click:_fire()
-	assert(catWin:FindFirstChild("Slot_pura_lamp_blue", true) ~= nil, "Pura tab missing Blue Pura Lamp!")
+	assert(catWin:FindFirstChild("Slot_bar_basic", true) ~= nil, "Pura tab missing Pura Minibar!")
 	-- Rares 3x5 pagination + frameless preview + single cat_price_box (image-37.png)
 	catWin:FindFirstChild("Tab_Rares", true).MouseButton1Click:_fire()
 	local pageNav = catWin:FindFirstChild("PageNav", true)
@@ -1904,6 +1908,48 @@ end
 	assert(stage:FindFirstChild("NamePlate", true) == nil, "Avatars must NOT render a floating NamePlate/badge above their heads!")
 	assert(stage:FindFirstChild("SelectIndicator", true) ~= nil, "Avatars must retain SelectIndicator arrow!")
 	print("OK: 1:1 Room-O-Matic (bottom-flush overlap, dimmed backdrop, Pages 0..4, 8 v7 room layouts, Go to your room) & zero avatar NamePlate verified end-to-end!")
+
+	do
+		local rendererClass = robloxRequire(clientMain, clientMain.Parent.Render.RoomRenderer)
+		local controller = robloxRequire(clientMain, clientMain.Parent.Input.RoomInputController)
+		local shared = ReplicatedStorage:FindFirstChild("Shared")
+		local parser = robloxRequire(clientMain, shared.Room.HeightmapParser)
+		local iso = robloxRequire(clientMain, shared.Isometric.IsoCoord)
+		local gs = {mode="place", itemId="chair", defId="mode_sofa", dir=0, valid=false}
+		local test = setmetatable({
+			_ghostState=gs, _heightmap=parser.parse("00000\n00000\n00000\n00000\n00000"),
+			_viewport={}, _camera={originX=120, originY=80, zoom=1}, _stairTiles={},
+			_avatars={}, _furniData={}, _doorX=0, _doorY=0,
+		}, rendererClass)
+		local result
+		local input = controller.new(test, test._camera, {
+			onGhostConfirm=function(_, _, x, y, dir, valid) result={x=x,y=y,dir=dir,valid=valid} end,
+			onGhostCancel=function() error("unexpected cancellation") end,
+		})
+		local function click(x,y,z,kind)
+			local sx,sy = iso.gridToStage(x,y,z)
+			local event = {UserInputType=kind, Position=Vector3.new(120+sx,80+sy,0)}
+			result = nil
+			UserInputService.InputBegan:_fire(event,false)
+			UserInputService.InputEnded:_fire(event,false)
+			assert(result and result.x == x and result.y == y)
+			return result.valid
+		end
+		assert(click(3,2,0,Enum.UserInputType.Touch), "First tap used stale red preview")
+		gs.valid = true
+		assert(not click(4,2,0,Enum.UserInputType.MouseButton1), "Stale green preview allowed off-grid sofa")
+		test:rotatePlacementGhost()
+		assert(click(4,2,0,Enum.UserInputType.Touch), "Rotation ignored before next frame")
+		test._furniData.desk={itemId="desk",defId="area_table",x=2,y=2,z=0,dir=0,state=0}
+		gs.defId, gs.dir = "classic_lamp", 0
+		assert(click(2,2,0.65,Enum.UserInputType.Touch), "Tabletop picked floor behind desk")
+		local ok, z = test:validateGhostAt(2,2)
+		assert(ok and z == 0.65)
+		gs.mode, gs.itemId, gs.defId = "move", "desk", "area_table"
+		assert(click(2,2,0,Enum.UserInputType.Touch), "Move collided with itself")
+		input:destroy()
+		print("OK: first tap, stale preview, rotation, raised support and self-move")
+	end
 
 	-- Milestone 3 live checks: Escape closes top focused window, MouseWheel toggles zoom, Arrow keys pan camera!
 	local navBtnM3 = gui:FindFirstChild("NavBtn", true)

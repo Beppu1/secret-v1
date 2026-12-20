@@ -165,7 +165,9 @@ local function handlePrimaryTap(self: ControllerState, gx: number, gy: number)
 	if ghost ~= nil then
 		local tx, ty = self._renderer:pickTileAtScreen(gx, gy)
 		if tx ~= nil and ty ~= nil then
-			self._callbacks.onGhostConfirm(ghost.mode, ghost.itemId, tx, ty, ghost.dir, ghost.valid)
+			self._renderer:setHoverTile(tx, ty)
+			local valid = self._renderer:validateGhostAt(tx, ty)
+			self._callbacks.onGhostConfirm(ghost.mode, ghost.itemId, tx, ty, ghost.dir, valid)
 		else
 			self._callbacks.onGhostCancel()
 		end
