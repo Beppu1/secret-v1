@@ -129,7 +129,6 @@ local function setCapsuleText(btn: TextButton, txt: string)
 	end
 end
 
--- Exact 1:1 `image-19.png` white rounded capsule pill button (h=16, r=8, #F0F0F0, 1px #000000 border)
 local function makeCapsulePillBtn(
 	parent: Instance,
 	name: string,
@@ -138,78 +137,7 @@ local function makeCapsulePillBtn(
 	pos: UDim2,
 	iconKey: string?
 ): TextButton
-	local h = 16
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.Text = ""
-	btn.AutoButtonColor = false
-	btn.Size = UDim2.fromOffset(w, h)
-	btn.Position = pos
-	btn.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
-	btn.BorderSizePixel = 0
-	btn.ZIndex = Z_BASE + 23
-	btn.Parent = parent
-
-	-- Subtle 1px #BDBDBD inner bottom edge matching `image-19.png` y=182
-	local lo = Instance.new("Frame")
-	lo.Name = "Lo"
-	lo.Size = UDim2.new(1, -10, 0, 1)
-	lo.Position = UDim2.new(0, 5, 1, -2)
-	lo.BackgroundColor3 = Color3.fromRGB(189, 189, 189)
-	lo.BorderSizePixel = 0
-	lo.ZIndex = Z_BASE + 24
-	lo.Parent = btn
-
-	local borderOverlay = Instance.new("Frame")
-	borderOverlay.Name = "BorderOverlay"
-	borderOverlay.Size = UDim2.fromScale(1, 1)
-	borderOverlay.BackgroundTransparency = 1
-	borderOverlay.BorderSizePixel = 0
-	borderOverlay.ZIndex = Z_BASE + 25
-	local bStroke = Instance.new("UIStroke")
-	bStroke.Color = Color3.fromRGB(0, 0, 0)
-	bStroke.Thickness = 1
-	bStroke.Parent = borderOverlay
-	borderOverlay.Parent = btn
-
-	local textOffX = 4
-	if iconKey ~= nil then
-		local ico = Instance.new("ImageLabel")
-		ico.Name = "Icon"
-		ico.BackgroundTransparency = 1
-		ico.ZIndex = Z_BASE + 25
-		local rect = RealV7SpriteCache.applySprite(ico, "ui_chrome", iconKey)
-		if rect ~= nil then
-			ico.Size = UDim2.fromOffset(rect.w, rect.h)
-			ico.Position = UDim2.fromOffset(6, math.floor((h - rect.h) * 0.5))
-			textOffX = 10 + rect.w
-		end
-		ico.Parent = btn
-	end
-
-	local lbl = ClassicTheme.createLabel(
-		btn,
-		"Label",
-		labelText,
-		UDim2.new(1, -(textOffX + 4), 1, 0),
-		UDim2.fromOffset(textOffX, 0),
-		10,
-		true,
-		Color3.fromRGB(0, 0, 0),
-		if iconKey ~= nil then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	)
-	lbl.ZIndex = Z_BASE + 26
-
-	btn.MouseButton1Down:Connect(function()
-		btn.BackgroundColor3 = Color3.fromRGB(212, 212, 212)
-	end)
-	local function resetBg()
-		btn.BackgroundColor3 = Color3.fromRGB(240, 240, 240)
-	end
-	btn.MouseButton1Up:Connect(resetBg)
-	btn.MouseLeave:Connect(resetBg)
-
-	return btn
+	return ClassicTheme.createPillButton(parent, name, labelText, w, pos, iconKey, Z_BASE + 23)
 end
 
 function InfoStand.new(parent: Instance, callbacks: InfoStandCallbacks): InfoStandInstance
@@ -297,18 +225,16 @@ function InfoStand.new(parent: Instance, callbacks: InfoStandCallbacks): InfoSta
 	-- EXACT 1:1 `image-19.png` NAME PILL (x=37, y=111, 162x19):
 	-- Translucent #555555 fill + crisp 1px #FFFFFF rounded capsule border + #EEEEEE Volter Regular name!
 	-- =========================================================================
-	local namePill = Instance.new("Frame")
+	local namePill = Instance.new("ImageLabel")
 	namePill.Name = "NamePill"
 	namePill.Size = UDim2.fromOffset(162, 19)
 	namePill.Position = UDim2.fromOffset(37, 111)
 	namePill.BackgroundColor3 = Color3.fromRGB(85, 85, 85)
-	namePill.BackgroundTransparency = 0.22
+	namePill.BackgroundTransparency = 1
 	namePill.BorderSizePixel = 0
 	namePill.ZIndex = Z_BASE + 20
-	local pillStroke = Instance.new("UIStroke")
-	pillStroke.Color = Color3.fromRGB(255, 255, 255)
-	pillStroke.Thickness = 1
-	pillStroke.Parent = namePill
+	namePill.ImageTransparency = 0.3
+	RealV7SpriteCache.applySprite(namePill, "controls", "info_name")
 	namePill.Parent = root
 
 	local nameLabel = ClassicTheme.createLabel(
@@ -337,10 +263,12 @@ function InfoStand.new(parent: Instance, callbacks: InfoStandCallbacks): InfoSta
 	-- =========================================================================
 	-- TRANSPARENT RIGHT-ALIGNED MOTTO DIRECTLY BELOW NAME PILL (`image-19.png` exact!)
 	-- =========================================================================
-	local mottoWrap = Instance.new("Frame")
+	local mottoWrap = Instance.new("ImageLabel")
 	mottoWrap.Name = "MottoWrap"
-	mottoWrap.Size = UDim2.fromOffset(162, 30)
-	mottoWrap.Position = UDim2.fromOffset(37, 133)
+	mottoWrap.Size = UDim2.fromOffset(160, 36)
+	mottoWrap.Position = UDim2.fromOffset(38, 131)
+	mottoWrap.ImageTransparency = 0.8
+	RealV7SpriteCache.applySprite(mottoWrap, "controls", "info_text")
 	mottoWrap.BackgroundTransparency = 1
 	mottoWrap.ZIndex = Z_BASE + 20
 	mottoWrap.Parent = root

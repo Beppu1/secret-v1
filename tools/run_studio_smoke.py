@@ -678,6 +678,20 @@ end
 """
 
 HARNESS_FOOTER = r"""
+	local function checkRect(parent, name, x, y, width, height)
+		local obj = assert(parent:FindFirstChild(name, true), name)
+		assert(obj.Position.X.Offset == x and obj.Position.Y.Offset == y
+			and obj.Size.X.Offset == width and obj.Size.Y.Offset == height, "Exported bounds differ for " .. name)
+		return obj
+	end
+	local function checkPress(button, tile)
+		local initial = tile.ImageRectOffset
+		button.MouseButton1Down:_fire()
+		assert(initial.X ~= tile.ImageRectOffset.X or initial.Y ~= tile.ImageRectOffset.Y, "Missing press " .. button.Name)
+		button.MouseButton1Up:_fire()
+		assert(initial.X == tile.ImageRectOffset.X and initial.Y == tile.ImageRectOffset.Y, "Stuck press " .. button.Name)
+	end
+
 print("=== [SMOKE] Booting Server: ServerScriptService.Server.Main ===")
 local serverMain = ServerScriptService:WaitForChild("Server"):WaitForChild("Main")
 _moduleFactories[serverMain](serverMain)
@@ -775,12 +789,17 @@ do
 		assert(t2dx < 0 and t2dy < 0, string.format("HotelTaxi_2 (NW) moved wrong direction (%d, %d)!", t2dx, t2dy))
 	end
 
+	checkRect(navBoot, "PublicScroll", 5, 23, 311, 232)
+	checkRect(navBoot, "InfoGoBtnFrame", 248, 73, 68, 23)
+	assert(navBoot:FindFirstChild("TabArtwork", true).ImageRectSize.Y == 57, "Public tab art")
 	-- Verify Navigator occupancy color coding: empty rooms/categories are Gray (#C0C0C0) on Hotel View boot!
 	local catLoungesBoot = navBoot:FindFirstChild("Cat_lounges", true)
 	assert(catLoungesBoot ~= nil, "Public Space Lounges & Clubs category pill missing!")
 	catLoungesBoot.MouseButton1Click:_fire()
 	local wlRowBoot = navBoot:FindFirstChild("PubRoom_pub_welcome_lounge", true)
 	local wlGoBoot = wlRowBoot and wlRowBoot:FindFirstChild("GoBtn")
+	assert(wlRowBoot.Size.X.Offset == 251 and wlGoBoot.Position.X.Offset == 253 and wlGoBoot.Size.X.Offset == 58)
+	assert(wlGoBoot:FindFirstChild("RowRight").ImageRectSize.X == -6, "Missing mirrored row cap")
 	assert(wlRowBoot ~= nil and wlGoBoot ~= nil
 		and wlRowBoot.BackgroundColor3.R == 218 / 255 and wlRowBoot.BackgroundColor3.G == 218 / 255
 		and wlGoBoot.BackgroundColor3.R == 192 / 255 and wlGoBoot.BackgroundColor3.G == 192 / 255 and wlGoBoot.BackgroundColor3.B == 192 / 255,
@@ -990,6 +1009,10 @@ assert(vp:FindFirstChild("TopHeaderBar") == nil, "Anachronistic TopHeaderBar mus
 do
 	local purseWin = vp:FindFirstChild("Win_purse")
 	assert(purseWin ~= nil, "Habbo Purse window missing!")
+	checkRect(purseWin, "HistoryTabBtn", 36, 205, 130, 20)
+	checkRect(purseWin, "VoucherTabBtn", 169, 205, 130, 20)
+	assert(purseWin.Size.X.Offset == 337 and purseWin.Size.Y.Offset == 240)
+	checkRect(toolbar, "ModePillFrame", 12, 14, 72, 17)
 	local purseVal = purseWin:FindFirstChild("CreditsVal", true)
 	assert(purseVal ~= nil and purseVal.Text == "200", "Expected starting Purse CreditsVal 200, got " .. tostring(purseVal and purseVal.Text))
 	assert(purseWin:FindFirstChild("ClaimDaily", true) == nil, "Unexpected daily bonus")
@@ -1198,11 +1221,13 @@ do
 	local fMove = fStand:FindFirstChild("Move", true)
 	assert(fPlate ~= nil and fSprite ~= nil and fPill ~= nil and fDesc ~= nil and fState ~= nil and fUse ~= nil, "FurniInfoStand 1:1 elements missing!")
 	assert(fPick ~= nil and fRot ~= nil and fMove ~= nil, "FurniInfoStand Pickup/Rotate/Move pills missing!")
-	local pickBg = fPick:FindFirstChild("PillBg")
-	assert(pickBg ~= nil and pickBg:IsA("Frame") and pickBg:FindFirstChild("UIStroke") ~= nil,
-		"FurniInfoStand white pills must wrap UIStroke on a Frame (PillBg) so Roblox strokes the border!")
-	assert(pickBg.BackgroundColor3.R == 1 and pickBg.BackgroundColor3.G == 1 and pickBg.BackgroundColor3.B == 1,
-		"FurniInfoStand PillBg must be pure #FFFFFF white like image-26.png!")
+	local pickCap = assert(fPick:FindFirstChild("CapLeft"))
+	assert(pickCap.ImageRectSize.X == 6 and pickCap.ImageRectSize.Y == 17, "Wrong button5 end cap")
+	local active = pickCap.ImageRectOffset
+	fPick.MouseButton1Down:_fire()
+	assert(pickCap.ImageRectOffset.X ~= active.X or pickCap.ImageRectOffset.Y ~= active.Y, "Missing pressed cap")
+	fPick.MouseLeave:_fire()
+	assert(pickCap.ImageRectOffset.X == active.X and pickCap.ImageRectOffset.Y == active.Y, "Stuck pressed cap")
 	local pickIco = fPick:FindFirstChild("Icon")
 	assert(pickIco ~= nil and pickIco.Visible == true and pickIco.Size.X.Offset > 0,
 		"FurniInfoStand Pickup black pixel icon missing!")
@@ -1313,6 +1338,16 @@ do
 		"Spaces virtual room previewer missing!")
 	assert(catWin:FindFirstChild("ActiveTabBridge", true) ~= nil and catWin:FindFirstChild("PageBottomStack", true) ~= nil,
 		"Catalogue missing seamless ActiveTabBridge or stacked PageBottomStack!")
+	checkRect(catWin, "VirtualRoomPreview", 158, 185, 132, 132)
+	checkRect(catWin, "SpBottomLine", 12, 339, 281, 1)
+	checkRect(catWin, "TabScrollbar", 424, 40, 15, 378)
+	local buy = checkRect(catWin, "BuyFloorBtn", 15, 314, 56, 18)
+	checkPress(buy, assert(buy:FindFirstChild("CapLeft")))
+	local arrow = checkRect(catWin, "WallColourNext", 131, 204, 13, 15)
+	checkPress(arrow, arrow)
+	checkRect(catWin, "BuyWallBtn", 15, 224, 56, 18)
+	checkRect(catWin, "TrophyBuyBtn", 243, 370, 56, 18)
+	checkRect(catWin, "PriceBar", 6, 204, 159, 34)
 	local wallInfo = catWin:FindFirstChild("WallInfoLbl", true)
 	local floorInfo = catWin:FindFirstChild("FloorInfoLbl", true)
 	local initWallText = wallInfo.Text
@@ -1406,7 +1441,7 @@ do
 		assert(foundWoodTile, "Room FloorLayer must render authentic staggered Wood floorboards after applying Hand wood flooring!")
 	end
 	-- Exact `ctlg_spaces.window` geometry & Sulake chrome (zero wall/floor seam gap, zero UICorner clipping!)
-	assert(catWin:FindFirstChild("RoomFloor", true).Position.Y.Offset == 59, "Spaces RoomFloor must sit at exact y=59 inside 132x132 preview!")
+	assert(catWin:FindFirstChild("RoomFloor", true).Position.Y.Offset == 58, "Spaces RoomFloor must sit at exact y=58 inside 132x132 preview!")
 	assert(catWin:FindFirstChild("SpBgLeft", true) ~= nil and catWin:FindFirstChild("RoomPrevMask", true) ~= nil, "Spaces missing authentic Sulake chrome!")
 	-- Authentic 15px pixel scrollbar & all 21 classic tabs (including Pura, Love, Teleports!)
 	local tabScroll = catWin:FindFirstChild("TabScrollbar", true)
@@ -1519,20 +1554,22 @@ assert(navWin:FindFirstChild("SubTabSearch", true) ~= nil and navWin:FindFirstCh
 assert(navWin:FindFirstChild("GuestCat_misc", true) ~= nil and navWin:FindFirstChild("GuestCat_trade", true) ~= nil, "Navigator Guest Rooms 10 collapsible category pills missing!")
 assert(navWin:FindFirstChild("RoomsHotelViewBtn", true) ~= nil, "Navigator Guest Rooms << Guest Rooms breadcrumb link missing!")
 assert(navWin:FindFirstChild("InfoTitle", true).Text == "Guest Rooms", "Navigator Guest Rooms default bottom info card title mismatch!")
--- Drill into Others category (`image-43.png`) and verify breadcrumb strip + split two-pill room rows + double-ringed Go button!
+-- Drill into Others category (`image-43.png`) and verify breadcrumb strip + split two-pill room rows + model 1 Go button!
 navWin:FindFirstChild("GuestCat_misc", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("RoomsBreadcrumbStrip", true).Visible == true, "Navigator Category Drill-Down did not show << Guest Rooms breadcrumb strip!")
 local drillRoom = navWin:FindFirstChild("GuestRoom_test_model_a", true)
 assert(drillRoom ~= nil and drillRoom:FindFirstChild("GoBtn") ~= nil, "Navigator Category Drill-Down missing split two-pill GuestRoom_test_model_a!")
 drillRoom.MouseButton1Click:_fire()
-assert(navWin:FindFirstChild("InfoGoBtnFrame", true).Visible == true, "Navigator selecting Guest Room did not reveal double-ringed Go button!")
+assert(navWin:FindFirstChild("InfoGoBtnFrame", true).Visible == true, "Navigator selecting Guest Room did not reveal model 1 Go button!")
 navWin:FindFirstChild("RoomsHotelViewBtn", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("RoomsBreadcrumbStrip", true).Visible == false, "Navigator << Guest Rooms breadcrumb did not return to Categories home!")
 navWin:FindFirstChild("SubTabOwn", true).MouseButton1Click:_fire()
 assert(navWin:FindFirstChild("RoomOMaticIcon", true) ~= nil and navWin:FindFirstChild("CreateOwnRoomBtn", true) ~= nil, "Navigator Own Room(s) Create Own Room banner + teleporter missing!")
 assert(navWin:FindFirstChild("InfoArt", true).Size.X.Offset == 54 and navWin:FindFirstChild("InfoArt", true).Size.Y.Offset == 56, "Navigator Own Room(s) missing 54x56 Big Golden Key footer sprite!")
 navWin:FindFirstChild("CreateOwnRoomBtn", true).MouseButton1Click:_fire()
-local romPop = vp:FindFirstChild("Win_roomomatic", true)
+checkRect(navWin, "CreateOwnRoomBtn", 6, 23, 286, 18)
+	checkRect(navWin, "RoomsScroll", 5, 30, 311, 162)
+	local romPop = vp:FindFirstChild("Win_roomomatic", true)
 assert(romPop ~= nil and romPop.Visible == true, "Navigator Create Own Room did not open standalone Room-o-Matic kiosk!")
 romPop:FindFirstChild("RomIntroCancelBtn", true).MouseButton1Click:_fire()
 assert(romPop.Visible == false, "Room-o-Matic Cancel button did not close kiosk!")

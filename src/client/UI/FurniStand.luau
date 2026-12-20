@@ -63,7 +63,7 @@ local PLATE_W = 94
 local PLATE_H = 50
 local PLATE_X = RIGHT_EDGE - PLATE_W -- 168
 local PLATE_Y = 12
-local NAME_PILL_W = 154
+local NAME_PILL_W = 162
 local NAME_PILL_X = RIGHT_EDGE - NAME_PILL_W -- 108
 local SPRITE_BASE_CX = PLATE_X + math.floor(PLATE_W * 0.5)
 local SPRITE_BASE_Y = PLATE_Y + 32
@@ -83,9 +83,6 @@ local function setPillText(btn: TextButton, txt: string)
 	end
 end
 
--- Authentic 1:1 2005-2007 Habbo white rounded pill command button:
--- Uses a child `Frame` (`PillBg`) for `UIStroke` so Roblox ALWAYS renders the crisp 1px #000000
--- outer border (a `UIStroke` directly on a `TextButton` defaults to Contextual text stroke!).
 local function makeWhitePillBtn(
 	parent: Instance,
 	name: string,
@@ -94,94 +91,7 @@ local function makeWhitePillBtn(
 	pos: UDim2,
 	iconKey: string?
 ): TextButton
-	local btn = Instance.new("TextButton")
-	btn.Name = name
-	btn.Text = ""
-	btn.Size = UDim2.fromOffset(width, 20)
-	btn.Position = pos
-	btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	btn.BackgroundTransparency = 1
-	btn.BorderSizePixel = 0
-	btn.AutoButtonColor = false
-	btn.ZIndex = Z_BASE + 22
-	btn.Parent = parent
-
-	local pillBg = Instance.new("Frame")
-	pillBg.Name = "PillBg"
-	pillBg.Size = UDim2.fromScale(1, 1)
-	pillBg.Position = UDim2.fromOffset(0, 0)
-	pillBg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	pillBg.BorderSizePixel = 0
-	pillBg.ZIndex = Z_BASE + 22
-	pillBg.Parent = btn
-
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(0, 0, 0)
-	stroke.Thickness = 1
-	stroke.Parent = pillBg
-
-	-- Subtle classic 1px bottom bevel highlight inside the white pill
-	local bevel = Instance.new("Frame")
-	bevel.Name = "Bevel"
-	bevel.Size = UDim2.new(1, -12, 0, 1)
-	bevel.Position = UDim2.new(0, 6, 1, -2)
-	bevel.BackgroundColor3 = Color3.fromRGB(204, 204, 204)
-	bevel.BorderSizePixel = 0
-	bevel.ZIndex = Z_BASE + 23
-	bevel.Parent = pillBg
-
-	local textOffsetX = 0
-	local textWidthPad = 0
-	if iconKey ~= nil then
-		local ico = Instance.new("ImageLabel")
-		ico.Name = "Icon"
-		ico.BackgroundTransparency = 1
-		ico.BorderSizePixel = 0
-		ico.ResampleMode = Enum.ResamplerMode.Pixelated
-		ico.ScaleType = Enum.ScaleType.Stretch
-		ico.ZIndex = Z_BASE + 24
-		local rect = RealV7SpriteCache.applySprite(ico, "ui_chrome", iconKey)
-		if rect ~= nil then
-			ico.Size = UDim2.fromOffset(rect.w, rect.h)
-			ico.Position = UDim2.fromOffset(6, math.floor((20 - rect.h) * 0.5))
-			textOffsetX = 6 + rect.w + 4
-			textWidthPad = textOffsetX + 4
-		else
-			ico.Visible = false
-		end
-		ico.Parent = btn
-	end
-
-	local lbl = Instance.new("TextLabel")
-	lbl.Name = "Label"
-	lbl.BackgroundTransparency = 1
-	lbl.BorderSizePixel = 0
-	lbl.Size = UDim2.new(1, -textWidthPad, 1, -1)
-	lbl.Position = UDim2.fromOffset(textOffsetX, 0)
-	lbl.Font = ClassicTheme.FontBold
-	lbl.TextSize = 11
-	lbl.TextColor3 = Color3.fromRGB(0, 0, 0)
-	lbl.TextXAlignment = if iconKey ~= nil then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center
-	lbl.TextYAlignment = Enum.TextYAlignment.Center
-	lbl.Text = text
-	lbl.ZIndex = Z_BASE + 24
-	lbl.Parent = btn
-
-	btn.MouseEnter:Connect(function()
-		pillBg.BackgroundColor3 = Color3.fromRGB(234, 234, 234)
-	end)
-	btn.MouseLeave:Connect(function()
-		pillBg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	end)
-	btn.MouseButton1Down:Connect(function()
-		pillBg.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
-	end)
-	btn.MouseButton1Up:Connect(function()
-		pillBg.BackgroundColor3 = Color3.fromRGB(234, 234, 234)
-	end)
-
-	return btn
+	return ClassicTheme.createPillButton(parent, name, text, width, pos, iconKey, Z_BASE + 22)
 end
 
 local function resolvePreviewSpriteKey(defId: string, dir: number?, state: number?): string
@@ -239,21 +149,17 @@ function FurniStand.new(parent: Instance, callbacks: FurniStandCallbacks): Furni
 	furniSprite.Parent = frame
 
 	-- Iconic rounded dark-gray translucent nameplate pill (154x19) with crisp 1px #FFFFFF border
-	local namePill = Instance.new("Frame")
+	local namePill = Instance.new("ImageLabel")
 	namePill.Name = "NamePill"
 	namePill.Size = UDim2.fromOffset(NAME_PILL_W, 19)
 	namePill.Position = UDim2.fromOffset(NAME_PILL_X, 50)
 	namePill.BackgroundColor3 = Color3.fromRGB(72, 72, 72)
-	namePill.BackgroundTransparency = 0.22
+	namePill.BackgroundTransparency = 1
 	namePill.BorderSizePixel = 0
 	namePill.ZIndex = Z_BASE + 11
 	namePill.Parent = frame
-
-
-	local pillStroke = Instance.new("UIStroke")
-	pillStroke.Color = Color3.fromRGB(255, 255, 255)
-	pillStroke.Thickness = 1
-	pillStroke.Parent = namePill
+	namePill.ImageTransparency = 0.3
+	RealV7SpriteCache.applySprite(namePill, "controls", "info_name")
 
 	local titleLabel = ClassicTheme.createLabel(
 		namePill,
@@ -448,7 +354,7 @@ function FurniStand.showFurni(self: StandState, data: any, canModify: boolean)
 		end
 		local cursorX = RIGHT_EDGE - totalW
 		for _, entry in visibleBtns do
-			entry.btn.Size = UDim2.fromOffset(entry.w, 20)
+			entry.btn.Size = UDim2.fromOffset(entry.w, 17)
 			entry.btn.Position = UDim2.fromOffset(cursorX, BOTTOM_ROW_Y)
 			entry.btn.Visible = true
 			cursorX += entry.w + BTN_GAP

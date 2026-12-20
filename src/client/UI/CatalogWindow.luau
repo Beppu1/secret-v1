@@ -8,7 +8,7 @@
 	    dithered spiral shadow (`cat_beam_sd`), authentic stacked bottom page edge (`cat_page_btm`),
 	    and exact `305x403` content clientrect at `(10, 31)`
 	  * Right (`x=301..442`, `y=14..426`): steel-blue `#6794A7` drawer with Sulake `grid_tm_tile`
-	    drag grille, single `[X]` (`btn_close_up`) at `(421, 21)`, 18-row (`378px`) scrollable classic
+	    drag grille, single `[X]` (`btn_close_up`) at `(419, 21)`, 18-row (`378px`) scrollable classic
 	    bold-Volter tab index at `(325, 40)` with crisp 1px `#999999` dividers, authentic 15px Habbo
 	    pixel scrollbar (`▲` / `≡` thumb / `▼`) at `(424, 40)`, and seamless `#EFEFEF` active-tab bridge
 	- 100% Volter (Goldfish) 9px Regular & Bold typography across every label, button, tab & TextBox
@@ -83,7 +83,7 @@ type CatalogState = {
 	_teaserImg: ImageLabel,
 	_teaserStarburst: ImageLabel,
 	_teaserHint: TextLabel,
-	_gridSlots: { { btn: TextButton, bg: ImageLabel, emptyBg: Frame, thumb: ImageLabel } },
+	_gridSlots: { { btn: TextButton, bg: ImageLabel, emptyBg: ImageLabel, thumb: ImageLabel } },
 	_pageNavWrap: Frame,
 	_pageLabel: TextLabel,
 	_pagePrevBtn: ImageButton,
@@ -471,6 +471,19 @@ local function makeVolterLabel(
 end
 
 -- Crisp 1:1 authentic Habbo white rounded [Buy] button (`56x18` per Sulake `.window` spec)
+local function bindArrow(btn: ImageButton, prefix: string)
+	btn.AutoButtonColor = false
+	local function release()
+		RealV7SpriteCache.applySprite(btn, "controls", prefix .. "_active")
+	end
+	release()
+	btn.MouseButton1Down:Connect(function()
+		RealV7SpriteCache.applySprite(btn, "controls", prefix .. "_pressed")
+	end)
+	btn.MouseButton1Up:Connect(release)
+	btn.MouseLeave:Connect(release)
+end
+
 local function makeCatalogBuyBtn(
 	parent: Instance,
 	name: string,
@@ -489,29 +502,7 @@ local function makeCatalogBuyBtn(
 	btn:SetAttribute("ZOffset", zOff)
 	btn.Parent = parent
 
-	local bg = Instance.new("Frame")
-	bg.Name = "BtnBg"
-	bg.Size = UDim2.fromOffset(width, 18)
-	bg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	bg.BorderSizePixel = 0
-	bg:SetAttribute("ZOffset", zOff)
-	bg.Parent = btn
-
-
-	local stroke = Instance.new("UIStroke")
-	stroke.Color = Color3.fromRGB(0, 0, 0)
-	stroke.Thickness = 1
-	stroke.Parent = bg
-
-	local bevel = Instance.new("Frame")
-	bevel.Name = "Bevel"
-	bevel.Size = UDim2.fromOffset(width - 4, 1)
-	bevel.Position = UDim2.fromOffset(2, 16)
-	bevel.BackgroundColor3 = Color3.fromRGB(198, 198, 198)
-	bevel.BorderSizePixel = 0
-	bevel:SetAttribute("ZOffset", zOff + 1)
-	bevel.Parent = bg
-
+	ClassicTheme.skinButton(btn, "b", zOff + 1)
 	makeVolterLabel(
 		btn,
 		"Label",
@@ -528,19 +519,6 @@ local function makeCatalogBuyBtn(
 		zOff + 2
 	)
 
-	btn.MouseEnter:Connect(function()
-		bg.BackgroundColor3 = Color3.fromRGB(234, 234, 234)
-	end)
-	btn.MouseLeave:Connect(function()
-		bg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	end)
-	btn.MouseButton1Down:Connect(function()
-		bg.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
-	end)
-	btn.MouseButton1Up:Connect(function()
-		bg.BackgroundColor3 = Color3.fromRGB(234, 234, 234)
-	end)
-
 	return btn
 end
 
@@ -555,42 +533,14 @@ local function makeScrollArrowBtn(
 	local btn = Instance.new("TextButton")
 	btn.Name = name
 	btn.Text = ""
-	btn.Size = UDim2.fromOffset(15, 15)
+	btn.Size = UDim2.fromOffset(15, 14)
 	btn.Position = pos
-	btn.BackgroundColor3 = Color3.fromRGB(236, 236, 236)
-	btn.BorderSizePixel = 1
-	btn.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	btn.BackgroundTransparency = 1
+	btn.BorderSizePixel = 0
 	btn.AutoButtonColor = false
 	btn:SetAttribute("ZOffset", zOff)
 	btn.Parent = parent
-
-	local hi = Instance.new("Frame")
-	hi.Size = UDim2.fromOffset(13, 1)
-	hi.Position = UDim2.fromOffset(1, 1)
-	hi.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	hi.BorderSizePixel = 0
-	hi:SetAttribute("ZOffset", zOff + 1)
-	hi.Parent = btn
-
-	for row = 0, 3 do
-		local w = 7 - row * 2
-		local py = if isDown then (5 + row) else (8 - row)
-		local bar = Instance.new("Frame")
-		bar.Name = "Tri" .. tostring(row)
-		bar.Size = UDim2.fromOffset(w, 1)
-		bar.Position = UDim2.fromOffset(4 + row, py)
-		bar.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-		bar.BorderSizePixel = 0
-		bar:SetAttribute("ZOffset", zOff + 2)
-		bar.Parent = btn
-	end
-
-	btn.MouseEnter:Connect(function()
-		btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	end)
-	btn.MouseLeave:Connect(function()
-		btn.BackgroundColor3 = Color3.fromRGB(236, 236, 236)
-	end)
+	ClassicTheme.scrollArrow(btn, if isDown then "down" else "up", zOff + 1)
 	return btn
 end
 
@@ -753,29 +703,20 @@ function CatalogWindow.new(
 	drawerShadow.Parent = body
 
 	-- Right steel-blue `#6794A7` drawer (`x=301..442`, `y=14..426`)
-	local rightDrawer = Instance.new("Frame")
-	rightDrawer.Name = "RightDrawer"
-	rightDrawer.Size = UDim2.fromOffset(141, 413)
-	rightDrawer.Position = UDim2.fromOffset(301, 14)
-	rightDrawer.BackgroundColor3 = Color3.fromRGB(103, 148, 167)
-	rightDrawer.BorderSizePixel = 0
-	rightDrawer:SetAttribute("ZOffset", 1)
-	rightDrawer.Parent = body
-	local rdStroke = Instance.new("UIStroke")
-	rdStroke.Color = Color3.fromRGB(0, 0, 0)
-	rdStroke.Thickness = 1
-	rdStroke.Parent = rightDrawer
+	local function paperPiece(parent: Instance, key: string, x: number, y: number, w: number, h: number, z: number)
+		local img = Instance.new("ImageLabel")
+		img.Name = key
+		img.BackgroundTransparency = 1
+		img.Position = UDim2.fromOffset(x, y)
+		img.Size = UDim2.fromOffset(w, h)
+		img:SetAttribute("ZOffset", z)
+		RealV7SpriteCache.applySprite(img, "controls", key)
+		img.Parent = parent
+	end
+	paperPiece(body, "drawer_top", 301, 14, 142, 23, 1)
+	paperPiece(body, "drawer_mid", 301, 37, 142, 378, 1)
+	paperPiece(body, "drawer_bottom", 301, 415, 142, 12, 1)
 
-	local rdTopHi = Instance.new("Frame")
-	rdTopHi.Name = "DrawerTopHi"
-	rdTopHi.Size = UDim2.fromOffset(110, 1)
-	rdTopHi.Position = UDim2.fromOffset(24, 1)
-	rdTopHi.BackgroundColor3 = Color3.fromRGB(145, 183, 199)
-	rdTopHi.BorderSizePixel = 0
-	rdTopHi:SetAttribute("ZOffset", 2)
-	rdTopHi.Parent = rightDrawer
-
-	-- Authentic Sulake dotted drag grille on right drawer (`x=327..415`, cleanly stopping before `[X]` at `421`!)
 	local drawerDragBar = Instance.new("Frame")
 	drawerDragBar.Name = "DrawerDragBar"
 	drawerDragBar.Size = UDim2.fromOffset(90, 21)
@@ -785,28 +726,13 @@ function CatalogWindow.new(
 	drawerDragBar:SetAttribute("ZOffset", 4)
 	drawerDragBar.Parent = body
 
-	local grilleImg = Instance.new("ImageLabel")
-	grilleImg.Name = "DrawerGrille"
-	grilleImg.Size = UDim2.fromOffset(88, 17)
-	grilleImg.Position = UDim2.fromOffset(0, 2)
-	grilleImg.BackgroundTransparency = 1
-	grilleImg:SetAttribute("ZOffset", 4)
-	grilleImg.Parent = drawerDragBar
-	local grilleTile = RealV7SpriteCache.getRect("ui_chrome", "grid_tm_tile")
-	if grilleTile ~= nil then
-		RealV7SpriteCache.applyAtlasRect(grilleImg, "ui_chrome", grilleTile.x, grilleTile.y, 88, 17)
-	else
-		RealV7SpriteCache.applySprite(grilleImg, "ui_chrome", "grid_tm")
-	end
-
-	-- Authentic single `[X]` close button at `(421, 21)` `13x13` (zero overlap with grille!)
 	local closeBtn = Instance.new("TextButton")
 	closeBtn.Name = "CloseBtn"
 	closeBtn.Text = ""
 	closeBtn.Size = UDim2.fromOffset(13, 13)
-	closeBtn.Position = UDim2.fromOffset(421, 21)
+	closeBtn.Position = UDim2.fromOffset(419, 21)
 	closeBtn.BackgroundColor3 = Color3.fromRGB(103, 148, 167)
-	closeBtn.BorderSizePixel = 1
+	closeBtn.BorderSizePixel = 0
 	closeBtn.BorderColor3 = Color3.fromRGB(0, 0, 0)
 	closeBtn.AutoButtonColor = false
 	closeBtn:SetAttribute("ZOffset", 8)
@@ -819,6 +745,14 @@ function CatalogWindow.new(
 	closeImg:SetAttribute("ZOffset", 9)
 	closeImg.Parent = closeBtn
 	RealV7SpriteCache.applySprite(closeImg, "ui_chrome", "btn_close_up")
+	closeBtn.MouseButton1Down:Connect(function()
+		RealV7SpriteCache.applySprite(closeImg, "ui_chrome", "btn_close_down")
+	end)
+	local function releaseClose()
+		RealV7SpriteCache.applySprite(closeImg, "ui_chrome", "btn_close_up")
+	end
+	closeBtn.MouseLeave:Connect(releaseClose)
+	closeBtn.MouseButton1Up:Connect(releaseClose)
 	closeBtn.MouseButton1Click:Connect(function()
 		win:hide()
 	end)
@@ -831,22 +765,24 @@ function CatalogWindow.new(
 	pageFrame.Size = UDim2.fromOffset(325, 431)
 	pageFrame.Position = UDim2.fromOffset(0, 7)
 	pageFrame.BackgroundColor3 = PAPER_BG
-	pageFrame.BorderSizePixel = 1
+	pageFrame.BorderSizePixel = 0
 	pageFrame.BorderColor3 = Color3.fromRGB(0, 0, 0)
 	pageFrame.ClipsDescendants = true
 	pageFrame:SetAttribute("ZOffset", 3)
 	pageFrame.Parent = body
+	paperPiece(pageFrame, "paper_top", 0, 0, 325, 2, 3)
+	paperPiece(pageFrame, "paper_mid", 0, 2, 325, 429, 3)
 
 	-- Authentic Sulake stacked-paper bottom edge (`cat_page_btm` at `y=438`, `325x5`)
 	local pageBottomStack = Instance.new("ImageLabel")
 	pageBottomStack.Name = "PageBottomStack"
 	pageBottomStack.Size = UDim2.fromOffset(325, 5)
 	pageBottomStack.Position = UDim2.fromOffset(0, 438)
-	pageBottomStack.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
+	pageBottomStack.BackgroundTransparency = 1
 	pageBottomStack.BorderSizePixel = 0
 	pageBottomStack:SetAttribute("ZOffset", 4)
 	pageBottomStack.Parent = body
-	bindLazyCatPageSprite(pageBottomStack, "cat_page_btm")
+	RealV7SpriteCache.applySprite(pageBottomStack, "controls", "paper_btm")
 
 	-- Authentic spiral metal coil (`cat_beam` 309x29) + dotted top shadow (`cat_beam_sd` 309x6) from resident `ui_chrome`!
 	local beamShadow = Instance.new("ImageLabel")
@@ -854,6 +790,7 @@ function CatalogWindow.new(
 	beamShadow.Size = UDim2.fromOffset(309, 6)
 	beamShadow.Position = UDim2.fromOffset(9, 7)
 	beamShadow.BackgroundTransparency = 1
+	beamShadow.ImageTransparency = 0.7
 	beamShadow:SetAttribute("ZOffset", 4)
 	beamShadow.Parent = body
 	RealV7SpriteCache.applySprite(beamShadow, "ui_chrome", "cat_beam_sd")
@@ -898,7 +835,7 @@ function CatalogWindow.new(
 	-- =========================================================================
 	local totalCanvasH = #TABS * TAB_ROW_H
 	local needsScroll = totalCanvasH > TAB_VIEW_H
-	local tabColW = if needsScroll then 98 else 113
+	local tabColW = if needsScroll then 99 else 109
 
 	-- Crisp 1px black outer frame wrapping the tab column (matches `image-39.png` & `image-29.png`!)
 	local tabListFrame = Instance.new("Frame")
@@ -938,7 +875,7 @@ function CatalogWindow.new(
 	local scrollWrap = Instance.new("Frame")
 	scrollWrap.Name = "TabScrollbar"
 	scrollWrap.Size = UDim2.fromOffset(15, TAB_VIEW_H)
-	scrollWrap.Position = UDim2.fromOffset(423, 40)
+	scrollWrap.Position = UDim2.fromOffset(424, 40)
 	scrollWrap.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
 	scrollWrap.BorderSizePixel = 1
 	scrollWrap.BorderColor3 = Color3.fromRGB(0, 0, 0)
@@ -947,42 +884,40 @@ function CatalogWindow.new(
 	scrollWrap.Parent = body
 
 	local scrollUpBtn = makeScrollArrowBtn(scrollWrap, "ScrollUpBtn", false, UDim2.fromOffset(0, 0), 7)
-	local scrollDownBtn = makeScrollArrowBtn(scrollWrap, "ScrollDownBtn", true, UDim2.fromOffset(0, TAB_VIEW_H - 15), 7)
+	local scrollDownBtn = makeScrollArrowBtn(scrollWrap, "ScrollDownBtn", true, UDim2.fromOffset(0, TAB_VIEW_H - 14), 7)
 
-	local trackH = TAB_VIEW_H - 30
+	local trackH = TAB_VIEW_H - 28
 	local scrollTrack = Instance.new("TextButton")
 	scrollTrack.Name = "ScrollTrack"
 	scrollTrack.Text = ""
-	scrollTrack.Size = UDim2.fromOffset(13, trackH)
-	scrollTrack.Position = UDim2.fromOffset(1, 15)
+	scrollTrack.Size = UDim2.fromOffset(15, trackH)
+	scrollTrack.Position = UDim2.fromOffset(0, 14)
 	scrollTrack.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
 	scrollTrack.BorderSizePixel = 0
 	scrollTrack.AutoButtonColor = false
 	scrollTrack:SetAttribute("ZOffset", 7)
 	scrollTrack.Parent = scrollWrap
 
-	local thumbH = math.max(36, math.floor(trackH * (TAB_VIEW_H / math.max(1, totalCanvasH))))
+	local trackArt = Instance.new("ImageLabel")
+	trackArt.Name = "TrackArt"
+	trackArt.BackgroundTransparency = 1
+	trackArt.Size = UDim2.fromScale(1, 1)
+	trackArt:SetAttribute("ZOffset", 7)
+	trackArt.Parent = scrollTrack
+	RealV7SpriteCache.applySprite(trackArt, "controls", "scroll_track_active")
+	local thumbH = 15
 	local scrollThumb = Instance.new("Frame")
 	scrollThumb.Name = "ScrollThumb"
-	scrollThumb.Size = UDim2.fromOffset(13, thumbH)
-	scrollThumb.Position = UDim2.fromOffset(0, 0)
-	scrollThumb.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
-	scrollThumb.BorderSizePixel = 1
-	scrollThumb.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	scrollThumb.Size = UDim2.fromOffset(15, thumbH)
+	scrollThumb.BackgroundTransparency = 1
 	scrollThumb:SetAttribute("ZOffset", 8)
 	scrollThumb.Parent = scrollTrack
-
-	-- Classic 3 centered horizontal `≡` grip bars inside the scrollbar thumb (1:1 image-39.png!)
-	local gripStartY = math.floor((thumbH - 7) / 2)
-	for g = 0, 2 do
-		local bar = Instance.new("Frame")
-		bar.Size = UDim2.fromOffset(7, 1)
-		bar.Position = UDim2.fromOffset(3, gripStartY + g * 3)
-		bar.BackgroundColor3 = Color3.fromRGB(110, 110, 110)
-		bar.BorderSizePixel = 0
-		bar:SetAttribute("ZOffset", 9)
-		bar.Parent = scrollThumb
-	end
+	local grip = Instance.new("ImageLabel")
+	grip.Size = UDim2.fromOffset(15, 15)
+	grip.BackgroundTransparency = 1
+	grip:SetAttribute("ZOffset", 9)
+	grip.Parent = scrollThumb
+	RealV7SpriteCache.applySprite(grip, "controls", "scroll_lift_active")
 
 	local tabButtons: { [string]: TextButton } = {}
 	local tabIndices: { [string]: number } = {}
@@ -1138,10 +1073,10 @@ function CatalogWindow.new(
 		spacesArea,
 		"SpacesIntro",
 		"Are your walls looking a little grey?  What you need is a splash of paint and this is the place to get it!\nA splash of colour on the walls and a nice carpet can make all the difference. Use our virtual room below to test out the combinations before you buy.",
-		285,
-		88,
+		283,
+		70,
 		12,
-		74,
+		76,
 		false,
 		Color3.fromRGB(0, 0, 0),
 		Enum.TextXAlignment.Left,
@@ -1153,27 +1088,27 @@ function CatalogWindow.new(
 	-- White box interior fills cleanly behind Sulake chrome strips
 	local spWallFill = Instance.new("Frame")
 	spWallFill.Name = "WallBoxFill"
-	spWallFill.Size = UDim2.fromOffset(136, 87)
-	spWallFill.Position = UDim2.fromOffset(12, 188)
-	spWallFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	spWallFill.Size = UDim2.fromOffset(136, 68)
+	spWallFill.Position = UDim2.fromOffset(12, 180)
+	spWallFill.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	spWallFill.BorderSizePixel = 0
 	spWallFill:SetAttribute("ZOffset", 6)
 	spWallFill.Parent = spacesArea
 
 	local spFloorFill = Instance.new("Frame")
 	spFloorFill.Name = "FloorBoxFill"
-	spFloorFill.Size = UDim2.fromOffset(136, 96)
-	spFloorFill.Position = UDim2.fromOffset(12, 294)
-	spFloorFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	spFloorFill.Size = UDim2.fromOffset(136, 72)
+	spFloorFill.Position = UDim2.fromOffset(12, 267)
+	spFloorFill.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	spFloorFill.BorderSizePixel = 0
 	spFloorFill:SetAttribute("ZOffset", 6)
 	spFloorFill.Parent = spacesArea
 
 	local spPrevFill = Instance.new("Frame")
 	spPrevFill.Name = "PreviewBoxFill"
-	spPrevFill.Size = UDim2.fromOffset(140, 202)
-	spPrevFill.Position = UDim2.fromOffset(153, 188)
-	spPrevFill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	spPrevFill.Size = UDim2.fromOffset(140, 159)
+	spPrevFill.Position = UDim2.fromOffset(153, 180)
+	spPrevFill.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	spPrevFill.BorderSizePixel = 0
 	spPrevFill:SetAttribute("ZOffset", 6)
 	spPrevFill.Parent = spacesArea
@@ -1181,8 +1116,8 @@ function CatalogWindow.new(
 	-- Gray header bars (`cat_pl_bg_bar` 1x19 stretched horizontally) at ZOffset 7
 	local spBarWall = Instance.new("ImageLabel")
 	spBarWall.Name = "WallBar"
-	spBarWall.Size = UDim2.fromOffset(136, 19)
-	spBarWall.Position = UDim2.fromOffset(12, 169)
+	spBarWall.Size = UDim2.fromOffset(137, 19)
+	spBarWall.Position = UDim2.fromOffset(12, 161)
 	spBarWall.BackgroundColor3 = Color3.fromRGB(181, 181, 181)
 	spBarWall.BorderSizePixel = 0
 	spBarWall:SetAttribute("ZOffset", 7)
@@ -1191,8 +1126,8 @@ function CatalogWindow.new(
 
 	local spBarFloor = Instance.new("ImageLabel")
 	spBarFloor.Name = "FloorBar"
-	spBarFloor.Size = UDim2.fromOffset(136, 19)
-	spBarFloor.Position = UDim2.fromOffset(12, 275)
+	spBarFloor.Size = UDim2.fromOffset(137, 19)
+	spBarFloor.Position = UDim2.fromOffset(12, 248)
 	spBarFloor.BackgroundColor3 = Color3.fromRGB(181, 181, 181)
 	spBarFloor.BorderSizePixel = 0
 	spBarFloor:SetAttribute("ZOffset", 7)
@@ -1202,7 +1137,7 @@ function CatalogWindow.new(
 	local spBarPrev = Instance.new("ImageLabel")
 	spBarPrev.Name = "PreviewBar"
 	spBarPrev.Size = UDim2.fromOffset(140, 19)
-	spBarPrev.Position = UDim2.fromOffset(153, 169)
+	spBarPrev.Position = UDim2.fromOffset(153, 161)
 	spBarPrev.BackgroundColor3 = Color3.fromRGB(181, 181, 181)
 	spBarPrev.BorderSizePixel = 0
 	spBarPrev:SetAttribute("ZOffset", 7)
@@ -1212,8 +1147,8 @@ function CatalogWindow.new(
 	-- Authentic Sulake `ctlg_spaces.window` vertical frame borders ON TOP of bars (ZOffset 8) so rounded corners are crisp!
 	local spBgLeft = Instance.new("ImageLabel")
 	spBgLeft.Name = "SpBgLeft"
-	spBgLeft.Size = UDim2.fromOffset(5, 220)
-	spBgLeft.Position = UDim2.fromOffset(7, 170)
+	spBgLeft.Size = UDim2.fromOffset(5, 177)
+	spBgLeft.Position = UDim2.fromOffset(7, 162)
 	spBgLeft.BackgroundTransparency = 1
 	spBgLeft:SetAttribute("ZOffset", 8)
 	spBgLeft.Parent = spacesArea
@@ -1221,8 +1156,8 @@ function CatalogWindow.new(
 
 	local spBgMid = Instance.new("ImageLabel")
 	spBgMid.Name = "SpBgMid"
-	spBgMid.Size = UDim2.fromOffset(5, 222)
-	spBgMid.Position = UDim2.fromOffset(148, 169)
+	spBgMid.Size = UDim2.fromOffset(5, 179)
+	spBgMid.Position = UDim2.fromOffset(148, 161)
 	spBgMid.BackgroundTransparency = 1
 	spBgMid:SetAttribute("ZOffset", 8)
 	spBgMid.Parent = spacesArea
@@ -1230,8 +1165,8 @@ function CatalogWindow.new(
 
 	local spBgRight = Instance.new("ImageLabel")
 	spBgRight.Name = "SpBgRight"
-	spBgRight.Size = UDim2.fromOffset(5, 220)
-	spBgRight.Position = UDim2.fromOffset(293, 170)
+	spBgRight.Size = UDim2.fromOffset(5, 177)
+	spBgRight.Position = UDim2.fromOffset(293, 162)
 	spBgRight.BackgroundTransparency = 1
 	spBgRight:SetAttribute("ZOffset", 8)
 	spBgRight.Parent = spacesArea
@@ -1240,15 +1175,15 @@ function CatalogWindow.new(
 	local spBottomLine = Instance.new("Frame")
 	spBottomLine.Name = "SpBottomLine"
 	spBottomLine.Size = UDim2.fromOffset(281, 1)
-	spBottomLine.Position = UDim2.fromOffset(12, 390)
+	spBottomLine.Position = UDim2.fromOffset(12, 339)
 	spBottomLine.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
 	spBottomLine.BorderSizePixel = 0
 	spBottomLine:SetAttribute("ZOffset", 8)
 	spBottomLine.Parent = spacesArea
 
-	makeVolterLabel(spacesArea, "WallTitle", "Wall", 136, 19, 12, 169, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
-	makeVolterLabel(spacesArea, "FloorTitle", "Floor", 136, 19, 12, 275, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
-	makeVolterLabel(spacesArea, "PreviewTitle", "Preview", 140, 19, 153, 169, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
+	makeVolterLabel(spacesArea, "WallTitle", "Wall", 137, 19, 12, 161, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
+	makeVolterLabel(spacesArea, "FloorTitle", "Floor", 137, 19, 12, 248, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
+	makeVolterLabel(spacesArea, "PreviewTitle", "Preview", 140, 19, 153, 161, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 9)
 
 	-- Authentic Sulake `cat_sm_prev`/`cat_sm_next` (`13x15`) arrow button helper
 	local function makeRealSpacesArrow(name: string, key: string, x: number, y: number): ImageButton
@@ -1261,7 +1196,7 @@ function CatalogWindow.new(
 		btn.AutoButtonColor = false
 		btn:SetAttribute("ZOffset", 8)
 		btn.Parent = spacesArea
-		bindLazyCatPageSprite(btn, key)
+		bindArrow(btn, if key == "cat_sm_prev" then "small_left" else "small_right")
 		return btn
 	end
 
@@ -1269,52 +1204,52 @@ function CatalogWindow.new(
 	local wallSwatchImg = Instance.new("ImageLabel")
 	wallSwatchImg.Name = "WallSwatch"
 	wallSwatchImg.Size = UDim2.fromOffset(34, 34)
-	wallSwatchImg.Position = UDim2.fromOffset(15, 193)
-	wallSwatchImg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	wallSwatchImg.Position = UDim2.fromOffset(15, 185)
+	wallSwatchImg.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	wallSwatchImg.BorderSizePixel = 0
 	wallSwatchImg:SetAttribute("ZOffset", 8)
 	wallSwatchImg.Parent = spacesArea
 
-	local wallPatPrev = makeRealSpacesArrow("WallPatternPrev", "cat_sm_prev", 57, 193)
-	makeVolterLabel(spacesArea, "WallPatternLbl", "Pattern", 61, 15, 70, 193, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
-	local wallPatNext = makeRealSpacesArrow("WallPatternNext", "cat_sm_next", 131, 193)
+	local wallPatPrev = makeRealSpacesArrow("WallPatternPrev", "cat_sm_prev", 57, 185)
+	makeVolterLabel(spacesArea, "WallPatternLbl", "Pattern", 61, 15, 70, 185, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
+	local wallPatNext = makeRealSpacesArrow("WallPatternNext", "cat_sm_next", 131, 185)
 
-	local wallColPrev = makeRealSpacesArrow("WallColourPrev", "cat_sm_prev", 57, 212)
-	makeVolterLabel(spacesArea, "WallColourLbl", "Colour", 61, 15, 70, 212, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
-	local wallColNext = makeRealSpacesArrow("WallColourNext", "cat_sm_next", 131, 212)
+	local wallColPrev = makeRealSpacesArrow("WallColourPrev", "cat_sm_prev", 57, 204)
+	makeVolterLabel(spacesArea, "WallColourLbl", "Colour", 61, 15, 70, 204, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
+	local wallColNext = makeRealSpacesArrow("WallColourNext", "cat_sm_next", 131, 204)
 
-	local buyWallBtn = makeCatalogBuyBtn(spacesArea, "BuyWallBtn", 56, UDim2.fromOffset(15, 232), 8)
-	makeVolterLabel(spacesArea, "WallPrice", "3 Credits", 64, 14, 17, 255, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, false, 8)
-	local wallInfoLbl = makeVolterLabel(spacesArea, "WallInfoLbl", "Plain\nWhite", 68, 34, 76, 234, false, Color3.fromRGB(92, 92, 92), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true, 8)
+	local buyWallBtn = makeCatalogBuyBtn(spacesArea, "BuyWallBtn", 56, UDim2.fromOffset(15, 224), 8)
+	makeVolterLabel(spacesArea, "WallPrice", "3 Credits", 64, 14, 161, 323, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, false, 8)
+	local wallInfoLbl = makeVolterLabel(spacesArea, "WallInfoLbl", "Plain\nWhite", 68, 26, 76, 221, false, Color3.fromRGB(92, 92, 92), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true, 8)
 
 	-- FLOOR CONTROLS (exact `ctlg_spaces.window` & `image-29.png`!)
 	local floorSwatchImg = Instance.new("ImageLabel")
 	floorSwatchImg.Name = "FloorSwatch"
 	floorSwatchImg.Size = UDim2.fromOffset(34, 34)
-	floorSwatchImg.Position = UDim2.fromOffset(15, 299)
-	floorSwatchImg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	floorSwatchImg.Position = UDim2.fromOffset(15, 274)
+	floorSwatchImg.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	floorSwatchImg.BorderSizePixel = 0
 	floorSwatchImg:SetAttribute("ZOffset", 8)
 	floorSwatchImg.Parent = spacesArea
 
-	local floorPatPrev = makeRealSpacesArrow("FloorPatternPrev", "cat_sm_prev", 57, 299)
-	makeVolterLabel(spacesArea, "FloorPatternLbl", "Pattern", 61, 15, 70, 299, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
-	local floorPatNext = makeRealSpacesArrow("FloorPatternNext", "cat_sm_next", 131, 299)
+	local floorPatPrev = makeRealSpacesArrow("FloorPatternPrev", "cat_sm_prev", 57, 274)
+	makeVolterLabel(spacesArea, "FloorPatternLbl", "Pattern", 61, 15, 70, 274, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
+	local floorPatNext = makeRealSpacesArrow("FloorPatternNext", "cat_sm_next", 131, 274)
 
-	local floorColPrev = makeRealSpacesArrow("FloorColourPrev", "cat_sm_prev", 57, 318)
-	makeVolterLabel(spacesArea, "FloorColourLbl", "Colour", 61, 15, 70, 318, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
-	local floorColNext = makeRealSpacesArrow("FloorColourNext", "cat_sm_next", 131, 318)
+	local floorColPrev = makeRealSpacesArrow("FloorColourPrev", "cat_sm_prev", 57, 293)
+	makeVolterLabel(spacesArea, "FloorColourLbl", "Colour", 61, 15, 70, 293, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 8)
+	local floorColNext = makeRealSpacesArrow("FloorColourNext", "cat_sm_next", 131, 293)
 
-	local buyFloorBtn = makeCatalogBuyBtn(spacesArea, "BuyFloorBtn", 56, UDim2.fromOffset(15, 339), 8)
-	makeVolterLabel(spacesArea, "FloorPrice", "2 Credits", 64, 14, 17, 362, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, false, 8)
-	local floorInfoLbl = makeVolterLabel(spacesArea, "FloorInfoLbl", "Classic Tile\nWarm Cream", 68, 34, 76, 341, false, Color3.fromRGB(92, 92, 92), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true, 8)
+	local buyFloorBtn = makeCatalogBuyBtn(spacesArea, "BuyFloorBtn", 56, UDim2.fromOffset(15, 314), 8)
+	makeVolterLabel(spacesArea, "FloorPrice", "2 Credits", 64, 14, 226, 323, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, false, 8)
+	local floorInfoLbl = makeVolterLabel(spacesArea, "FloorInfoLbl", "Classic Tile\nWarm Cream", 68, 26, 76, 311, false, Color3.fromRGB(92, 92, 92), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true, 8)
 
-	-- VIRTUAL ROOM PREVIEW (`(158, 193) 132x132` — exact `ctlg_spaces.window` pixel geometry!)
+	-- VIRTUAL ROOM PREVIEW (`(158, 185) 132x132` — exact `ctlg_spaces.window` pixel geometry!)
 	local roomPrevBox = Instance.new("Frame")
 	roomPrevBox.Name = "VirtualRoomPreview"
 	roomPrevBox.Size = UDim2.fromOffset(132, 132)
-	roomPrevBox.Position = UDim2.fromOffset(158, 193)
-	roomPrevBox.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	roomPrevBox.Position = UDim2.fromOffset(158, 185)
+	roomPrevBox.BackgroundColor3 = Color3.fromRGB(255, 242, 242)
 	roomPrevBox.BorderSizePixel = 0
 	roomPrevBox.ClipsDescendants = true
 	roomPrevBox:SetAttribute("ZOffset", 8)
@@ -1323,7 +1258,7 @@ function CatalogWindow.new(
 	local roomWallL = Instance.new("ImageLabel")
 	roomWallL.Name = "RoomWallL"
 	roomWallL.Size = UDim2.fromOffset(66, 91)
-	roomWallL.Position = UDim2.fromOffset(1, 1)
+	roomWallL.Position = UDim2.fromOffset(1, 0)
 	roomWallL.BackgroundTransparency = 1
 	roomWallL:SetAttribute("ZOffset", 9)
 	roomWallL.Parent = roomPrevBox
@@ -1331,7 +1266,7 @@ function CatalogWindow.new(
 	local roomWallR = Instance.new("ImageLabel")
 	roomWallR.Name = "RoomWallR"
 	roomWallR.Size = UDim2.fromOffset(64, 91)
-	roomWallR.Position = UDim2.fromOffset(67, 1)
+	roomWallR.Position = UDim2.fromOffset(67, 0)
 	roomWallR.BackgroundTransparency = 1
 	roomWallR:SetAttribute("ZOffset", 9)
 	roomWallR.Parent = roomPrevBox
@@ -1339,7 +1274,7 @@ function CatalogWindow.new(
 	local roomFloor = Instance.new("ImageLabel")
 	roomFloor.Name = "RoomFloor"
 	roomFloor.Size = UDim2.fromOffset(130, 73)
-	roomFloor.Position = UDim2.fromOffset(1, 59)
+	roomFloor.Position = UDim2.fromOffset(1, 58)
 	roomFloor.BackgroundTransparency = 1
 	roomFloor:SetAttribute("ZOffset", 10)
 	roomFloor.Parent = roomPrevBox
@@ -1571,8 +1506,8 @@ function CatalogWindow.new(
 
 	local plastoNameLbl = makeVolterLabel(plastoArea, "PlastoName", "White Chair", 132, 13, 158, 298, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, false, 8)
 	local plastoDescLbl = makeVolterLabel(plastoArea, "PlastoDesc", "Classic retro plastic seat.", 132, 24, 158, 311, false, Color3.fromRGB(34, 34, 34), Enum.TextXAlignment.Left, Enum.TextYAlignment.Top, true, 8)
-	local plastoPriceLbl = makeVolterLabel(plastoArea, "PlastoPrice", "3 Credits", 72, 14, 158, 339, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Center, false, 8)
-	local plastoBuyBtn = makeCatalogBuyBtn(plastoArea, "PlastoBuyBtn", 54, UDim2.fromOffset(235, 337), 8)
+	local plastoPriceLbl = makeVolterLabel(plastoArea, "PlastoPrice", "3 Credits", 76, 14, 158, 347, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Center, false, 8)
+	local plastoBuyBtn = makeCatalogBuyBtn(plastoArea, "PlastoBuyBtn", 56, UDim2.fromOffset(237, 342), 8)
 
 	-- =========================================================================
 	-- 7. LAYOUT 4: TROPHIES (`ctlg_trophies.window` + exact `image-31.png` 1:1!)
@@ -1604,22 +1539,22 @@ function CatalogWindow.new(
 	local trPrevBtn = Instance.new("ImageButton")
 	trPrevBtn.Name = "TrophyModelPrev"
 	trPrevBtn.Size = UDim2.fromOffset(30, 30)
-	trPrevBtn.Position = UDim2.fromOffset(3, 120)
+	trPrevBtn.Position = UDim2.fromOffset(3, 122)
 	trPrevBtn.BackgroundTransparency = 1
 	trPrevBtn.AutoButtonColor = false
 	trPrevBtn:SetAttribute("ZOffset", 8)
 	trPrevBtn.Parent = trophiesArea
-	bindLazyCatPageSprite(trPrevBtn, "cat_trophy_prev")
+	bindArrow(trPrevBtn, "trophy_left")
 
 	local trNextBtn = Instance.new("ImageButton")
 	trNextBtn.Name = "TrophyModelNext"
 	trNextBtn.Size = UDim2.fromOffset(30, 30)
-	trNextBtn.Position = UDim2.fromOffset(83, 120)
+	trNextBtn.Position = UDim2.fromOffset(83, 122)
 	trNextBtn.BackgroundTransparency = 1
 	trNextBtn.AutoButtonColor = false
 	trNextBtn:SetAttribute("ZOffset", 8)
 	trNextBtn.Parent = trophiesArea
-	bindLazyCatPageSprite(trNextBtn, "cat_trophy_next")
+	bindArrow(trNextBtn, "trophy_right")
 
 	local trophyModelLbl = makeVolterLabel(trophiesArea, "TrophyModelLbl", "Classic Trophy", 110, 13, 3, 176, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Center, Enum.TextYAlignment.Center, false, 7)
 
@@ -1755,8 +1690,8 @@ function CatalogWindow.new(
 	makeVolterLabel(plaqueBox, "TrophyDate", formatTodayDMY(), 96, 16, 10, 80, true, Color3.fromRGB(34, 34, 34), Enum.TextXAlignment.Left, Enum.TextYAlignment.Center, false, 7)
 	makeVolterLabel(plaqueBox, "TrophySignature", "- " .. localName, 168, 16, 108, 80, true, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Right, Enum.TextYAlignment.Center, false, 7)
 
-	local trophyPriceLbl = makeVolterLabel(trophiesArea, "TrophyPrice", "12 Credits", 92, 18, 134, 375, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Center, false, 7)
-	local trophyBuyBtn = makeCatalogBuyBtn(trophiesArea, "TrophyBuyBtn", 56, UDim2.fromOffset(242, 375), 7)
+	local trophyPriceLbl = makeVolterLabel(trophiesArea, "TrophyPrice", "12 Credits", 96, 22, 146, 374, false, Color3.fromRGB(0, 0, 0), Enum.TextXAlignment.Left, Enum.TextYAlignment.Center, false, 7)
+	local trophyBuyBtn = makeCatalogBuyBtn(trophiesArea, "TrophyBuyBtn", 56, UDim2.fromOffset(243, 370), 7)
 
 	-- =========================================================================
 	-- 8. LAYOUT 5: STANDARD PRODUCT GRID (`ctlg_layout2.window` + `image-30/32/34.png` 1:1!)
@@ -1804,7 +1739,7 @@ function CatalogWindow.new(
 
 	-- Exact `ctlg_layout2.window` 3x5 slot grid (`40x40` slots at `39px` pitch: x=10,49,88; y=139,178,217,256,295)
 	-- Uses resident `ui_chrome` `cat_slot` (36x36) & `cat_slot_sel` (40x40), plus authentic `#CCCCCC` rounded empty cells!
-	local gridSlots: { { btn: TextButton, bg: ImageLabel, emptyBg: Frame, thumb: ImageLabel } } = {}
+	local gridSlots: { { btn: TextButton, bg: ImageLabel, emptyBg: ImageLabel, thumb: ImageLabel } } = {}
 	for i = 1, ITEMS_PER_PAGE do
 		local col = (i - 1) % 3
 		local row = math.floor((i - 1) / 3)
@@ -1820,11 +1755,12 @@ function CatalogWindow.new(
 		sBtn:SetAttribute("ZOffset", 7)
 		sBtn.Parent = furniArea
 
-		local emptyBg = Instance.new("Frame")
+		local emptyBg = Instance.new("ImageLabel")
 		emptyBg.Name = "EmptySlotBg"
-		emptyBg.Size = UDim2.fromOffset(36, 36)
-		emptyBg.Position = UDim2.fromOffset(2, 2)
-		emptyBg.BackgroundColor3 = Color3.fromRGB(204, 204, 204)
+		emptyBg.Size = UDim2.fromOffset(40, 40)
+		emptyBg.Position = UDim2.fromOffset(0, 0)
+		emptyBg.BackgroundTransparency = 1
+		RealV7SpriteCache.applySprite(emptyBg, "controls", "empty_slot")
 		emptyBg.BorderSizePixel = 0
 		emptyBg.Visible = false
 		emptyBg:SetAttribute("ZOffset", 7)
@@ -1852,7 +1788,7 @@ function CatalogWindow.new(
 	local pageNavWrap = Instance.new("Frame")
 	pageNavWrap.Name = "PageNav"
 	pageNavWrap.Size = UDim2.fromOffset(118, 36)
-	pageNavWrap.Position = UDim2.fromOffset(10, 352)
+	pageNavWrap.Position = UDim2.fromOffset(10, 346)
 	pageNavWrap.BackgroundTransparency = 1
 	pageNavWrap.Visible = false
 	pageNavWrap:SetAttribute("ZOffset", 7)
@@ -1866,7 +1802,7 @@ function CatalogWindow.new(
 	pagePrevBtn.AutoButtonColor = false
 	pagePrevBtn:SetAttribute("ZOffset", 8)
 	pagePrevBtn.Parent = pageNavWrap
-	bindLazyCatPageSprite(pagePrevBtn, "cat_page_prev")
+	bindArrow(pagePrevBtn, "page_left")
 
 	local pageLabel = makeVolterLabel(
 		pageNavWrap,
@@ -1892,7 +1828,7 @@ function CatalogWindow.new(
 	pageNextBtn.AutoButtonColor = false
 	pageNextBtn:SetAttribute("ZOffset", 8)
 	pageNextBtn.Parent = pageNavWrap
-	bindLazyCatPageSprite(pageNextBtn, "cat_page_next")
+	bindArrow(pageNextBtn, "page_right")
 
 	-- Right side A: Category teaser illustration before selection (native scale, ZERO starburst overlap!)
 	local teaserWrap = Instance.new("Frame")
@@ -1956,7 +1892,7 @@ function CatalogWindow.new(
 	-- Right side B: Frameless 1:1 furni preview + Name + Description + resident `cat_price_box` (`159x34`)
 	local previewBox = Instance.new("Frame")
 	previewBox.Name = "PreviewBox"
-	previewBox.Size = UDim2.fromOffset(164, 250)
+	previewBox.Size = UDim2.fromOffset(165, 250)
 	previewBox.Position = UDim2.fromOffset(139, 142)
 	previewBox.BackgroundTransparency = 1
 	previewBox.Visible = false
@@ -1965,8 +1901,8 @@ function CatalogWindow.new(
 
 	local previewStage = Instance.new("Frame")
 	previewStage.Name = "PreviewStage"
-	previewStage.Size = UDim2.fromOffset(158, 162)
-	previewStage.Position = UDim2.fromOffset(3, 6)
+	previewStage.Size = UDim2.fromOffset(162, 162)
+	previewStage.Position = UDim2.fromOffset(3, 11)
 	previewStage.BackgroundTransparency = 1
 	previewStage.BorderSizePixel = 0
 	previewStage:SetAttribute("ZOffset", 7)
@@ -1982,10 +1918,10 @@ function CatalogWindow.new(
 		previewBox,
 		"PreviewName",
 		"",
-		154,
-		14,
-		10,
-		172,
+		147,
+		12,
+		18,
+		174,
 		true,
 		Color3.fromRGB(0, 0, 0),
 		Enum.TextXAlignment.Left,
@@ -1998,10 +1934,10 @@ function CatalogWindow.new(
 		previewBox,
 		"PreviewDesc",
 		"",
-		154,
-		24,
-		10,
-		186,
+		148,
+		19,
+		17,
+		185,
 		false,
 		Color3.fromRGB(38, 38, 38),
 		Enum.TextXAlignment.Left,
@@ -2013,7 +1949,7 @@ function CatalogWindow.new(
 	local priceBar = Instance.new("ImageLabel")
 	priceBar.Name = "PriceBar"
 	priceBar.Size = UDim2.fromOffset(159, 34)
-	priceBar.Position = UDim2.fromOffset(5, 212)
+	priceBar.Position = UDim2.fromOffset(6, 204)
 	priceBar.BackgroundTransparency = 1
 	priceBar:SetAttribute("ZOffset", 7)
 	priceBar.Parent = previewBox
@@ -2539,7 +2475,7 @@ function CatalogWindow._refreshTrophyPreview(self: any)
 	end
 end
 
-local function updateSlotVisual(slot: { btn: TextButton, bg: ImageLabel, emptyBg: Frame, thumb: ImageLabel }, isSelected: boolean)
+local function updateSlotVisual(slot: { btn: TextButton, bg: ImageLabel, emptyBg: ImageLabel, thumb: ImageLabel }, isSelected: boolean)
 	if isSelected then
 		slot.bg.Size = UDim2.fromOffset(40, 40)
 		slot.bg.Position = UDim2.fromOffset(0, 0)

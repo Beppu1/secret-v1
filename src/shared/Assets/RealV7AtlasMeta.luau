@@ -1048,6 +1048,7 @@ for name, rects in AvatarSmallAtlasMeta do
 	Atlases[name] = rects :: any
 end
 
+Atlases.controls = require("./V7Controls").rects :: any
 Atlases.supplement = require("./V7Supplement").rects :: any
 local RealV7AtlasMeta = {}
 RealV7AtlasMeta.Atlases = table.freeze(Atlases)

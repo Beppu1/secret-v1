@@ -214,30 +214,7 @@ local function createLcdPillButton(
 	btn:SetAttribute("ZOffset", z)
 	btn.Parent = parent
 
-	local borderParts: { Frame } = {}
-	local function addLine(lName: string, sz: UDim2, p: UDim2)
-		local f = Instance.new("Frame")
-		f.Name = lName
-		f.Size = sz
-		f.Position = p
-		f.BackgroundColor3 = col
-		f.BorderSizePixel = 0
-		f:SetAttribute("ZOffset", z + 1)
-		f.Parent = btn
-		table.insert(borderParts, f)
-	end
-
-	-- 2px pixel-rounded corners (exact Shockwave LCD outline style!)
-	addLine("Top", UDim2.fromOffset(math.max(1, w - 4), 1), UDim2.fromOffset(2, 0))
-	addLine("Bottom", UDim2.fromOffset(math.max(1, w - 4), 1), UDim2.fromOffset(2, h - 1))
-	addLine("Left", UDim2.fromOffset(1, math.max(1, h - 4)), UDim2.fromOffset(0, 2))
-	addLine("Right", UDim2.fromOffset(1, math.max(1, h - 4)), UDim2.fromOffset(w - 1, 2))
-	-- 4 crisp 1x1 rounded corner pixels
-	addLine("CTL", UDim2.fromOffset(1, 1), UDim2.fromOffset(1, 1))
-	addLine("CTR", UDim2.fromOffset(1, 1), UDim2.fromOffset(w - 2, 1))
-	addLine("CBL", UDim2.fromOffset(1, 1), UDim2.fromOffset(1, h - 2))
-	addLine("CBR", UDim2.fromOffset(1, 1), UDim2.fromOffset(w - 2, h - 2))
-
+	ClassicTheme.skinButton(btn, "d", z + 1, false, if enabled then nil else LCD_MUTED)
 	local lbl = Instance.new("TextLabel")
 	lbl.Name = "Label"
 	lbl.Size = UDim2.new(1, -6, 1, -2)
@@ -251,23 +228,6 @@ local function createLcdPillButton(
 	lbl.TextTruncate = Enum.TextTruncate.AtEnd
 	lbl:SetAttribute("ZOffset", z + 2)
 	lbl.Parent = btn
-
-	if enabled then
-		btn.MouseButton1Down:Connect(function()
-			lbl.TextColor3 = LCD_GOLD
-			for _, f in borderParts do
-				f.BackgroundColor3 = LCD_GOLD
-			end
-		end)
-		local function release()
-			lbl.TextColor3 = LCD_WHITE
-			for _, f in borderParts do
-				f.BackgroundColor3 = LCD_WHITE
-			end
-		end
-		btn.MouseButton1Up:Connect(release)
-		btn.MouseLeave:Connect(release)
-	end
 
 	return btn
 end
