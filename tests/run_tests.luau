@@ -1427,6 +1427,60 @@ t:suite("16. Real 1:1 Habbo Shockwave Asset Packs & SpriteCodec", function()
 		t:assertNil(PublicRoomPreviewMeta.getPrototypePreview("pool_a"), "fallback template names are not runtime preview IDs")
 	end)
 
+	t:test("Ink 36 clears enclosed coin gaps and rounded scroll corners without erasing white artwork", function()
+		local codec = require("../src/shared/Assets/SpriteCodec")
+		local chrome = codec.decodeAtlas(require("../src/shared/Assets/RealV7Pack_UIChrome").dataB64)
+		local controls = codec.decodeAtlas(require("../src/shared/Assets/V7Controls").dataB64)
+		local function pixel(atlas: string, key: string, x: number, y: number)
+			local data = if atlas == "controls" then controls else chrome
+			local r = assert(RealV7AtlasMeta.getRect(atlas, key))
+			return buffer.readu32(data.pixels, ((r.y + y) * data.width + r.x + x) * 4)
+		end
+		for key, expected in {icon_purse=319, icon_hc=397, door_password=918} do
+			local r = assert(RealV7AtlasMeta.getRect("ui_chrome", key))
+			local clear = 0
+			for y = 0, r.h - 1 do
+				for x = 0, r.w - 1 do
+					local value = pixel("ui_chrome", key, x, y)
+					if value == 0 then clear += 1 end
+					assert(value ~= 0xffffffff, key .. " opaque white matte")
+				end
+			end
+			t:assertEqual(clear, expected, key)
+		end
+		t:assertEqual(pixel("ui_chrome", "icon_purse", 13, 18), 0, "between coins")
+		t:assertEqual(pixel("ui_chrome", "icon_purse", 12, 0), 0xff000000, "black clasp")
+		for _, direction in {"up", "down"} do
+			for _, state in {"active", "pressed", "passive"} do
+				local key = "scroll_" .. direction .. "_" .. state
+				for y = 0, 13 do
+					local row = if direction == "up" then y else 13 - y
+					local inset = ({5, 3, 2, 1, 1})[row + 1] or 0
+					for x = 0, 14 do
+						local value = pixel("controls", key, x, y)
+						t:assertEqual(value == 0, x < inset or x >= 15 - inset, key)
+						if state == "active" then
+							t:assertEqual(pixel("ui_chrome", "scroll_" .. direction, x, y), value, key)
+						end
+					end
+				end
+			end
+		end
+		for _, key in {"trade_panel_0", "bell_panel_0", "radio_on", "radio_off"} do
+			t:assertEqual(pixel("controls", key, 0, 0), 0, key .. " exterior")
+		end
+		t:assertEqual(pixel("controls", "radio_off", 5, 5), 0xffffffff, "radio interior")
+		t:assertEqual(pixel("controls", "trade_check_off", 5, 5), 0, "ink 36 trade interior")
+		local r = assert(RealV7AtlasMeta.getRect("ui_chrome", "icon_hotel"))
+		local whites = 0
+		for y = 0, r.h - 1 do
+			for x = 0, r.w - 1 do
+				if pixel("ui_chrome", "icon_hotel", x, y) == 0xffffffff then whites += 1 end
+			end
+		end
+		t:assertEqual(whites, 178, "ink 8 building highlights")
+	end)
+
 	t:test("RealV7AtlasMeta covers Hotel View, Room Arch, UI Chrome, all 20 Furni & Avatars", function()
 		t:assertTrue(RealV7AtlasMeta.getRect("hotel_view", "backdrop") ~= nil, "hotel_view backdrop present")
 		for _, k in { "floor_tile", "wall_left_solid", "wall_right_solid", "wall_end_left", "wall_end_right", "door_left_open", "blockhilite" } do

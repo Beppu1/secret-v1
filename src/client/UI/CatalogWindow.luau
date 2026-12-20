@@ -871,14 +871,14 @@ function CatalogWindow.new(
 	activeTabBridge:SetAttribute("ZOffset", 11)
 	activeTabBridge.Parent = body
 
-	-- Authentic 15px Habbo classic vertical pixel scrollbar (`x=423, y=40, w=15, h=378`)
+	-- Authentic 15px Habbo classic vertical pixel scrollbar (`x=424, y=40, w=15, h=378`)
 	local scrollWrap = Instance.new("Frame")
 	scrollWrap.Name = "TabScrollbar"
 	scrollWrap.Size = UDim2.fromOffset(15, TAB_VIEW_H)
 	scrollWrap.Position = UDim2.fromOffset(424, 40)
-	scrollWrap.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
-	scrollWrap.BorderSizePixel = 1
-	scrollWrap.BorderColor3 = Color3.fromRGB(0, 0, 0)
+	-- The ink-36 arrow corners expose the drawer. The track owns both rails.
+	scrollWrap.BackgroundTransparency = 1
+	scrollWrap.BorderSizePixel = 0
 	scrollWrap.Visible = needsScroll
 	scrollWrap:SetAttribute("ZOffset", 6)
 	scrollWrap.Parent = body
@@ -892,7 +892,7 @@ function CatalogWindow.new(
 	scrollTrack.Text = ""
 	scrollTrack.Size = UDim2.fromOffset(15, trackH)
 	scrollTrack.Position = UDim2.fromOffset(0, 14)
-	scrollTrack.BackgroundColor3 = Color3.fromRGB(214, 214, 214)
+	scrollTrack.BackgroundTransparency = 1
 	scrollTrack.BorderSizePixel = 0
 	scrollTrack.AutoButtonColor = false
 	scrollTrack:SetAttribute("ZOffset", 7)

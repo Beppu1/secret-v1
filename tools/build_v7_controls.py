@@ -48,6 +48,53 @@ def source(name):
     ).decode("latin1")
 
 
+def restore_chrome_keys():
+    """Refresh only ink-36 members in the existing resident chrome atlas."""
+    path = ASSETS / "RealV7Pack_UIChrome.luau"
+    text = path.read_text()
+    start = text.index("{\n", text.index("local CHUNKS")) + 2
+    end = text.index("}", start)
+    chunks = re.findall(r'"([A-Za-z0-9+/=]+)"', text[start:end])
+    chrome = decode(base64.b64decode("".join(chunks), validate=True))
+    meta = (
+        (ASSETS / "RealV7AtlasMeta.luau")
+        .read_text()
+        .split("ui_chrome = freezeAtlas({", 1)[1]
+        .split("})", 1)[0]
+    )
+
+    def replace(key, tile):
+        match = re.search(rf'\["{key}"\] = r\((\d+), (\d+), (\d+), (\d+),', meta)
+        assert match, key
+        x, y, w, h = map(int, match.groups())
+        assert tile.size == (w, h)
+        chrome.paste(tile, (x, y))
+
+    for key, member, windows in [
+        ("icon_purse", "credits_icon", ("room_bar", "entry_bar")),
+        ("icon_hc", "club_icon", ("entry_bar",)),
+        ("door_password", "door_password", ("nav_gr_password",)),
+    ]:
+        for window in windows:
+            lines = source(window + ".window").splitlines()
+            assert any(
+                f'#member: "{member}"' in line and "#ink: 36," in line for line in lines
+            ), member
+        replace(key, sprite(member))
+
+    # Keep the legacy chrome aliases in sync with the shared control states.
+    for direction in ("up", "down"):
+        replace("scroll_" + direction, images[f"scroll_{direction}_active"])
+    encoded, _ = encode_spritecodec_atlas(chrome)
+    assert decode(encoded).tobytes() == chrome.tobytes()
+    data = base64.b64encode(encoded).decode()
+    # Align chunks from the end to keep unchanged rows stable when early RLE runs merge.
+    parts = [data[max(0, i - 120) : i] for i in range(len(data), 0, -120)]
+    body = "".join(f'\t"{part}",\n' for part in reversed(parts))
+    if body != text[start:end]:
+        path.write_text(text[:start] + body + text[end:])
+
+
 images = {}
 for model, letter in [(1, "a"), (2, "b"), (3, "c"), (5, "e"), (6, "d")]:
     lines = [
@@ -85,11 +132,23 @@ white.putalpha(cap.getchannel("A"))
 images["row_cap"] = white
 
 
+def exterior_matte(name):
+    """Director ink 8 keeps white regions enclosed by the artwork."""
+    im = sprite(name, False)
+    # A white perimeter connects all exterior regions, including separated corners.
+    padded = ImageOps.expand(im, border=1, fill="white")
+    ImageDraw.floodfill(padded, (0, 0), (0, 0, 0, 0))
+    return padded.crop((1, 1, im.width + 1, im.height + 1))
+
+
 def composite_piece(layer, d):
     x, y, w, h = [int(d[k]) for k in ("locH", "locV", "width", "height")]
-    tile = sprite(d["member"], d["ink"] == "36").resize(
-        (w, h), Image.Resampling.NEAREST
+    tile = (
+        exterior_matte(d["member"])
+        if d["ink"] == "8"
+        else sprite(d["member"], d["ink"] == "36")
     )
+    tile = tile.resize((w, h), Image.Resampling.NEAREST)
     if d.get("flipH") == "1":
         tile = ImageOps.mirror(tile)
         x -= w
@@ -153,7 +212,9 @@ for template, key, size in [
     bands.append("        }),")
 
 for state in ("on", "off"):
-    images["radio_" + state] = sprite("button.radio." + state)
+    images["radio_" + state] = exterior_matte("button.radio." + state)
+    # Trade uses ink 36. The room editor uses ink 8 for the same member.
+    images["trade_check_" + state] = sprite("button.checkbox." + state)
 
 for kind in ["pr", "gr0", "gr_own", "gr_src", "gr_fav"]:
     strip = Image.new("RGBA", (342, 413))
@@ -192,7 +253,8 @@ for state in ["active", "passive", "pressed"]:
     for part in ["up", "down", "lift"]:
         mirror = part == "down" and state != "active"
         member = "up" if mirror else part
-        tile = sprite(f"button.scroll.{member}.{state}", False)
+        # The arrow caps use white as the transparent key in scrollbarv1.
+        tile = sprite(f"button.scroll.{member}.{state}", matte=part != "lift")
         images[f"scroll_{part}_{state}"] = ImageOps.flip(tile) if mirror else tile
 for state in ["active", "pressed"]:
     images["scroll_track_" + state] = sprite("scrollbar.vertical." + state, False)
@@ -235,9 +297,7 @@ images["drawer_top"] = drawer.crop((0, 0, 142, 23))
 images["drawer_mid"] = drawer.crop((0, 23, 142, 24))
 images["drawer_bottom"] = drawer.crop((0, 401, 142, 413))
 # Ink 8 has a connected exterior matte. Preserve the enclosed white keyline.
-nameplate = sprite("info_name_bg", False)
-for corner in [(0, 0), (161, 0), (0, 18), (161, 18)]:
-    ImageDraw.floodfill(nameplate, corner, (0, 0, 0, 0))
+nameplate = exterior_matte("info_name_bg")
 images["empty_slot"] = sprite("catalog_bg_icon_slot2")
 images["info_name"] = nameplate
 images["info_text"] = sprite("info_stand_txt_bg")
@@ -300,4 +360,5 @@ lines += [
     "",
 ]
 (ASSETS / "V7Controls.luau").write_text("\n".join(lines))
+restore_chrome_keys()
 print(len(images), atlas.size)

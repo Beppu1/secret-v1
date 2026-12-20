@@ -194,7 +194,7 @@ function TradeWindow.new(wm: WindowManager.WindowManagerInstance, callbacks: Tra
 		image.Position = UDim2.fromOffset(x, 146)
 		image.BackgroundTransparency = 1
 		image:SetAttribute("ZOffset", 6)
-		RealV7SpriteCache.applySprite(image, "ui_chrome", "checkbox_off")
+		RealV7SpriteCache.applySprite(image, "controls", "trade_check_off")
 		image.Parent = body
 		return image
 	end
@@ -307,8 +307,8 @@ function TradeWindow.updateTradeState(self: TradeWindowState, packet: any)
 	self._partnerHeader.Text = partnerName .. " offers"
 	self._agreement.Text = partnerName .. " agrees"
 
-	RealV7SpriteCache.applySprite(self._myCheckImg, "ui_chrome", if norm.myAccepted then "checkbox_on" else "checkbox_off")
-	RealV7SpriteCache.applySprite(self._partnerCheckImg, "ui_chrome", if norm.partnerAccepted then "checkbox_on" else "checkbox_off")
+	RealV7SpriteCache.applySprite(self._myCheckImg, "controls", if norm.myAccepted then "trade_check_on" else "trade_check_off")
+	RealV7SpriteCache.applySprite(self._partnerCheckImg, "controls", if norm.partnerAccepted then "trade_check_on" else "trade_check_off")
 	-- Safe Trader Class.ls:118 partner checkbox is dimmed at 50% (tBlend=128) until partner agrees
 	self._partnerCheckImg.ImageTransparency = if norm.partnerAccepted then 0 else 0.50
 

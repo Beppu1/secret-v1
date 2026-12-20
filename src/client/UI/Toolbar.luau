@@ -455,7 +455,7 @@ function Toolbar.new(parent: Instance, callbacks: ToolbarCallbacks): ToolbarInst
 				sd.Size = UDim2.fromOffset(sdRect.w, sdRect.h)
 				sd.Position = UDim2.fromOffset(iconX, iconY + 2)
 				sd.BackgroundTransparency = 1
-				sd.ImageTransparency = 0.72
+				sd.ImageTransparency = 0 -- room_bar.window uses ink 0 and 100% blend on #555555.
 				sd.ZIndex = 880104
 				RealV7SpriteCache.applySprite(sd, "ui_chrome", shadowKey)
 				sd.Parent = btn

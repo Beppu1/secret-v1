@@ -660,7 +660,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local conIco = Instance.new("ImageLabel")
 	conIco.Name = "ConsoleIcon"
 	conIco.Size = UDim2.fromOffset(20, 35)
-	conIco.Position = UDim2.fromOffset(0, 6)
+	conIco.Position = UDim2.fromOffset(2, 3)
 	conIco.BackgroundTransparency = 1
 	conIco.ResampleMode = Enum.ResamplerMode.Pixelated
 	conIco.ZIndex = HV_Z + 8
@@ -723,7 +723,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local purseZone = Instance.new("TextButton")
 	purseZone.Name = "HotelPurseZone"
 	purseZone.Size = UDim2.fromOffset(122, 48)
-	purseZone.Position = UDim2.fromOffset(356, 3)
+	purseZone.Position = UDim2.fromOffset(355, 3)
 	purseZone.BackgroundTransparency = 1
 	purseZone.BorderSizePixel = 0
 	purseZone.AutoButtonColor = false
@@ -734,7 +734,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local purseIco = Instance.new("ImageLabel")
 	purseIco.Name = "PurseIcon"
 	purseIco.Size = UDim2.fromOffset(27, 31)
-	purseIco.Position = UDim2.fromOffset(0, 8)
+	purseIco.Position = UDim2.fromOffset(0, 7)
 	purseIco.BackgroundTransparency = 1
 	purseIco.ResampleMode = Enum.ResamplerMode.Pixelated
 	purseIco.ZIndex = HV_Z + 8
@@ -786,7 +786,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local navZone = Instance.new("TextButton")
 	navZone.Name = "OpenNavBtn"
 	navZone.Size = UDim2.fromOffset(42, 44)
-	navZone.Position = UDim2.fromOffset(497, 6)
+	navZone.Position = UDim2.fromOffset(496, 6)
 	navZone.BackgroundTransparency = 1
 	navZone.BorderSizePixel = 0
 	navZone.AutoButtonColor = false
@@ -797,7 +797,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local navIco = Instance.new("ImageLabel")
 	navIco.Name = "NavigatorIcon"
 	navIco.Size = UDim2.fromOffset(35, 35)
-	navIco.Position = UDim2.fromOffset(3, 5)
+	navIco.Position = UDim2.fromOffset(0, 2)
 	navIco.BackgroundTransparency = 1
 	navIco.ResampleMode = Enum.ResamplerMode.Pixelated
 	navIco.ZIndex = HV_Z + 8
@@ -823,7 +823,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local hcIco = Instance.new("ImageLabel")
 	hcIco.Name = "HCIcon"
 	hcIco.Size = UDim2.fromOffset(33, 39)
-	hcIco.Position = UDim2.fromOffset(0, 5)
+	hcIco.Position = UDim2.fromOffset(0, 2)
 	hcIco.BackgroundTransparency = 1
 	hcIco.ResampleMode = Enum.ResamplerMode.Pixelated
 	hcIco.ZIndex = HV_Z + 8
@@ -877,7 +877,7 @@ function HotelView.new(parent: Instance, callbacks: HotelViewCallbacks): HotelVi
 	local helpIco = Instance.new("ImageLabel")
 	helpIco.Name = "HotelHelpIcon"
 	helpIco.Size = UDim2.fromOffset(20, 30)
-	helpIco.Position = UDim2.fromOffset(4, 5)
+	helpIco.Position = UDim2.fromOffset(0, 4)
 	helpIco.BackgroundTransparency = 1
 	helpIco.ResampleMode = Enum.ResamplerMode.Pixelated
 	helpIco.ZIndex = HV_Z + 8

@@ -982,7 +982,11 @@ do
 	assert(cBoot ~= nil and cBoot.Visible and cBoot.ZIndex > hvBoot.ZIndex, "HotelView Console zone did not open Console above HotelView!")
 	hvBoot:FindFirstChild("HotelConsoleZone", true).MouseButton1Click:_fire()
 
-	hvBoot:FindFirstChild("HotelPurseZone", true).MouseButton1Click:_fire()
+	local purseZone = checkRect(hvBoot, "HotelPurseZone", 355, 3, 122, 48)
+	local purse = checkRect(purseZone, "PurseIcon", 0, 7, 27, 31)
+	assert(purse.BackgroundTransparency == 1 and purseZone.BackgroundTransparency == 1)
+	checkRect(hvBoot, "HCIcon", 0, 2, 33, 39)
+	purseZone.MouseButton1Click:_fire()
 	local pBoot = vp:FindFirstChild("Win_purse", true)
 	assert(pBoot ~= nil and pBoot.Visible and pBoot.ZIndex > hvBoot.ZIndex, "HotelView Purse zone did not open Purse above HotelView!")
 	hvBoot:FindFirstChild("HotelPurseZone", true).MouseButton1Click:_fire()
@@ -1567,6 +1571,14 @@ do
 	-- Authentic 15px pixel scrollbar & all 21 classic tabs (including Pura, Love, Teleports!)
 	local tabScroll = catWin:FindFirstChild("TabScrollbar", true)
 	assert(tabScroll ~= nil and tabScroll.Visible == true, "Catalogue missing authentic 15px TabScrollbar!")
+	checkRect(catWin, "TabScrollbar", 424, 40, 15, 378)
+	assert(tabScroll.BackgroundTransparency == 1 and tabScroll.BorderSizePixel == 0, "Drawer must show through the arrow corners")
+	for _, name in {"ScrollUpBtn", "ScrollDownBtn"} do
+		local button = tabScroll:FindFirstChild(name, true)
+		local arrow = button:FindFirstChild("Arrow")
+		assert(button.BackgroundTransparency == 1 and arrow.BackgroundTransparency == 1)
+		checkPress(button, arrow)
+	end
 	catWin:FindFirstChild("ScrollDownBtn", true).MouseButton1Click:_fire()
 	catWin:FindFirstChild("ScrollUpBtn", true).MouseButton1Click:_fire()
 	for _, extraTab in { "Pura", "Love", "Teleports" } do

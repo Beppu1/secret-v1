@@ -40,7 +40,7 @@ The regeneration check produced byte-identical outputs. The walkthrough now chec
 
 ## UI artwork and geometry follow-up
 
-Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 112-region controls atlas. Only the generated Luau module is needed at runtime.
+Run `python3 tools/build_v7_controls.py /path/to/exported-v7.zip` with Pillow installed. The builder checks the archive digest and writes the 114-region controls atlas and refreshes the affected regions of the resident UI chrome atlas. Both generated Luau modules are used at runtime.
 
 | Surface | Source and rendering choices |
 | --- | --- |
@@ -79,3 +79,15 @@ The editor uses the field and action rectangles in `nav_gr_mod.window`. The back
 - **Remove** revokes all individual room rights immediately. The separate movement checkbox controls general furniture movement. Pickup remains restricted to the room owner or the item's owner in player-owned rooms.
 - **Delete room** requires two confirmations. The server checks ownership and Hand capacity, blocks deletion while other players' furniture remains, and saves the returned inventory and updated ownership list together. A failed profile save restores the room. A successful deletion sends occupants to Hotel View, refreshes the Navigator and replaces the saved room configuration with an empty record.
 - The mock walkthrough exercises editing, draft preservation, permissions, confirmation geometry and cancellation. The server suite checks filtered persistence, rights, furniture protection, occupant removal and failed profile saves. These tests use local data and mocks. They do not verify production DataStore behavior or live Studio rendering.
+
+
+## Transparency discrepancies in the bottom bars and scrollbar
+
+| Surface | Finding from exported-v7 | Correction |
+| --- | --- | --- |
+| Hotel View and room purse | `entry_bar.window` and `room_bar.window` use ink 36 for `credits_icon`. Seven enclosed white pixels remained between the coins. | All 319 white pixels in the 27 × 31 source are transparent. The black clasp and colored pixels are unchanged. The room dock uses the exported shadow at full blend. |
+| Catalogue and Navigator | `habbo_catalogue.window` uses ink 36 for the 15 × 378 scrollbar at (424, 40). Each arrow retained 24 white corner pixels. A rectangular background and border covered the catalogue drawer. | Both directions use transparent corners in the active, pressed and passive states of `scrollbarv1.element`. The track supplies its own rails. The catalogue wrapper lets the blue drawer show through. |
+| Club and password door | `club_icon` and `door_password` retained two and 37 enclosed white pixels respectively. | Apply ink 36 to the named icons. Preserve the 178 white highlights on the ink 8 building icon. |
+| Trade and doorbell | Outer panel corners retained white. The trade agreement marks shared room editor checkbox artwork despite different ink modes. | Ink 8 removes only edge-connected white. The trade checkbox uses separate ink 36 sprites. Radio interiors remain white. |
+
+The decoded resident chrome atlas differs from the previous revision at 94 pixels, all opaque white changed to transparent. This includes the two legacy scrollbar aliases. Palette index changes account for the larger encoded diff. The Luau checks cover the arrow masks, icon alpha counts and retained highlights. The mocked walkthrough checks the catalogue wrapper, press and release states and purse placement. Final compositing in Studio still needs visual comparison with Director.
