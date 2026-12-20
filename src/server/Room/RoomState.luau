@@ -947,7 +947,8 @@ local function settleStackedFurniAbove(
 		vacatedLookup[tostring(t.x) .. "," .. tostring(t.y)] = true
 	end
 
-	local candidates: { { item: PlacedFurni, def: any, tiles: { { x: number, y: number } } } } = {}
+	type Candidate = { item: PlacedFurni, def: any, tiles: { { x: number, y: number } } }
+	local candidates: { Candidate } = {}
 	for id, item in self.placedFurni do
 		if id ~= ignoreItemId then
 			local itemDef = self._deps.FurniCatalog.get(item.defId)
@@ -972,7 +973,7 @@ local function settleStackedFurniAbove(
 	end
 
 	-- Process bottom-up so multi-tier stacks settle cleanly onto each other without floating
-	table.sort(candidates, function(a, b)
+	table.sort(candidates, function(a: Candidate, b: Candidate)
 		if math.abs(a.item.z - b.item.z) > 1e-4 then
 			return a.item.z < b.item.z
 		end

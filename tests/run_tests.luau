@@ -1427,6 +1427,60 @@ t:suite("16. Real 1:1 Habbo Shockwave Asset Packs & SpriteCodec", function()
 		t:assertNil(PublicRoomPreviewMeta.getPrototypePreview("pool_a"), "fallback template names are not runtime preview IDs")
 	end)
 
+	t:test("Ink 36 clears enclosed coin gaps and rounded scroll corners without erasing white artwork", function()
+		local codec = require("../src/shared/Assets/SpriteCodec")
+		local chrome = codec.decodeAtlas(require("../src/shared/Assets/RealV7Pack_UIChrome").dataB64)
+		local controls = codec.decodeAtlas(require("../src/shared/Assets/V7Controls").dataB64)
+		local function pixel(atlas: string, key: string, x: number, y: number)
+			local data = if atlas == "controls" then controls else chrome
+			local r = assert(RealV7AtlasMeta.getRect(atlas, key))
+			return buffer.readu32(data.pixels, ((r.y + y) * data.width + r.x + x) * 4)
+		end
+		for key, expected in {icon_purse=319, icon_hc=397, door_password=918} do
+			local r = assert(RealV7AtlasMeta.getRect("ui_chrome", key))
+			local clear = 0
+			for y = 0, r.h - 1 do
+				for x = 0, r.w - 1 do
+					local value = pixel("ui_chrome", key, x, y)
+					if value == 0 then clear += 1 end
+					assert(value ~= 0xffffffff, key .. " opaque white matte")
+				end
+			end
+			t:assertEqual(clear, expected, key)
+		end
+		t:assertEqual(pixel("ui_chrome", "icon_purse", 13, 18), 0, "between coins")
+		t:assertEqual(pixel("ui_chrome", "icon_purse", 12, 0), 0xff000000, "black clasp")
+		for _, direction in {"up", "down"} do
+			for _, state in {"active", "pressed", "passive"} do
+				local key = "scroll_" .. direction .. "_" .. state
+				for y = 0, 13 do
+					local row = if direction == "up" then y else 13 - y
+					local inset = ({5, 3, 2, 1, 1})[row + 1] or 0
+					for x = 0, 14 do
+						local value = pixel("controls", key, x, y)
+						t:assertEqual(value == 0, x < inset or x >= 15 - inset, key)
+						if state == "active" then
+							t:assertEqual(pixel("ui_chrome", "scroll_" .. direction, x, y), value, key)
+						end
+					end
+				end
+			end
+		end
+		for _, key in {"trade_panel_0", "bell_panel_0", "radio_on", "radio_off"} do
+			t:assertEqual(pixel("controls", key, 0, 0), 0, key .. " exterior")
+		end
+		t:assertEqual(pixel("controls", "radio_off", 5, 5), 0xffffffff, "radio interior")
+		t:assertEqual(pixel("controls", "trade_check_off", 5, 5), 0, "ink 36 trade interior")
+		local r = assert(RealV7AtlasMeta.getRect("ui_chrome", "icon_hotel"))
+		local whites = 0
+		for y = 0, r.h - 1 do
+			for x = 0, r.w - 1 do
+				if pixel("ui_chrome", "icon_hotel", x, y) == 0xffffffff then whites += 1 end
+			end
+		end
+		t:assertEqual(whites, 178, "ink 8 building highlights")
+	end)
+
 	t:test("RealV7AtlasMeta covers Hotel View, Room Arch, UI Chrome, all 20 Furni & Avatars", function()
 		t:assertTrue(RealV7AtlasMeta.getRect("hotel_view", "backdrop") ~= nil, "hotel_view backdrop present")
 		for _, k in { "floor_tile", "wall_left_solid", "wall_right_solid", "wall_end_left", "wall_end_right", "door_left_open", "blockhilite" } do
@@ -1766,6 +1820,7 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 	t:test("friend request/accept, filtered PM, Follow-to-room, password/doorbell/rights/kick/ban", function()
 		local pmLog: { any } = {}
 		local doorbells: { any } = {}
+		local savedRooms: { [string]: any } = {}
 		local mgr = RoomManager.new({
 			Constants = Constants, RoomModels = RoomModels, RoomStyles = RoomStyles,
 			IsoCoord = IsoCoord, HeightmapParser = HeightmapParser, OccupancyGrid = OccupancyGrid,
@@ -1782,6 +1837,11 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 			end,
 			broadcastToUsers = function() end,
 		}, {
+			roomConfigBackend = {
+				save = function(key, value) savedRooms[key] = value return true end,
+				load = function(key) return savedRooms[key] end,
+			},
+			filterPersistentText = function(raw: string) return (string.gsub(raw, "badword", "###")) end,
 			filterPrivateMessage = function(raw: string): string
 				local cleaned = string.gsub(raw, "badword", "###")
 				return cleaned
@@ -1831,6 +1891,51 @@ t:suite("20. Social Console & Room Permissions (M4)", function()
 		t:assertTrue(mgr:handleRoomKick(401, 402, true, 42), "Owner bans Guest")
 		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 44), "re-opens room")
 		t:assertTrue(not mgr:handleSwitchRoomRequest(402, roomId, 46, nil), "banned Guest remains blocked")
+		local room = assert(mgr:getRoom(roomId))
+		local edit = {action="save", roomId=roomId, name="New Club", description="Open badword", category="trade",
+			showOwner=false, allowOthersMove=true}
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 50, {action="delete", roomId="other"}))
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 54, edit))
+		t:assertEqual(room.name, "New Club")
+		t:assertEqual(room.description, "Open ###")
+		local saved = savedRooms["room_cfg_" .. roomId]
+		t:assertEqual(saved.meta.description, "Open ###")
+		t:assertTrue(saved.meta.showOwner == false and saved.meta.allowOthersMove == true)
+		t:assertEqual(room.category, "trade")
+		t:assertTrue(room.showOwner == false and room:canModifyRoom(403))
+		t:assertTrue(mgr:handleRoomRightsUpdate(401, 404, true, 60))
+		t:assertTrue(mgr:handleRoomRightsUpdate(401, 405, true, 65))
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 70, {action="clearRights", roomId=roomId}))
+		t:assertEqual(#room.permissions:getRightsList(), 0)
+		t:assertEqual(#savedRooms["room_cfg_" .. roomId].permissions.rightsUserIds, 0)
+		edit.allowOthersMove = false
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 75, edit))
+		t:assertTrue(not room:canModifyRoom(403))
+		local delete = {action="delete", roomId=roomId}
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 80, delete), "Protect guest furniture")
+		t:assertTrue(mgr:handlePickupFurniRequest(401, guestItem, 82))
+		local count = #mgr:getPlayerInventory(401)
+		t:assertTrue(mgr:handlePlaceFurniRequest(401, mgr:getPlayerInventory(401)[1].itemId, 6, 4, 0, 85))
+		mgr:onPlayerAdded(403, "Visitor")
+		t:assertTrue(mgr:handleSwitchRoomRequest(403, roomId, 90))
+		t:assertTrue(not mgr:handleRoomAccessUpdate(403, "open", nil, 92, delete), "Owner only")
+		t:assertTrue(mgr:handleRoomAccessUpdate(401, "open", nil, 95, delete))
+		t:assertEqual(#mgr:getPlayerInventory(401), count)
+		t:assertTrue(mgr:getRoom(roomId) == nil and mgr:getPlayerRoomId(403) == nil and mgr:getPlayerRoomId(401) == nil)
+		t:assertTrue(savedRooms["room_cfg_" .. roomId].meta == nil)
+		for _, summary in mgr:getRoomSummaries() do t:assertTrue(summary.roomId ~= roomId) end
+
+		-- Simulate a failed profile write by releasing the session lock.
+		local created, rollbackId = mgr:handleCreateRoomRequest(401, "Keep me", "", "model_a", 15, 120)
+		assert(created and rollbackId)
+		local item = mgr:getPlayerInventory(401)[1].itemId
+		t:assertTrue(mgr:handlePlaceFurniRequest(401, item, 6, 4, 0, 122))
+		t:assertTrue(mgr:getProfileStore():releaseLock(401))
+		t:assertTrue(not mgr:handleRoomAccessUpdate(401, "open", nil, 125, {action="delete", roomId=rollbackId}))
+		t:assertEqual(mgr:getPlayerRoomId(401), rollbackId)
+		t:assertTrue(assert(mgr:getRoom(rollbackId)):getFurni(item) ~= nil)
+		t:assertEqual(#mgr:getPlayerInventory(401), count - 1)
+
 	end)
 end)
 

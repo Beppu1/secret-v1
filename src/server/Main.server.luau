@@ -480,8 +480,8 @@ remoteEvents[names.RequestConsoleSearch].OnServerEvent:Connect(function(player: 
 end)
 
 remoteEvents[names.RequestRoomAccessUpdate].OnServerEvent:Connect(
-	function(player: Player, accessMode: any, rawPassword: any)
-		manager:handleRoomAccessUpdate(player.UserId, accessMode, rawPassword, os.clock())
+	function(player: Player, accessMode: any, rawPassword: any, edit: any?)
+		manager:handleRoomAccessUpdate(player.UserId, accessMode, rawPassword, os.clock(), edit)
 	end
 )
 

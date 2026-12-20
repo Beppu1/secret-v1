@@ -761,8 +761,9 @@ do
 	assert(event == "cancel")
 	trade:updateTradeState({phase="completed"})
 	assert(not trade:isOpen())
+	local request
 	local settings = robloxRequire(clientMain, ui.RoomSettingsWindow).new(manager, {
-		onUpdateAccess = function(mode, pw) event = mode .. pw end,
+		onUpdateAccess = function(mode, pw, edit) event = mode .. (pw or "") request = edit end,
 		onDoorbellRespond = function(uid, admit) event = tostring(uid) .. tostring(admit) end,
 		onSubmitRoomPassword = function(id, pw) event = id .. pw end,
 	})
@@ -784,7 +785,50 @@ do
 	room:FindFirstChild("ConfirmPassword", true).Text = pw.Text
 	save.MouseButton1Click:_fire()
 	assert(event == "passwordtest" and pw.Text == "")
+	local meta = {roomId="own", ownerUserId=1, description="Example", category="gaming"}
+	settings:setRoomContext("Room", "private", true, "password", {}, {}, 1, meta)
+	settings:open()
+	local name = checkRect(room, "OwnerNote", 44, 29, 210, 11)
+	assert(name.TextEditable)
+	name.Text = "Draft"
+	room:FindFirstChild("Description", true).Text = "Description"
+	checkRect(room, "Category", 35, 127, 242, 18).MouseButton1Click:_fire()
+	room:FindFirstChild("Choice_11", true).MouseButton1Click:_fire()
+	room:FindFirstChild("OwnerNo", true).MouseButton1Click:_fire()
+	checkRect(room, "AllowMove", 39, 289, 12, 12)
+	room:FindFirstChild("MoveToggle", true).MouseButton1Click:_fire()
+	checkRect(room, "ClearRights", 35, 330, 87, 18).MouseButton1Click:_fire()
+	assert(request.action == "clearRights" and request.roomId == "own")
+	settings:setRoomContext("Room", "private", true, "password", {}, {}, 1, meta)
+	save.MouseButton1Click:_fire()
+	assert(request.action == "save" and request.name == "Draft" and request.description == "Description")
+	assert(request.category == "trade" and request.allowOthersMove and not request.showOwner and event == "password")
+	settings:saved()
+	local receipt = container:FindFirstChild("Win_room_saved")
+	assert(receipt.Visible)
+	checkRect(receipt, "UpdateOK", 139, 246, 68, 23).MouseButton1Click:_fire()
+	assert(not receipt.Visible)
+	settings:open()
+	local delete = checkRect(room, "DeleteRoom", 34, 378, 112, 18)
+	local prompt = container:FindFirstChild("Win_room_delete")
+	local ok = checkRect(prompt, "DeleteOK", 165, 196, 120, 23)
+	local cancel = checkRect(prompt, "DeleteCancel", 81, 199, 73, 18)
+	for page=1,2 do
+		delete.MouseButton1Click:_fire()
+		if page == 2 then ok.MouseButton1Click:_fire() end
+		cancel.MouseButton1Click:_fire()
+		assert(request.action == "save" and room.Visible and not prompt.Visible)
+	end
+	delete.MouseButton1Click:_fire()
+	ok.MouseButton1Click:_fire()
+	assert(request.action == "save")
+	ok.MouseButton1Click:_fire()
+	assert(request.action == "delete" and request.roomId == "own" and not prompt.Visible)
+	settings:deleted("own")
+	assert(prompt.Visible and not cancel.Visible)
+	checkRect(prompt, "DeleteOK", 121, 196, 100, 23).MouseButton1Click:_fire()
 	settings:setRoomContext("Room", "private", false, "open", {}, {}, 2)
+	assert(not name.TextEditable and not delete.Visible)
 	assert(not save.Visible)
 	settings:showDoorbell("r", 42, "Ada")
 	settings:showDoorbell("r", 43, "Ben")
@@ -938,7 +982,11 @@ do
 	assert(cBoot ~= nil and cBoot.Visible and cBoot.ZIndex > hvBoot.ZIndex, "HotelView Console zone did not open Console above HotelView!")
 	hvBoot:FindFirstChild("HotelConsoleZone", true).MouseButton1Click:_fire()
 
-	hvBoot:FindFirstChild("HotelPurseZone", true).MouseButton1Click:_fire()
+	local purseZone = checkRect(hvBoot, "HotelPurseZone", 355, 3, 122, 48)
+	local purse = checkRect(purseZone, "PurseIcon", 0, 7, 27, 31)
+	assert(purse.BackgroundTransparency == 1 and purseZone.BackgroundTransparency == 1)
+	checkRect(hvBoot, "HCIcon", 0, 2, 33, 39)
+	purseZone.MouseButton1Click:_fire()
 	local pBoot = vp:FindFirstChild("Win_purse", true)
 	assert(pBoot ~= nil and pBoot.Visible and pBoot.ZIndex > hvBoot.ZIndex, "HotelView Purse zone did not open Purse above HotelView!")
 	hvBoot:FindFirstChild("HotelPurseZone", true).MouseButton1Click:_fire()
@@ -1523,6 +1571,14 @@ do
 	-- Authentic 15px pixel scrollbar & all 21 classic tabs (including Pura, Love, Teleports!)
 	local tabScroll = catWin:FindFirstChild("TabScrollbar", true)
 	assert(tabScroll ~= nil and tabScroll.Visible == true, "Catalogue missing authentic 15px TabScrollbar!")
+	checkRect(catWin, "TabScrollbar", 424, 40, 15, 378)
+	assert(tabScroll.BackgroundTransparency == 1 and tabScroll.BorderSizePixel == 0, "Drawer must show through the arrow corners")
+	for _, name in {"ScrollUpBtn", "ScrollDownBtn"} do
+		local button = tabScroll:FindFirstChild(name, true)
+		local arrow = button:FindFirstChild("Arrow")
+		assert(button.BackgroundTransparency == 1 and arrow.BackgroundTransparency == 1)
+		checkPress(button, arrow)
+	end
 	catWin:FindFirstChild("ScrollDownBtn", true).MouseButton1Click:_fire()
 	catWin:FindFirstChild("ScrollUpBtn", true).MouseButton1Click:_fire()
 	for _, extraTab in { "Pura", "Love", "Teleports" } do
