@@ -91,3 +91,5 @@ The editor uses the field and action rectangles in `nav_gr_mod.window`. The back
 | Trade and doorbell | Outer panel corners retained white. The trade agreement marks shared room editor checkbox artwork despite different ink modes. | Ink 8 removes only edge-connected white. The trade checkbox uses separate ink 36 sprites. Radio interiors remain white. |
 
 The decoded resident chrome atlas differs from the previous revision at 94 pixels, all opaque white changed to transparent. This includes the two legacy scrollbar aliases. Palette index changes account for the larger encoded diff. The Luau checks cover the arrow masks, icon alpha counts and retained highlights. The mocked walkthrough checks the catalogue wrapper, press and release states and purse placement. Final compositing in Studio still needs visual comparison with Director.
+
+Run `python3 tools/check_v7_transparency.py /path/to/exported-v7.zip` with Pillow installed to compare 13 shipped sprite regions against the exported bitmaps without regenerating either atlas. The check reports the first differing pixel and its expected and actual RGBA values.
