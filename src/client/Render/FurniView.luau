@@ -1,12 +1,5 @@
 --!strict
---[[
-	FurniView.luau
-	Authentic 1:1 Habbo Shockwave isometric furniture renderer.
-	Renders all 20 classic 2005-2006 Habbo furniture items (Plasto, Mode, Area, Iced, Deco & Rugs)
-	directly from the ported hh_furni_drken.cst & hh_furni_armas.cst sprites in RealV7SpriteCache
-	with exact Shockwave tile anchors, rotations, interactive states, ghost tinting, and hit-testing.
-]]
-
+-- Registered floor sprites, object animation, placement and hit testing.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 
@@ -29,7 +22,6 @@ export type FurniViewInstance = {
 	update: (self: FurniViewInstance, nowSec: number, dt: number) -> (),
 	setSelected: (self: FurniViewInstance, selected: boolean) -> (),
 	setMoveGhosted: (self: FurniViewInstance, ghosted: boolean) -> (),
-	setGhostValid: (self: FurniViewInstance, valid: boolean) -> (),
 	setVisible: (self: FurniViewInstance, visible: boolean) -> (),
 	getBounds3D: (self: FurniViewInstance) -> (number, number, number, number, number, number),
 	getRenderZIndex: (self: FurniViewInstance) -> number,
@@ -65,7 +57,6 @@ type FurniViewState = {
 	_def: FurniCatalog.FurniDef,
 	_isGhost: boolean,
 	_moveGhosted: boolean,
-	_ghostValid: boolean,
 	_selected: boolean,
 	_visible: boolean,
 	_container: Frame,
@@ -78,8 +69,11 @@ type FurniViewState = {
 	_slide: SlideAnim?,
 	_diceRollLeft: number,
 	_diceFace: number,
-	_ambientPhase: number,
-	_lastAmbientTick: number,
+	_frame: number?,
+	_frameTime: number,
+	_dispenseTicks: number,
+	_channel: number,
+	_loops: number,
 	_hitLeft: number,
 	_hitTop: number,
 	_hitRight: number,
@@ -91,31 +85,16 @@ FurniView.__index = FurniView
 
 local COLOR_WHITE = Color3.fromRGB(255, 255, 255)
 local COLOR_SELECTED = Color3.fromRGB(255, 242, 178)
-local COLOR_GHOST_OK = Color3.fromRGB(130, 245, 155)
-local COLOR_GHOST_BAD = Color3.fromRGB(245, 118, 118)
 
-local FLICKER_WARM_IDS: { [string]: boolean } = {
-	lodge_fireplace = true,
-	hc_fireplace = true,
-	lodge_candle = true,
-	lodge_lantern = true,
-	dragon_lamp = true,
-	dragon_lamp_jade = true,
-	dragon_lamp_blue = true,
-	amber_lamp = true,
-	oil_lamp = true,
-	classic_lamp = true,
-	lava_lamp = true,
+-- Frame counts and update intervals in 24 Hz movie ticks.
+local CYCLES: {[string]: {number}} = {
+	hc_tub = {3,5}, hockey_light = {4,2}, fan_blue = {3,2}, fan_red = {3,2},
+	dragon_lamp = {4,2}, dragon_lamp_jade = {4,2}, dragon_lamp_blue = {4,2},
+	amber_lamp = {6,3}, birdie = {3,2},
 }
-
-local SHIMMER_COOL_IDS: { [string]: boolean } = {
-	red_tv = true,
-	hc_tv = true,
-	retro_tv = true,
-	holo_boy = true,
-	holo_girl = true,
-	scifi_rocket = true,
-	scifi_port = true,
+local RANDOM_FRAMES: {[string]: {number}} = {
+	birdbath_grey = {3,6}, snow_globe = {4,6}, lodge_lantern = {4,2}, hc_oil_lamp = {4,2},
+	rcandle = {4,2}, wcandle = {4,2}, skullcandle = {4,2}, rcandleset = {3,2}, wcandleset = {3,2}, menorah = {3,2},
 }
 
 local DICE_ROLL_IDS: { [string]: boolean } = {
@@ -126,25 +105,6 @@ local DICE_ROLL_IDS: { [string]: boolean } = {
 
 local function multiplyColor(a: Color3, b: Color3): Color3
 	return Color3.new(a.R * b.R, a.G * b.G, a.B * b.B)
-end
-
-local function computeAmbientTint(self: FurniViewState, baseTint: Color3): Color3
-	if self._isGhost or self.state <= 0 then
-		return baseTint
-	end
-	local spriteBase = FurniCatalog.getSpriteId(self._def)
-	if FLICKER_WARM_IDS[spriteBase] then
-		local wave = math.sin(self._ambientPhase * 11.5) * 0.5 + math.sin(self._ambientPhase * 19.3) * 0.5
-		local rMul = math.clamp(1.0 + wave * 0.04, 0.94, 1.0)
-		local gMul = math.clamp(0.97 + wave * 0.05, 0.88, 1.0)
-		local bMul = math.clamp(0.92 + wave * 0.06, 0.82, 1.0)
-		return Color3.new(baseTint.R * rMul, baseTint.G * gMul, baseTint.B * bMul)
-	elseif SHIMMER_COOL_IDS[spriteBase] then
-		local wave = math.sin(self._ambientPhase * 14.0) * 0.5 + math.cos(self._ambientPhase * 23.0) * 0.5
-		local mul = math.clamp(0.96 + wave * 0.05, 0.88, 1.0)
-		return Color3.new(baseTint.R * mul, baseTint.G * mul, baseTint.B)
-	end
-	return baseTint
 end
 
 local function resolveSpriteKey(spriteBase: string, dir: number, state: number): string
@@ -172,7 +132,7 @@ end
 
 local function refreshSprite(self: FurniViewState)
 	local spriteBase = FurniCatalog.getSpriteId(self._def)
-	local displayState = if self._diceRollLeft > 0 then self._diceFace else self.state
+	local displayState = if self._diceRollLeft > 0 then self._diceFace else self._frame or self.state
 	local key = resolveSpriteKey(spriteBase, self.dir, displayState)
 
 	local baseTint = COLOR_WHITE
@@ -182,17 +142,13 @@ local function refreshSprite(self: FurniViewState)
 	end
 
 	local tint = baseTint
-	if self._isGhost then
-		tint = if self._ghostValid then COLOR_GHOST_OK else COLOR_GHOST_BAD
-	elseif self._selected then
+	if self._selected then
 		tint = multiplyColor(baseTint, COLOR_SELECTED)
-	else
-		tint = computeAmbientTint(self, baseTint)
 	end
 
 	local rect = RealV7SpriteCache.applySprite(self._sprite, "furni", key, tint)
 	self._rect = rect
-	self._sprite.ImageTransparency = if self._isGhost then 0.42 elseif self._moveGhosted then 0.65 else 0
+	self._sprite.ImageTransparency = if self._isGhost then 0.65 elseif self._moveGhosted then 1 else 0
 
 	-- Crisp visual readout for single-frame dice/score furni (hockey_scoreboard & spin_bottle)
 	local needsStateBadge = (not self._isGhost)
@@ -250,7 +206,6 @@ function FurniView.new(parent: Frame, data: any, isGhost: boolean?): FurniViewIn
 	local initX = data.x or 0
 	local initY = data.y or 0
 	local initZ = data.z or 0
-	local phaseSeed = ((initX * 37 + initY * 17) % 100) * 0.0628
 	local self: FurniViewState = {
 		itemId = data.itemId,
 		defId = data.defId,
@@ -267,7 +222,6 @@ function FurniView.new(parent: Frame, data: any, isGhost: boolean?): FurniViewIn
 		_def = def,
 		_isGhost = isGhost == true,
 		_moveGhosted = false,
-		_ghostValid = true,
 		_selected = false,
 		_visible = true,
 		_container = container,
@@ -280,8 +234,11 @@ function FurniView.new(parent: Frame, data: any, isGhost: boolean?): FurniViewIn
 		_slide = nil,
 		_diceRollLeft = 0,
 		_diceFace = data.state or 0,
-		_ambientPhase = phaseSeed,
-		_lastAmbientTick = -1,
+		_frame = nil,
+		_frameTime = 0,
+		_dispenseTicks = 0,
+		_channel = 1,
+		_loops = 0,
 		_hitLeft = 0,
 		_hitTop = 0,
 		_hitRight = 0,
@@ -335,14 +292,21 @@ function FurniView.updateData(self: FurniViewState, data: any)
 		self.dir = data.dir
 		self._dirtySprite = true
 	end
+	if data.dispensed and self._def.interactionType == "dispenser" then
+		self._dispenseTicks = if self.defId == "ice_cream_maker" then 45 else 43
+	end
 	if data.state ~= nil and data.state ~= self.state then
 		local spriteBase = FurniCatalog.getSpriteId(self._def)
 		if (not self._isGhost) and DICE_ROLL_IDS[spriteBase] and data.state > 0 then
-			self._diceRollLeft = 0.60
+			self._diceRollLeft = if spriteBase == "hc_dice_master" then 2 else 0.60
 			self._diceFace = ((self.state % 6) + 1)
 		else
 			self._diceRollLeft = 0
 		end
+		self._frame = nil
+		self._frameTime = 0
+		self._loops = 0
+		self._channel = if spriteBase == "wood_tv" then math.random(3) else 1
 		self.state = data.state
 		self._dirtySprite = true
 	end
@@ -369,41 +333,81 @@ function FurniView.update(self: FurniViewState, nowSec: number, dt: number)
 		end
 	end
 
-	-- 2. Classic 12 FPS Habbo dice tumble before landing on authoritative server face
+	-- Fridge Class holds the door open for 43 ticks. The ice cream
+	-- machine switches its door and serving layers every third tick.
+	if self._dispenseTicks > 0 then
+		self._dispenseTicks = math.max(0, self._dispenseTicks - dt * 24)
+		local frame = 1
+		if self.defId == "ice_cream_maker" then
+			local step = math.floor((45 - self._dispenseTicks) / 3)
+			frame = if step < 1 then 0 elseif step == 1 then 7 elseif step <= 6 then step - 1 elseif step < 9 then 8 else 6
+		end
+		if self._dispenseTicks == 0 then frame = 0 end
+		self._dirtySprite = self._dirtySprite or frame ~= self._frame
+		self._frame = frame
+		return
+	end
+
 	if self._diceRollLeft > 0 then
 		self._diceRollLeft = math.max(0, self._diceRollLeft - dt)
-		local tick = math.floor(nowSec * 12)
-		if tick ~= self._lastAmbientTick then
-			self._lastAmbientTick = tick
-			self._diceFace = (tick % 6) + 1
-			self._dirtySprite = true
-		end
-		if self._diceRollLeft <= 0 then
-			self._diceFace = self.state
-			self._dirtySprite = true
+		local face = if self.defId == "spin_bottle" then math.floor(nowSec * 12) % 6 + 1
+			elseif math.floor(nowSec * 24) % 2 == 0 then 7 else 0
+		self._dirtySprite = self._dirtySprite or face ~= self._diceFace or self._diceRollLeft == 0
+		self._diceFace = face
+		return
+	end
+
+	-- habbo/movie.txt runs at 24 fps. The fireplace and TV classes replace
+	-- one cast member at a time. The atlas holds the corresponding composites.
+	local id = self.defId
+	local cycle = CYCLES[id]
+	local randomFrames = RANDOM_FRAMES[id]
+	if self._def.interactionType == "roller" then
+		local frame = math.floor(nowSec * 12) % 3
+		self._dirtySprite = self._dirtySprite or frame ~= self._frame
+		self._frame = frame
+		return
+	end
+	if self.state > 0 and (cycle or randomFrames or id == "lodge_fireplace" or id == "mode_fireplace" or id == "red_tv" or id == "wood_tv" or id == "plasma_tv") then
+		self._frameTime -= dt * 24
+		if self._frameTime <= 0 then
+			local frame = self._frame or 0
+			self._frameTime += 2
+			if cycle then
+				frame = frame % cycle[1] + 1
+				self._frameTime += cycle[2] - 2
+			elseif randomFrames then
+				local nextFrame = math.random(randomFrames[1])
+				if frame == nextFrame and randomFrames[2] == 2 then nextFrame = (frame + 1) % randomFrames[1] + 1 end
+				frame = nextFrame
+				self._frameTime += randomFrames[2] - 2
+			elseif id == "mode_fireplace" then
+				frame = math.random(10)
+			elseif id == "lodge_fireplace" then
+				-- Frame 10 is absent. The original keeps the previous member.
+				local nextFrame = math.random(0, 10)
+				if nextFrame < 10 then frame = nextFrame end
+			elseif id == "wood_tv" then
+				self._frameTime += 1
+				frame = if self._channel == 1 then math.random(10) else self._channel * 5 + math.random(5)
+			elseif id == "red_tv" then
+				self._frameTime += math.random(36) + 10
+				frame = math.random(0, 7)
+			elseif frame == 13 and self._loops <= 1 then
+				frame = if math.random(2) == 1 then 14 elseif self.dir == 2 then 16 else 15
+				self._frameTime += math.random(100) + 48
+				self._loops = 0
+			else
+				if self._loops == 0 then self._loops = math.random(7) end
+				if frame == 13 then self._loops -= 1 end
+				frame = if frame >= 13 then 1 else frame + 1
+			end
+			self._dirtySprite = self._dirtySprite or frame ~= self._frame
+			self._frame = frame
 		end
 		return
 	end
 
-	-- 3. Subtle 8 FPS ambient flicker/shimmer for active lit fireplaces, lamps, TVs, holograms & smoke machines
-	if self.state > 0 then
-		local spriteBase = FurniCatalog.getSpriteId(self._def)
-		if FLICKER_WARM_IDS[spriteBase] or SHIMMER_COOL_IDS[spriteBase] then
-			self._ambientPhase += dt
-			local tick = math.floor(nowSec * 8)
-			if tick ~= self._lastAmbientTick then
-				self._lastAmbientTick = tick
-				if not self._selected then
-					local baseTint = COLOR_WHITE
-					local tintRGB = FurniCatalog.getTintRGB(self._def)
-					if tintRGB ~= nil then
-						baseTint = Color3.fromRGB(tintRGB[1], tintRGB[2], tintRGB[3])
-					end
-					self._sprite.ImageColor3 = computeAmbientTint(self, baseTint)
-				end
-			end
-		end
-	end
 end
 
 function FurniView.setSelected(self: FurniViewState, selected: boolean)
@@ -416,14 +420,7 @@ end
 function FurniView.setMoveGhosted(self: FurniViewState, ghosted: boolean)
 	if self._moveGhosted ~= ghosted then
 		self._moveGhosted = ghosted
-		self._sprite.ImageTransparency = if self._isGhost then 0.42 elseif self._moveGhosted then 0.65 else 0
-	end
-end
-
-function FurniView.setGhostValid(self: FurniViewState, valid: boolean)
-	if self._ghostValid ~= valid then
-		self._ghostValid = valid
-		self._dirtySprite = true
+		self._sprite.ImageTransparency = if self._isGhost then 0.65 elseif self._moveGhosted then 1 else 0
 	end
 end
 

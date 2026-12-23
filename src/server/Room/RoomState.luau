@@ -1244,6 +1244,11 @@ local function dispenseHandItemToAvatar(
 		avatar.bodyDir = faceDir
 		avatar.headDir = faceDir
 	end
+	if self._callbacks.onFurniUpdated then
+		local packet = cloneFurniPacket(furni)
+		packet.dispensed = true
+		self._callbacks.onFurniUpdated(self.roomId, packet)
+	end
 	local itemKey = string.lower(def.dispenseItem or "cola")
 	avatar.carryItem = itemKey
 	avatar.nextSipAt = nowSec + self._deps.Constants.DRINK_SIP_INTERVAL_SEC
@@ -1481,9 +1486,6 @@ function RoomState.toggleFurniState(
 				avatar.pathIndex = 0
 			end
 			dispenseHandItemToAvatar(self, avatar, existing, def, now)
-			if self._callbacks.onFurniUpdated ~= nil then
-				self._callbacks.onFurniUpdated(self.roomId, cloneFurniPacket(existing))
-			end
 			return true, existing, nil
 		end
 		local started = RoomState.requestWalk(self, actorUserId, tx, ty, now)
@@ -1597,7 +1599,15 @@ function RoomState.loadSavedLayout(
 	self.furniCount = 0
 	table.clear(self.retiredFurni)
 	for _, rec in furniList do
-		if self._deps.FurniCatalog.get(rec.defId) ~= nil then
+		local def = self._deps.FurniCatalog.get(rec.defId)
+		if def ~= nil then
+			-- Some pre-audit saves used synthetic directions. Preserve the
+			-- footprint axis when selecting an exported replacement.
+			local dir = rec.dir or 0
+			if not self._deps.FurniCatalog.isAllowedDirection(def, dir) then
+				local opposite = (dir + 4) % 8
+				dir = if self._deps.FurniCatalog.isAllowedDirection(def, opposite) then opposite else def.allowedDirs[1]
+			end
 			self.placedFurni[rec.itemId] = {
 				itemId = rec.itemId,
 				defId = rec.defId,
@@ -1607,7 +1617,7 @@ function RoomState.loadSavedLayout(
 				x = rec.x,
 				y = rec.y,
 				z = rec.z,
-				dir = rec.dir,
+				dir = dir,
 				state = rec.state or 0,
 			}
 			self.furniCount += 1
@@ -1696,9 +1706,6 @@ local function emitStop(self: RoomStateInternal, avatar: ServerAvatar, nowSec: n
 	-- Place the dispensed hand item into the avatar's hand now that they are standing in front and facing it!
 	if arrivedDispenser ~= nil and arrivedDef ~= nil then
 		dispenseHandItemToAvatar(self, avatar, arrivedDispenser, arrivedDef, nowSec)
-		if self._callbacks.onFurniUpdated ~= nil then
-			self._callbacks.onFurniUpdated(self.roomId, cloneFurniPacket(arrivedDispenser))
-		end
 	end
 
 	-- Authentic 2005 Habbo (Kepler RoomEntity.java:217-229): walking onto the doorway tile exits the room cleanly!

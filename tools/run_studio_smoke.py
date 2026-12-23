@@ -1569,7 +1569,7 @@ do
 	-- Exact `ctlg_spaces.window` geometry & Sulake chrome (zero wall/floor seam gap, zero UICorner clipping!)
 	assert(catWin:FindFirstChild("RoomFloor", true).Position.Y.Offset == 58, "Spaces RoomFloor must sit at exact y=58 inside 132x132 preview!")
 	assert(catWin:FindFirstChild("SpBgLeft", true) ~= nil and catWin:FindFirstChild("RoomPrevMask", true) ~= nil, "Spaces missing authentic Sulake chrome!")
-	-- Authentic 15px pixel scrollbar & all 20 classic tabs (including Pura, Love, Teleports!)
+	-- Authentic 15px pixel scrollbar & all 24 classic tabs (including Pura, Love, Teleports!)
 	local tabScroll = catWin:FindFirstChild("TabScrollbar", true)
 	assert(tabScroll ~= nil and tabScroll.Visible == true, "Catalogue missing authentic 15px TabScrollbar!")
 	checkRect(catWin, "TabScrollbar", 424, 40, 15, 378)
@@ -1592,11 +1592,11 @@ do
 	local trBox = catWin:FindFirstChild("TrophyInscription", true)
 	assert(trBox ~= nil and trBox:GetAttribute("_VolterAttached") == true and trBox.TextTransparency == 1,
 		"TrophyInscription TextBox must render strictly in Volter (Goldfish)!")
-	-- Verify EVERY visible ImageLabel/ImageButton across ALL 20 Catalogue tabs has a real loaded sprite!
+	-- Verify EVERY visible ImageLabel/ImageButton across ALL 24 Catalogue tabs has a real loaded sprite!
 	for _, checkTab in {
 		"Frontpage", "Rares", "Spaces", "Habbo Club", "Area", "Candy", "Iced",
 		"Lodge", "Mode", "Plasto", "Pura", "Love", "Bathroom",
-		"Plants", "Rugs", "Deco", "Trophies", "Sports", "Teleports", "Rollers",
+		"Plants", "Rugs", "Deco", "Trophies", "Sports", "Teleports", "Rollers", "Easter", "Halloween", "Christmas", "Gifts",
 	} do
 		catWin:FindFirstChild("Tab_" .. checkTab, true).MouseButton1Click:_fire()
 		for _, desc in catWin:GetDescendants() do
@@ -1644,6 +1644,31 @@ do
 	catWin:FindFirstChild("Tab_Sports", true).MouseButton1Click:_fire()
 	assert(not catWin:FindFirstChild("Slot_sport_track", true))
 	assert(catWin:FindFirstChild("Slot_hockey_light", true))
+	for tab, item in {Easter="bunny", Halloween="pumpkin_lamp", Christmas="tree2", Gifts="present_gen"} do
+		catWin:FindFirstChild("Tab_" .. tab, true).MouseButton1Click:_fire()
+		assert(catWin:FindFirstChild("Slot_" .. item, true), tab .. " missing " .. item)
+	end
+	-- Exercise the actual renderer, including switches back to frame zero.
+	do
+		local view = robloxRequire(clientMain, clientMain.Parent.Render.FurniView)
+		for id, dir in {mode_fireplace=4, wood_tv=2, hc_tub=0, fan_red=2, dragon_lamp=4, rcandle=0} do
+			local obj = assert(view.new(stage,{itemId="animation", defId=id, state=1, dir=dir},false))
+			local frames = {}
+			for tick = 1, 72 do
+				obj:update(tick/24, 1/24)
+				obj:render(1, 1)
+				assert(obj._rect, id)
+				frames[obj._frame] = true
+			end
+			local count = 0
+			for _ in frames do count += 1 end
+			assert(count > 1, "Static "..id)
+			obj:updateData({state=0})
+			obj:render(1,1)
+			assert(obj._frame == nil and obj._rect)
+			obj:destroy()
+		end
+	end
 	-- Rollers & Pura clean category separation
 	catWin:FindFirstChild("Tab_Rollers", true).MouseButton1Click:_fire()
 	assert(catWin:FindFirstChild("Slot_roller_red", true) ~= nil, "Rollers tab missing Red Roller!")

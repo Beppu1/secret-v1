@@ -12,9 +12,9 @@
 	    bold-Volter tab index at `(325, 40)` with crisp 1px `#999999` dividers, authentic 15px Habbo
 	    pixel scrollbar (`▲` / `≡` thumb / `▼`) at `(424, 40)`, and seamless `#EFEFEF` active-tab bridge
 	- 100% Volter (Goldfish) 9px Regular & Bold typography across every label, button, tab & TextBox
-	- Complete 20 authentic classic Habbo categories (Frontpage, Spaces, Rares, Habbo Club, Area,
+	- Complete 24 authentic classic Habbo categories (Frontpage, Spaces, Rares, Habbo Club, Area,
 	  Candy, Iced, Lodge, Mode, Plastic, Pura, Love, Bathroom, Plants, Rugs, Accessories,
-	  Trophies, Sports, Teleports, Rollers)
+	  Trophies, Sports, Teleports, Rollers, Easter, Halloween, Christmas, Gifts)
 	- Exact 1:1 native-scale Sulake sprites (zero stretching, zero missing keys, zero misplaced assets!)
 ]]
 
@@ -136,7 +136,7 @@ type CatalogState = {
 local CatalogWindow = {}
 CatalogWindow.__index = CatalogWindow
 
--- Complete authentic v7 Habbo Catalogue tab index (20 tabs, scrollable via authentic 15px pixel scrollbar)
+-- Complete authentic v7 Habbo Catalogue tab index (24 tabs, scrollable via authentic 15px pixel scrollbar)
 local TABS = {
 	"Frontpage",
 	"Rares",
@@ -158,6 +158,10 @@ local TABS = {
 	"Sports",
 	"Teleports",
 	"Rollers",
+	"Easter",
+	"Halloween",
+	"Christmas",
+	"Gifts",
 }
 
 local TAB_LABELS: { [string]: string } = {
@@ -196,7 +200,7 @@ local TAB_HEADLINES: { [string]: string } = {
 	Lodge = "cat_hdr_lodge",
 	Candy = "cat_hdr_candy",
 	Plasto = "cat_hdr_plasto",
-	Pura = "cat_hdr_extra",
+	Pura = "cat_hdr_pura",
 	Love = "cat_hdr_love",
 	Bathroom = "cat_hdr_bath",
 	Rugs = "cat_hdr_rugs",
@@ -206,6 +210,10 @@ local TAB_HEADLINES: { [string]: string } = {
 	Sports = "cat_hdr_sports",
 	Teleports = "cat_hdr_doors",
 	Rollers = "cat_hdr_roller",
+	Easter = "cat_hdr_easter",
+	Halloween = "cat_hdr_halloween",
+	Christmas = "cat_hdr_xmas",
+	Gifts = "cat_hdr_gifts",
 }
 
 local TAB_TEASERS: { [string]: string } = {
@@ -217,7 +225,7 @@ local TAB_TEASERS: { [string]: string } = {
 	Lodge = "cat_teaser_lodge",
 	Candy = "cat_teaser_candy",
 	Plasto = "cat_teaser_iced",
-	Pura = "cat_teaser_extra",
+	Pura = "cat_teaser_pura",
 	Love = "cat_teaser_love",
 	Bathroom = "cat_teaser_bath",
 	Rugs = "cat_teaser_rugs",
@@ -226,7 +234,11 @@ local TAB_TEASERS: { [string]: string } = {
 	Trophies = "cat_teaser_trophies",
 	Sports = "cat_teaser_sports",
 	Teleports = "cat_teaser_tele_phone",
-	Rollers = "cat_teaser_tele_phone",
+	Rollers = "roller_blue_2_0",
+	Easter = "cat_teaser_easter",
+	Halloween = "cat_teaser_halloween",
+	Christmas = "cat_teaser_xmas",
+	Gifts = "cat_teaser_gifts",
 }
 
 local TAB_INTROS: { [string]: string } = {
@@ -247,23 +259,18 @@ local TAB_INTROS: { [string]: string } = {
 	Trophies = "Reward your Habbo friends or yourself with our glittering array of bronze, silver and gold trophies.",
 	Sports = "Build your own Habbo stadium! Basketball Courts, Stadium Benches, Scoreboards & Hockey Lights.",
 	Teleports = "Link your Habbo rooms together! Step through Wardrobes, Phoneboxes, Port-a-Loos & Sci-Fi Doors.",
+	Easter = "Decorate your room with an Easter bunny, chick, basket or duck.",
+	Halloween = "Light up your room with a pumpkin lamp or a skull candle.",
+	Christmas = "Christmas trees, festive treats and decorations for your room.",
+	Gifts = "Choose a wrapped present to decorate your room.",
 	Rollers = "Keep your Habbo rooms moving! Place coloured Habbo Rollers to slide avatars & stacked furni smoothly!",
 }
 
-local PLASTO_COLORS: { { id: string, rgb: Color3 } } = {
-	{ id = "white", rgb = Color3.fromRGB(238, 238, 238) },
-	{ id = "red", rgb = Color3.fromRGB(218, 42, 36) },
-	{ id = "pink", rgb = Color3.fromRGB(236, 140, 174) },
-	{ id = "purple", rgb = Color3.fromRGB(168, 42, 138) },
-	{ id = "aqua", rgb = Color3.fromRGB(142, 202, 192) },
-	{ id = "yellow", rgb = Color3.fromRGB(246, 218, 36) },
-	{ id = "sky", rgb = Color3.fromRGB(166, 190, 224) },
-	{ id = "green", rgb = Color3.fromRGB(98, 200, 44) },
-	{ id = "blue", rgb = Color3.fromRGB(48, 86, 226) },
-	{ id = "orange", rgb = Color3.fromRGB(236, 128, 26) },
-	{ id = "gold", rgb = Color3.fromRGB(186, 146, 48) },
-	{ id = "brown", rgb = Color3.fromRGB(114, 78, 32) },
-}
+local PLASTO_COLORS: { { id: string, rgb: Color3 } } = {}
+for _, color in FurniCatalog.PlastoColors do
+	local rgb = color.rgb
+	table.insert(PLASTO_COLORS, {id=color.id, rgb=Color3.fromRGB(rgb[1], rgb[2], rgb[3])})
+end
 
 local function makePlastoColorMap(prefix: string, whiteDefId: string): { [string]: string }
 	local map: { [string]: string } = { white = whiteDefId }
@@ -412,7 +419,7 @@ local function applyNativeSpriteInBox(
 	boxH: number,
 	tint: Color3?
 ): RealV7AtlasMeta.SpriteRect?
-	local atlasName = if isUiChromeSprite(key) then "ui_chrome" else "cat_pages"
+	local atlasName = if RealV7AtlasMeta.Atlases.floor_objects[key] then "floor_objects" elseif isUiChromeSprite(key) then "ui_chrome" else "cat_pages"
 	local rect = RealV7SpriteCache.applySprite(img :: ImageLabel, atlasName, key, tint)
 	if rect == nil then
 		return nil
@@ -588,7 +595,8 @@ local function applyScaledFurniPreview(img: ImageLabel, defId: string, maxW: num
 	}
 	local chosenKey: string? = nil
 	for _, k in candidates do
-		if RealV7SpriteCache.getRect("furni", k) ~= nil then
+		local direction = tonumber(string.match(k, "_(%d)_%d+$"))
+		if direction and def and FurniCatalog.isAllowedDirection(def, direction) and RealV7SpriteCache.getRect("furni", k) ~= nil then
 			chosenKey = k
 			break
 		end

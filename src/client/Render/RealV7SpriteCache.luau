@@ -81,8 +81,8 @@ local EVICTABLE_ORDER: { string } = {
 
 local FALLTHROUGH_ATLASES: { [string]: { string } } = {
 	avatars = { "avatars", "avatars_2", "supplement" },
-	furni = { "furni", "furni_2", "furni_3", "floor_objects" },
-	furni_small = { "furni_small", "floor_objects" },
+	furni = { "floor_objects", "furni", "furni_2", "furni_3" },
+	furni_small = { "floor_objects", "furni_small" },
 	ui_chrome = { "ui_chrome", "cat_pages" },
 }
 

@@ -102,10 +102,22 @@ Room name and description use Volter glyphs with a border-only UIStroke to keep 
 
 ### Private-room furniture audit
 
-Run `python3 tools/build_v7_floor.py /path/to/exported-v7.zip` with Pillow installed. The builder reads full-size Director furniture layer names from the hh_furni casts, groups them by object class and checks the union of the legacy mapping in `tools/v7_floor_classes.csv` and the new imports against the export. A catalog heading or small icon alone does not qualify an object. This counts 207 floor classes. Wall items, public-room scenery and pet assets are outside this count.
+Rebuild and compare the private-room floor catalog from the repository root with Pillow and Luau installed.
 
-The catalog exposes 179 existing sprite IDs, 54 imported objects and 68 additional Plasto or trophy builder options. Multiple colors can share one class. The export identifies artwork. It cannot establish historical server stock, prices, availability or every color. The legacy mapping is a class-level comparison, not a pixel comparison of every legacy sprite. Names, categories, prices and behavior for new entries are local choices. Imports use the default state and exported directions. The Mode column uses a reduced copy of its floor sprite because it lacks a Hand icon. Seasonal presents and prizes are decorative.
+```sh
+python3 tools/build_v7_floor.py /path/to/exported-v7.zip
+python3 tools/audit_v7_floor.py /path/to/exported-v7.zip --luau .tools/bin/luau
+.tools/bin/luau tests/run_tests.luau
+```
+
+The builder reads Director furniture layers, registration points, aliases and mirroring. The class mapping in `tools/v7_floor_classes.csv` connects existing IDs to cast names. The 302 local entries include variants sharing a class. Wall items, public-room scenery and pets are outside this audit.
+
+[Per-item results](floor.csv) record local categories, tile sizes, directions, tints, interactions and states. Footprints and placement directions passed the cast metadata checks. The comparison includes sprite pixels and anchors. Of 1,022 frame comparisons, 563 matched untinted composites and 459 differed. Direct icon matches totaled 182. Local tints and baked colors can produce differences even when the base artwork is correct. The builder and audit share a decoder, so agreement cannot independently validate Director rendering.
+
+The last two columns list direction/frame pairs. Unmapped members include Valentine Duck aliases pointing to absent 6_1 and 4_1 targets and a red TV alias pointing to absent 2_8 artwork. TV frame 9 uses a pixel placeholder. The TV plays frames 0 through 7. Some animation timing remains approximate. The export supplies seasonal headers and artwork but does not independently establish historical server stock, prices, category membership or every color swatch.
 
 The four Asian pieces, three track pieces, football lamp and snow rug have no matching floor class. The wooden screen moves to Deco. Rollers correspond to queue_tile1. The catalog also drops 26 extra recolors or aliases outside the two builders. Saved unsupported items stay out of the live Hand, trades and room occupancy. The profile and room save paths retain them. Deleting a room archives its owner's retired objects with their profile. A retired item owned by another player prevents deletion.
 
 The Luau suite searches for a legal anchor for each item and direction on all eight kiosk layouts. The simulated input tests exercise touch before the first preview, a stale valid preview, rotation, stacking and moving over the original footprint. Live Studio rendering and the original server catalog remain unverified.
+
+Before deployment, back up and test existing room saves. Loading remaps obsolete directions and retains coordinates. Larger footprints such as 3×5 carpets can overlap earlier placements. No automatic rearrangement is performed.
