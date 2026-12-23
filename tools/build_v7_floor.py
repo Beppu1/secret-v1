@@ -3,15 +3,14 @@
 import argparse
 import base64
 import csv
-import io
 import re
 import zipfile
-from collections import defaultdict
 from pathlib import Path
 
 from build_v7_supplement import ASSETS, decode
 from pack_public_room_previews import encode_spritecodec_atlas
-from PIL import Image, ImageDraw
+from PIL import Image
+from v7_cast import Cast, keyed
 
 # Local display names and pricing. The client cast does not contain the server shop.
 EXTRA = {
@@ -57,8 +56,7 @@ for key, label, count in [
             if key == "present_gen"
             else str(i + 1 if i else "")
         )
-        if key + suffix == "tree2":
-            continue  # icon and props only
+
         EXTRA[key + suffix] = (
             f"{label} {i + 1}",
             "Plants" if key == "tree" else "Deco",
@@ -76,38 +74,154 @@ for color, label in [("r", "Red"), ("w", "White")]:
             )
 
 
-def keyed(z, path):
-    im = Image.open(io.BytesIO(z.read(path))).convert("RGBA")
-    # Director matte ink removes only white connected to an outside edge.
-    pad = Image.new("RGBA", (im.width + 2, im.height + 2), "white")
-    pad.paste(im, (1, 1))
-    ImageDraw.floodfill(pad, (0, 0), (0, 0, 0, 0))
-    return pad.crop((1, 1, im.width + 1, im.height + 1))
+# Server-supplied tints are absent. Keep the existing catalog swatches
+# on the original grayscale ink-41 rug and table layers.
+RESTORED = {
+    "heartsofa",
+    "bed_armas_one",
+    "bed_armas_two",
+    "bed_budget_one",
+    "bed_polyfon",
+    "bed_polyfon_girl",
+    "bed_polyfon_girl_one",
+    "bed_polyfon_one",
+    "bed_silo_one",
+    "bed_silo_two",
+    "bench_lego",
+    "carpet_armas",
+    "carpet_legocourt",
+    "carpet_polar",
+    "carpet_soft",
+    "carpet_standard",
+    "hc_dsk",
+    "hc_tbl",
+    "rare_hammock",
+    "table_plasto_round",
+    "table_polyfon_small",
+    "tile",
+    "tile_red",
+    "tile_yell",
+    "tv_luxus",
+    "wood_tv",
+    "wooden_screen",
+}
+SWATCHES = {
+    "classic_rug_red": (184, 38, 38),
+    "rug_blue": (76, 132, 202),
+    "rug_green": (80, 158, 87),
+    "roller_blue": (62, 132, 238),
+    "roller_red": (230, 62, 62),
+    "roller_green": (71, 179, 76),
+    "roller_purple": (152, 72, 213),
+    "fan_red": (216, 54, 54),
+    "fan_blue": (58, 141, 224),
+    "dragon_lamp": (198, 40, 34),
+    "dragon_lamp_jade": (43, 156, 71),
+    "dragon_lamp_blue": (54, 130, 217),
+}
+FRAME_LIMITS = {
+    "bar_basic": 1,
+    "mode_minibar": 1,
+    "lodge_minibar": 1,
+    "purity_fridge": 1,
+    "cola_machine": 1,
+    "ice_cream_maker": 8,
+    "holodice": 7,
+    "hc_dice_master": 7,
+    "rubber_duck": 1,
+    "habbo_cake": 4,
+    "trophy_football": 1,
+    "mode_fireplace": 10,
+    "lodge_fireplace": 9,
+    "wood_tv": 20,
+    "plasma_tv": 16,
+    "red_tv": 7,
+    "birdbath_grey": 3,
+    "snow_globe": 4,
+    "hc_tub": 3,
+    "hockey_light": 4,
+    "fan_blue": 3,
+    "fan_red": 3,
+    "dragon_lamp": 4,
+    "dragon_lamp_blue": 4,
+    "dragon_lamp_jade": 4,
+    "amber_lamp": 6,
+    "hc_oil_lamp": 4,
+    "lodge_lantern": 4,
+    "loo_seat": 1,
+    "loo_seat_yellow": 1,
+    "loo_seat_pink": 1,
+    "bubble_bath": 1,
+    "hc_study_desk": 1,
+    "roller_blue": 2,
+    "roller_red": 2,
+    "roller_green": 2,
+    "roller_purple": 2,
+    "hc_imperial_tele": 1,
+    "tele_loo": 1,
+    "tele_phonebox": 1,
+    "tele_wardrobe": 1,
+    "rcandle": 4,
+    "wcandle": 4,
+    "skullcandle": 4,
+    "rcandleset": 3,
+    "wcandleset": 3,
+    "triplecandle": 1,
+    "menorah": 3,
+    "tree4": 1,
+    "tree5": 1,
+    "birdie": 3,
+}
+
+
+# Category associations inferred from the corresponding holiday casts.
+for key, (title, category, shape, price) in EXTRA.items():
+    if key.startswith("present_gen"):
+        category = "Gifts"
+    elif key in {"birdie", "bunny", "easterduck", "basket"}:
+        category = "Easter"
+    elif key.startswith("deadduck") or key == "skullcandle":
+        category = "Halloween"
+    elif key.startswith(("tree", "ham", "house")) or key in {
+        "xmasduck",
+        "pudding",
+        "turkey",
+        "rare_xmas_screen",
+    }:
+        category = "Christmas"
+    EXTRA[key] = (title, category, shape, price)
+
+
+def category_art(z):
+    assets = {}
+    for f in z.namelist():
+        if not f.startswith("exported-v7/dcrs/") or not f.endswith(".png"):
+            continue
+        if f.split("/")[2] not in ("hh_patch_uk", "hh_cat_gfx_all"):
+            continue
+        key = f.split("_bitmap_")[-1][:-4]
+        assets[key] = f
+    out = {}
+    for kind, teaser in {
+        "gifts": "presents_teaser1",
+        "pura": "pura_teaser1",
+        "xmas": "xmas_teaser",
+        "halloween": "halloween_teaser",
+        "easter": "easter_teaser1",
+    }.items():
+        for key, source in [
+            (f"cat_hdr_{kind}", f"catalog_{kind}_headline1"),
+            (f"cat_teaser_{kind}", f"catalog_{teaser}"),
+        ]:
+            im = keyed(z, assets[source])
+            out[key] = (im, im.width // 2, im.height // 2)
+    return out
 
 
 def build(z):
-    layers = defaultdict(lambda: defaultdict(list))
-    icons = {}
-    classes = set()
-    for f in sorted(z.namelist()):
-        if not f.startswith("exported-v7/dcrs/hh_furni_") or not f.endswith(".png"):
-            continue
-        key = f.split("_bitmap_")[-1][:-4]
-        if "/hh_furni_small/" in f:
-            icons[key] = f
-            continue
-        m = re.fullmatch(r"(.+?)_([a-z])_\d+_(\d+)_(\d+)_(\d+)_(\d+)", key)
-        if not m:
-            continue
-        name, letter, w, h, d, state = m.groups()
-        classes.add(name)
-        if name not in EXTRA or state != "0":
-            continue
-        im = keyed(z, f)
-        if im.size == (1, 1):
-            continue
-        x, y = [-int(v) for v in re.findall(rb"-?\d+", z.read(f[:-3] + "regpoint"))]
-        layers[name][int(d)].append((letter, x, y, im, int(w), int(h)))
+    cast = Cast(z)
+    icons = cast.files
+    classes = set(cast.members)
     with Path(__file__).with_name("v7_floor_classes.csv").open() as file:
         legacy = dict(csv.reader(file.read().splitlines()[1:]))
     catalog = ASSETS.parent / "Furniture" / "FurniCatalog.luau"
@@ -117,30 +231,18 @@ def build(z):
     )
     assert not legacy.keys() & EXTRA.keys(), "duplicate catalog id"
     assert not set(legacy.values()) & EXTRA.keys(), "duplicate cast class"
-    mapped = set(legacy.values()) | EXTRA.keys()
+    mapped = set(legacy.values()) | EXTRA.keys() | {"club_sofa"}  # alias of md_sofa
     assert classes == mapped, classes ^ mapped
-    images = {}
+    images = category_art(z)
     rows = []
     for name, (title, category, shape, price) in sorted(EXTRA.items()):
-        dirs = sorted(layers[name])
-        assert dirs, name
+        dirs = cast.directions(name)
+        w, h = cast.dimensions(name)
         for d in dirs:
-            parts = sorted(layers[name][d])
-            _, _, _, _, w, h = parts[0]
-            if name.endswith("_one"):
-                w = 1  # Single beds share the double bed canvas.
-            x0 = min(p[1] for p in parts)
-            y0 = min(p[2] for p in parts)
-            im = Image.new(
-                "RGBA",
-                (
-                    max(x + b.width for _, x, y, b, *_ in parts) - x0,
-                    max(y + b.height for _, x, y, b, *_ in parts) - y0,
-                ),
-            )
-            for _, x, y, bit, *_ in parts:
-                im.alpha_composite(bit, (x - x0, y - y0))
-            images[f"{name}_{d}_0"] = (im, -x0, -y0)
+            im, ax, ay = cast.compose(name, d)
+            images[f"{name}_{d}_0"] = (im, ax, ay)
+            for frame in range(1, FRAME_LIMITS.get(name, 0) + 1):
+                images[f"{name}_{d}_{frame}"] = cast.compose(name, d, frame)
         if name + "_small" in icons:
             icon = keyed(z, icons[name + "_small"])
         else:
@@ -154,7 +256,30 @@ def build(z):
     (catalog.parent / "V7FloorObjects.luau").write_text(
         header + "return table.freeze({\n" + "\n".join(rows) + "\n})\n"
     )
-    atlas = Image.new("RGBA", (1024, 1024))
+    # Unscaled floor art for legacy entries with incorrect dimensions,
+    # missing orientations or scripted TV and fireplace frames.
+    meta = (ASSETS / "RealV7AtlasMeta.luau").read_text()
+    for id, name in legacy.items():
+        # Color variants use the same neutral member in the catalog, Hand
+        # and room. A baked pink pod would contaminate every tint.
+        if id.startswith("plasto_"):
+            icon = keyed(z, icons[name + "_small"])
+            images[id + "_small"] = (icon, icon.width // 2, icon.height // 2)
+        for d in cast.directions(name):
+            key = f"{id}_{d}_0"
+            if (
+                not id.startswith("plasto_")
+                and name not in RESTORED
+                and id not in FRAME_LIMITS
+                and f'["{key}"]' in meta
+            ):
+                continue
+            for frame in range(FRAME_LIMITS.get(id, 0) + 1):
+                images[f"{id}_{d}_{frame}"] = cast.compose(
+                    name, d, frame, SWATCHES.get(id)
+                )
+    # CPU-only buffer. RealV7SpriteCache uploads individual rectangles.
+    atlas = Image.new("RGBA", (1024, 8192))
     x = y = 1
     bottom = 0
     rects = []

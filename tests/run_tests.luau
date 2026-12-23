@@ -820,8 +820,8 @@ end)
 -- 12. Milestone 3: Furniture Catalog & Classic Room Styles
 -- =========================================================================
 t:suite("FurniCatalog & RoomStyles (M3)", function()
-	t:test("catalog defines v7 floor objects across 18 lines and valid rotation helpers", function()
-		t:assertEqual(#FurniCatalog.Categories, 18, "18 v7 Habbo furniture lines")
+	t:test("catalog defines v7 floor objects across 22 lines and valid rotation helpers", function()
+		t:assertEqual(#FurniCatalog.Categories, 22, "22 v7 Habbo furniture lines")
 		local total = 0
 		for _, cat in FurniCatalog.Categories do
 			local list = FurniCatalog.getByCategory(cat)
@@ -829,7 +829,7 @@ t:suite("FurniCatalog & RoomStyles (M3)", function()
 			total += #list
 		end
 		t:assertEqual(total, #FurniCatalog.OrderedIds, "all OrderedIds belong to one of the 18 categories")
-		t:assertEqual(total, 301, "179 legacy sprites, 54 restored objects and 68 builder variants")
+		t:assertEqual(total, 302, "179 legacy sprites, 55 restored objects and 68 builder variants")
 		for _, id in {"asian_chair","asian_sofa","asian_lamp","asian_shelf","sport_track","sport_finish","sport_corner","football_lamp","snow_rug","roller_gold","iced_sofa_pink"} do
 			t:assertTrue(FurniCatalog.get(id) == nil, id)
 		end
@@ -951,7 +951,7 @@ t:suite("FurniPlacement (M3)", function()
 		-- Valid stacking: rug (z=0) -> table on rug (z=0.05) -> lamp on table (z=1.05)
 		local placed: { [string]: any } = {}
 		local okRug, zRug = FurniPlacement.validatePlacement(hm, placed, nil, rug, 8, 7, 0, modelG.doorX, modelG.doorY)
-		t:assertTrue(okRug, "2x2 rug fits on lower flat floor")
+		t:assertTrue(okRug, "3x5 rug fits on lower flat floor")
 		t:assertNear(zRug, 0, 1e-4, "rug base z=0")
 		placed["r1"] = { itemId = "r1", defId = "classic_rug_red", x = 8, y = 7, z = zRug, dir = 0, state = 0 }
 
@@ -2233,7 +2233,7 @@ t:suite("22. Milestone 5 Historical Fidelity & Content", function()
 		t:assertTrue(mgr:joinRoom(501, "test_model_a"), "501 joins a guest room")
 		local cafe = mgr:getRoom("test_model_a")
 		assert(cafe ~= nil, "guest room exists")
-		t:assertTrue(cafe:placeFurni("test_samovar", "samovar", 0, "Hotel Staff", 7, 2, 0, true), "Samovar placed")
+		t:assertTrue(cafe:placeFurni("test_samovar", "samovar", 0, "Hotel Staff", 7, 2, 4, true), "Samovar placed")
 
 		local drinkEvents: { any } = {}
 		local cafeEvents = (cafe :: any)._callbacks
@@ -3103,8 +3103,7 @@ end)
 -- 34. Room Furniture Alignment, Heights, Footprints & Atlas Coverage
 -- =========================================================================
 t:suite("Room Furniture Alignment, Heights & Atlas Parity", function()
-	t:test("All 38 furni definitions match exact sprite footprints, 4-dir Club Sofa & 128x64 2x2 rug", function()
-		local furniRects = RealV7AtlasMeta.Atlases.furni
+	t:test("Exported footprints, four-direction Club Sofa and native Persian carpet", function()
 		local PackFurni = require("../src/shared/Assets/RealV7Pack_Furni")
 		t:assertEqual(PackFurni.width, 1024, "furni atlas width")
 		t:assertEqual(PackFurni.height, 880, "furni atlas expanded cleanly to 880px")
@@ -3123,14 +3122,14 @@ t:suite("Room Furniture Alignment, Heights & Atlas Parity", function()
 		t:assertEqual(mbd.width, 2, "mode_bar_desk width 2")
 		t:assertEqual(mbd.length, 1, "mode_bar_desk length 1")
 		t:assertEqual(bed.width, 1, "mode_bed width 1")
-		t:assertEqual(bed.length, 2, "mode_bed length 2")
+		t:assertEqual(bed.length, 3, "mode_bed length 3")
 		t:assertEqual(#cs.allowedDirs, 4, "club_sofa supports all 4 isometric rotations")
 
-		-- True 2x2 Classic Persian Carpet (128x64)
-		local rugRect = furniRects["classic_rug_red_0_0"]
+		-- carpet_standard_a_0_3_5_0_0
+		local rugRect = RealV7AtlasMeta.getRect("furni", "classic_rug_red_0_0")
 		assert(rugRect ~= nil)
-		t:assertEqual(rugRect.w, 128, "classic_rug_red is true 2x2 128px wide")
-		t:assertEqual(rugRect.h, 64, "classic_rug_red is true 2x2 64px tall")
+		t:assertEqual(rugRect.w, 262, "unscaled carpet width")
+		t:assertEqual(rugRect.h, 129, "unscaled carpet height")
 
 		-- Every single (defId, allowedDir, state=0) resolves cleanly inside its owning furni pack UV bounds!
 		local PackFurni2 = require("../src/shared/Assets/RealV7Pack_Furni2")

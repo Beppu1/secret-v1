@@ -18,6 +18,7 @@ local DepthSortEngine = require(Shared.Isometric.DepthSortEngine)
 local FurniCatalog = require(Shared.Furniture.FurniCatalog)
 local FurniPlacement = require(Shared.Furniture.FurniPlacement)
 
+local RealV7SpriteCache = require(script.Parent.RealV7SpriteCache)
 local SpritePool = require(script.Parent.SpritePool)
 local FloorWallView = require(script.Parent.FloorWallView)
 local FurniView = require(script.Parent.FurniView)
@@ -101,6 +102,8 @@ type RendererState = {
 	_selectedFurniId: string?,
 	_ghostState: PlacementGhostState?,
 	_ghostView: FurniView.FurniViewInstance?,
+	_dragIcon: ImageLabel?,
+	_pointer: Vector2?,
 	_publicRenderer: PublicRoomRenderer.PublicRoomRendererInstance?,
 	_isPublicRoom: boolean,
 	_publicProjection: PublicRoomProjection.Projection?,
@@ -146,6 +149,8 @@ function RoomRenderer.new(viewport: Frame, camera: any): RoomRendererInstance
 		_selectedFurniId = nil,
 		_ghostState = nil,
 		_ghostView = nil,
+		_dragIcon = nil,
+		_pointer = nil,
 		_publicRenderer = nil,
 		_isPublicRoom = false,
 		_publicProjection = nil,
@@ -166,6 +171,9 @@ function RoomRenderer.clearPlacementGhost(self: RendererState)
 		self._ghostView:destroy()
 		self._ghostView = nil
 	end
+	if self._dragIcon then self._dragIcon:Destroy() end
+	self._dragIcon = nil
+	self._pointer = nil
 	self._ghostState = nil
 end
 
@@ -503,6 +511,7 @@ function RoomRenderer.startPlacementGhost(
 	if not FurniCatalog.isAllowedDirection(def, dir) then
 		dir = def.allowedDirs[1] or 0
 	end
+	local original = if mode == "move" then self._furniData[itemId] else nil
 	local gv = FurniView.new(self._stage, {
 		itemId = itemId,
 		defId = defId,
@@ -510,13 +519,32 @@ function RoomRenderer.startPlacementGhost(
 		y = self._hoverY or 1,
 		z = 0,
 		dir = dir,
-		state = 0,
+		state = if original then original.state else 0,
 	}, true)
 	if gv == nil then
 		return
 	end
 	gv:setVisible(false)
 	self._ghostView = gv
+	-- Object Mover Class uses the small member at 60% blend off the floor.
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "MovingFurniIcon"
+	icon.Visible = false
+	icon.BackgroundTransparency = 1
+	icon.ResampleMode = Enum.ResamplerMode.Pixelated
+	icon.ZIndex = DepthSortEngine.overlayZIndex(61)
+	local tint = FurniCatalog.getTintRGB(def)
+	local rect = RealV7SpriteCache.applySprite(icon, "furni_small", FurniCatalog.getSpriteId(def) .. "_small",
+		if tint then Color3.fromRGB(tint[1],tint[2],tint[3]) else nil)
+	if rect then
+		icon.Size = UDim2.fromOffset(rect.w, rect.h)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.ImageTransparency = 0.4
+		icon.Parent = self._viewport
+		self._dragIcon = icon
+	else
+		icon:Destroy()
+	end
 	if mode == "move" then
 		local origView = self._furniViews[itemId]
 		if origView ~= nil then
@@ -711,6 +739,7 @@ function RoomRenderer.pickTileAtScreen(self: RendererState, screenX: number, scr
 	-- A click on a raised tabletop projects onto a different floor tile.
 	-- Test each support at its own height before falling back to the floor.
 	local ghost = self._ghostState
+	if ghost then self._pointer = Vector2.new(screenX, screenY) end
 	local moving = if ghost then FurniCatalog.get(ghost.defId) else nil
 	if ghost and moving and not moving.isRug then
 		local bestZ, bestX, bestY = -math.huge, nil, nil
@@ -997,51 +1026,28 @@ function RoomRenderer.updateAndRender(self: RendererState, nowSec: number, dt: n
 		av:render(self._camera.zoom, zIndex)
 	end
 
-	-- Placement / Move Ghost preview rendered cleanly on top of hovered tile + multi-tile footprint highlights!
-	local gs = self._ghostState
-	local gv = self._ghostView
-	if gs ~= nil and gv ~= nil then
-		if self._hoverX ~= nil and self._hoverY ~= nil then
-			local def = FurniCatalog.get(gs.defId)
-			if def ~= nil then
-				local ok, resolvedZ = RoomRenderer.validateGhostAt(self, self._hoverX, self._hoverY)
-				gs.hoverX = self._hoverX
-				gs.hoverY = self._hoverY
-				gs.valid = ok
-				gs.resolvedZ = resolvedZ
-				local previewZ = if ok then resolvedZ else (hm:getHeight(self._hoverX, self._hoverY) or 0)
-				gv:setVisible(true)
-				gv:setGhostValid(ok)
-				gv:updateData({
-					x = self._hoverX,
-					y = self._hoverY,
-					z = previewZ,
-					dir = gs.dir,
-				})
-				gv:render(self._camera.zoom, DepthSortEngine.overlayZIndex(60))
-
-				-- Highlight EVERY tile of the rotated multi-tile footprint green (valid) or red (blocked)
-				-- at exact previewZ (so stacking onto tables highlights right on the tabletop)!
-				local fpTiles = FurniPlacement.getFootprintTiles(self._hoverX, self._hoverY, def.width, def.length, gs.dir)
-				local hlCoords: { { sx: number, sy: number } } = {}
-				for _, ft in ipairs(fpTiles) do
-					local tileZ = if ok then previewZ else (hm:getHeight(ft.x, ft.y) or previewZ)
-					local fsx, fsy = IsoCoord.gridToStage(ft.x, ft.y, tileZ)
-					table.insert(hlCoords, { sx = fsx, sy = fsy })
-				end
-				self._floorWallView:setFootprintHighlight(hlCoords, ok, self._camera.zoom)
-			else
-				self._floorWallView:setFootprintHighlight(nil, false, self._camera.zoom)
+	-- Object Mover switches between the actual sprite at the snapped
+	-- coordinates and the small Hand image following the pointer.
+	local gs, gv = self._ghostState, self._ghostView
+	if gs and gv then
+		local x, y = self._hoverX, self._hoverY
+		gs.hoverX, gs.hoverY = x, y
+		gs.valid = false
+		if x and y then
+			local ok, z = RoomRenderer.validateGhostAt(self, x, y)
+			gs.valid, gs.resolvedZ = ok, z
+			if ok then
+				gv:updateData({x=x, y=y, z=z, dir=gs.dir})
 			end
-		else
-			gs.hoverX = nil
-			gs.hoverY = nil
-			gs.valid = false
-			gv:setVisible(false)
-			self._floorWallView:setFootprintHighlight(nil, false, self._camera.zoom)
 		end
-	else
-		self._floorWallView:setFootprintHighlight(nil, false, self._camera.zoom)
+		gv:setVisible(gs.valid)
+		if gs.valid then gv:render(self._camera.zoom, DepthSortEngine.overlayZIndex(60)) end
+		local icon, pointer = self._dragIcon, self._pointer
+		if icon and pointer then
+			icon.Visible = not gs.valid
+			local origin = self._viewport.AbsolutePosition
+			icon.Position = UDim2.fromOffset(pointer.X - origin.X, pointer.Y - origin.Y)
+		end
 	end
 end
 
