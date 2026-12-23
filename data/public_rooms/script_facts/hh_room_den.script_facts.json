@@ -1,0 +1,13 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_den",
+ "files": [
+  {
+   "file": "hh_room_den/Cast External MovieScript 18.ls",
+   "bytes": 0,
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "empty": true
+  }
+ ],
+ "facts": []
+}

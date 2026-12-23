@@ -1,0 +1,161 @@
+{
+ "cast": "hh_room_floorlobbies",
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "facts_file": "script_facts/hh_room_floorlobbies.script_facts.json",
+ "source_files": [
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 100 - Floor Bubble Top Class.ls",
+   "bytes": 843,
+   "sha256": "cd4772dc73b443d92bdbf88423418f5bfb4b9d238acfc77d233526645f8da07d",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 101 - Floor Bubble Win Class.ls",
+   "bytes": 727,
+   "sha256": "fe4457477be464db5bfafebfa736666ad2c86d4f2faed07298c5c1c7b2fb27ac",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 96 - floorlobby_a Class.ls",
+   "bytes": 1324,
+   "sha256": "1739fe92671470acc0d40132de4eb47db42f7d61e23056b2a7eb40c44b37bff4",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 97 - floorlobby_b Class.ls",
+   "bytes": 1324,
+   "sha256": "84468ae07c99132c6230b3bbf157adf7fb930f7b8e4d850703fb8180de896eab",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 98 - floorlobby_c Class.ls",
+   "bytes": 978,
+   "sha256": "d900a984dcc59e200789ca9aa1feda8f9ef2e9e742e93a3f17e42ac79accc163",
+   "empty": false
+  },
+  {
+   "file": "hh_room_floorlobbies/Cast External ParentScript 99 - Floor Bubble Bottom Class.ls",
+   "bytes": 867,
+   "sha256": "44e6a1bf67a7a21cab8e96ef819b98687605e99f9332d726a76074adf1bb048d",
+   "empty": false
+  }
+ ],
+ "fields": {
+  "animations": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    6,
+    8,
+    11,
+    12,
+    15,
+    18,
+    24,
+    27,
+    28,
+    31,
+    34,
+    40,
+    43,
+    44
+   ],
+   "count": 14
+  },
+  "interactions": {
+   "status": "UNKNOWN",
+   "reason": "No matching statement in this cast's scripts."
+  },
+  "sprite_ids": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    9,
+    10,
+    14,
+    17,
+    20,
+    25,
+    26,
+    30,
+    33,
+    36,
+    41,
+    42,
+    46
+   ],
+   "count": 13
+  },
+  "script_objects": {
+   "status": "SOURCE_FACTS",
+   "fact_indices": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    7,
+    13,
+    16,
+    19,
+    21,
+    22,
+    23,
+    29,
+    32,
+    35,
+    37,
+    38,
+    39,
+    45,
+    47,
+    48,
+    49,
+    50,
+    51
+   ],
+   "count": 25
+  },
+  "tile_map": {
+   "status": "MISSING",
+   "needed": "Public-room heightmap is not defined in release7 client scripts (Room Interface loads '<room>.room' layout members from the binary cast; occupancy/heightmap came from the server). Needs the room's server model data for the target build."
+  },
+  "objects_position_offset_layer_footprint": {
+   "status": "MISSING",
+   "needed": "Element positions, registration points and layers are in the '<room>.room' field member of the binary cast hh_room_floorlobbies.cct; footprints/blocking are server-side. Needs the cast file and server model data."
+  },
+  "layer_order": {
+   "status": "MISSING",
+   "needed": "Defined by locZ values in the '<room>.room' layout member of the binary cast."
+  },
+  "art": {
+   "status": "MISSING",
+   "needed": "Bitmap members referenced above live in the binary cast hh_room_floorlobbies.cct (and shared casts); not present in any acquired source this session."
+  },
+  "audio": {
+   "status": "UNKNOWN",
+   "needed": "No sound reference occurs in this cast's release7 scripts (grep -i sound returned nothing for hh_room_*). Any sound members would be in the binary cast."
+  },
+  "entry_tile_and_facing": {
+   "status": "MISSING",
+   "needed": "Door tile and facing are server model data; not in client scripts."
+  },
+  "exits": {
+   "status": "MISSING",
+   "needed": "Exit/teleport destinations other than script-sent MOVE targets are server data."
+  },
+  "capacity": {
+   "status": "MISSING",
+   "needed": "Room capacity is server/navigator data; not in client scripts."
+  },
+  "frame_delays_ms": {
+   "status": "UNKNOWN",
+   "needed": "Scripts advance frames by update-tick counters (see 'threshold' facts); the update tick rate is set by the engine at runtime and is not stated in these files."
+  }
+ },
+ "room_status": "PARTIAL SOURCE (scripts only)",
+ "field_status_counts": {
+  "MISSING": 7,
+  "SOURCE_FACTS": 3,
+  "UNKNOWN": 3
+ }
+}

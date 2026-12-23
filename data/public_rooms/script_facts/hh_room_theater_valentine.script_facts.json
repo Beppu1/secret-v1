@@ -1,0 +1,121 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_theater_valentine",
+ "files": [
+  {
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "bytes": 2911,
+   "sha256": "009fc60f5692bf1b638d442277786eceffa053dd8c164ef669abf448e6ef695d",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 3,
+   "match": "on construct",
+   "value": "construct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 9,
+   "match": "on deconstruct",
+   "value": "deconstruct"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 13,
+   "match": "on prepare",
+   "value": "prepare"
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 17,
+   "match": "on update",
+   "value": "update"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 29,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 36,
+   "match": "getSprById(\"valentinebear_ears\"",
+   "name": "valentinebear_ears",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 43,
+   "match": "getSprById(\"valentinebear_ears\"",
+   "name": "valentinebear_ears",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 44,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 52,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 68,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 81,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 94,
+   "match": "getSprById(\"valentinebear_ears\"",
+   "name": "valentinebear_ears",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 95,
+   "match": "getSprById(\"valentinebear_eyes\"",
+   "name": "valentinebear_eyes",
+   "concatenated_suffix": false
+  },
+  {
+   "kind": "handler",
+   "file": "hh_room_theater_valentine/Cast External ParentScript 25 - theater Class.ls",
+   "line": 107,
+   "match": "on showprogram",
+   "value": "showprogram"
+  }
+ ]
+}

@@ -1,0 +1,53 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_bar",
+ "files": [
+  {
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "bytes": 794,
+   "sha256": "7fc6abf773fa5870712db0baaa1a4f56bc945abc35239ab9e9ef154db23d7018",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "line": 1,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "line": 16,
+   "match": "getSprById(\"show_\" &",
+   "name": "show_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "line": 22,
+   "match": "getmemnum(\"clubfloorparta\" &",
+   "name": "clubfloorparta",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "line": 24,
+   "match": "getmemnum(\"clubfloorpartb\" &",
+   "name": "clubfloorpartb",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_bar/Cast External ParentScript 1 - bar_b Class.ls",
+   "line": 26,
+   "match": "getmemnum(\"lattialamppu\" &",
+   "name": "lattialamppu",
+   "concatenated_suffix": true
+  }
+ ]
+}

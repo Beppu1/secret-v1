@@ -1,0 +1,22 @@
+# Source access probe, 2026-12-06T04:0xZ (this container)
+## ls source_archive/ in fresh clone
+ls: cannot access '../../source_archive': No such file or directory
+## .gitignore line
+2:source_archive/
+## /mnt/project-files/
+total 4
+drwxr-xr-x 1 claude ubuntu    0 Dec  6 04:03 .
+drwxr-xr-x 3 root   root   4096 Dec  6 04:03 ..
+## curl https://drive.google.com/drive/folders/1zOyzttbVZt2amP8dcGRRxmP6hFTK7Bkn
+curl: (56) CONNECT tunnel failed, response 403
+http=000 bytes=0
+## curl https://drive.google.com/drive/folders/1GI2UeDIpjkGqGCq5_G5xal33Tpucq0r8
+curl: (56) CONNECT tunnel failed, response 403
+http=000 bytes=0
+## curl https://www.mediafire.com/file/22v0blyrmp84i6r/exported-v7.zip
+curl: (56) CONNECT tunnel failed, response 403
+http=000 bytes=0
+## curl https://codeload.github.com/Quackster/habbo_src/tar.gz/631d250a91b7372ce297ac9b163787a6b7100731
+http=403 bytes=736
+## curl https://api.github.com/repos/Quackster/habbo_src/contents/release7?ref=master
+http=403 bytes=736

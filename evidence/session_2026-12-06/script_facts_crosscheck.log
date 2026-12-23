@@ -1,0 +1,20 @@
+hh_room_bar	sprite_id=1/1	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=3/3
+hh_room_cinema	sprite_id=2/2	register_event=1/1	create_object=0/0	move_target=2/2	member_ref=1/1
+hh_room_den	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_disco	sprite_id=1/1	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=1/1
+hh_room_floorlobbies	sprite_id=13/13	register_event=0/0	create_object=7/7	move_target=0/0	member_ref=6/6
+hh_room_gamehall	sprite_id=1/1	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=1/1
+hh_room_hallway	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=2/2
+hh_room_lobby	sprite_id=1/1	register_event=0/0	create_object=1/1	move_target=0/0	member_ref=0/0
+hh_room_park	sprite_id=1/1	register_event=6/6	create_object=0/0	move_target=5/5	member_ref=5/5
+hh_room_picnic	sprite_id=1/1	register_event=0/0	create_object=1/1	move_target=0/0	member_ref=1/1
+hh_room_pool	sprite_id=7/7	register_event=13/13	create_object=14/14	move_target=6/6	member_ref=48/48
+hh_room_space_cafe	sprite_id=1/1	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=3/3
+hh_room_terrace	sprite_id=7/7	register_event=8/8	create_object=7/7	move_target=2/2	member_ref=14/14
+hh_room_theater	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_theater_easter	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_theater_halloween	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_theater_valentine	sprite_id=9/9	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_theater_xmas	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+hh_room_tv_studio_general	sprite_id=0/0	register_event=0/0	create_object=0/0	move_target=0/0	member_ref=0/0
+TOTAL count differences=0

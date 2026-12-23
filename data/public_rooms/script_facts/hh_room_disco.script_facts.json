@@ -1,0 +1,37 @@
+{
+ "source": "github.com/Beppu1/habbo_src@631d250a91b7372ce297ac9b163787a6b7100731/release7",
+ "cast": "hh_room_disco",
+ "files": [
+  {
+   "file": "hh_room_disco/Cast External ParentScript 3 - malja_bar_b Class.ls",
+   "bytes": 541,
+   "sha256": "189766c426a27d8d21799040d4ab22e084b635fdd0e328881f578cd59df53a77",
+   "empty": false
+  }
+ ],
+ "facts": [
+  {
+   "kind": "handler",
+   "file": "hh_room_disco/Cast External ParentScript 3 - malja_bar_b Class.ls",
+   "line": 1,
+   "match": "on showprogram",
+   "value": "showprogram"
+  },
+  {
+   "kind": "sprite_id",
+   "file": "hh_room_disco/Cast External ParentScript 3 - malja_bar_b Class.ls",
+   "line": 6,
+   "match": "getSprById(\"show_\" &",
+   "name": "show_",
+   "concatenated_suffix": true
+  },
+  {
+   "kind": "member_ref",
+   "file": "hh_room_disco/Cast External ParentScript 3 - malja_bar_b Class.ls",
+   "line": 10,
+   "match": "getmemnum(\"chrome_floorpalette\" &",
+   "name": "chrome_floorpalette",
+   "concatenated_suffix": true
+  }
+ ]
+}
